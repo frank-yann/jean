@@ -38,18 +38,25 @@ fn episode_transition(episodes: &mut HashSet<String>, session_id: &str, waiting:
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Notice {
+    Waiting,
+    Done,
+    Failed,
+}
+
 fn webhook_request(
     client: &reqwest::Client,
     url: &str,
     headers: Option<&HashMap<String, String>>,
     project: &str,
     session: &str,
-    done: bool,
+    notice: Notice,
 ) -> Result<reqwest::Request, reqwest::Error> {
-    let message = if done {
-        format!("{project} · {session} finished")
-    } else {
-        format!("{project} · {session} is waiting for your response")
+    let message = match notice {
+        Notice::Waiting => format!("{project} · {session} attend ta réponse"),
+        Notice::Done => format!("{project} · {session} terminé"),
+        Notice::Failed => format!("{project} · {session} en échec"),
     };
     let mut request = client
         .post(url)
@@ -68,14 +75,14 @@ fn webhook_request(
     Ok(request)
 }
 
-fn send_webhook(app: &AppHandle, session_id: &str, done: bool) {
+fn send_webhook(app: &AppHandle, session_id: &str, notice: Notice) {
     let app = app.clone();
     let session_id = session_id.to_owned();
     tauri::async_runtime::spawn(async move {
         let Ok(prefs) = crate::load_preferences_sync(&app) else {
             return;
         };
-        if done && !prefs.attention_webhook_on_done {
+        if notice != Notice::Waiting && !prefs.attention_webhook_on_done {
             return;
         }
         let Some(url) = prefs
@@ -122,7 +129,7 @@ fn send_webhook(app: &AppHandle, session_id: &str, done: bool) {
             prefs.attention_webhook_headers.as_ref(),
             project,
             session,
-            done,
+            notice,
         ) {
             Ok(request) if matches!(request.url().scheme(), "http" | "https") => request,
             _ => {
@@ -141,7 +148,148 @@ fn send_webhook(app: &AppHandle, session_id: &str, done: bool) {
 fn update_episode(app: &AppHandle, session_id: &str, waiting: bool) {
     let notify = episode_transition(&mut WAITING_EPISODES.lock().unwrap(), session_id, waiting);
     if notify {
-        send_webhook(app, session_id, false);
+        send_webhook(app, session_id, Notice::Waiting);
+    }
+}
+
+#[derive(Default)]
+struct ChatEpisode {
+    waiting: bool,
+    tool_id: Option<String>,
+    finished: bool,
+}
+
+static CHAT_EPISODES: Lazy<Mutex<HashMap<String, ChatEpisode>>> =
+    Lazy::new(|| Mutex::new(HashMap::new()));
+
+fn chat_transition(
+    state: &mut ChatEpisode,
+    event: &str,
+    payload: &serde_json::Value,
+) -> Option<Notice> {
+    match event {
+        "chat:sending" => *state = ChatEpisode::default(),
+        "chat:tool_use" => {
+            let name = payload.get("name").and_then(|v| v.as_str()).unwrap_or("");
+            if matches!(
+                name,
+                "AskUserQuestion"
+                    | "question"
+                    | "request_user_input"
+                    | "ExitPlanMode"
+                    | "CodexPlan"
+            ) {
+                state.tool_id = payload
+                    .get("id")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_owned);
+                if !state.waiting {
+                    state.waiting = true;
+                    return Some(Notice::Waiting);
+                }
+            }
+        }
+        "chat:permission_denied"
+            if !payload
+                .get("denials")
+                .and_then(|v| v.as_array())
+                .is_some_and(|ds| {
+                    ds.iter()
+                        .any(|d| d.get("rpc_id").is_some_and(|id| !id.is_null()))
+                }) => {}
+        "chat:permission_denied"
+        | "chat:codex_command_approval_request"
+        | "chat:codex_permission_request"
+        | "chat:codex_user_input_request"
+        | "chat:codex_mcp_elicitation_request"
+        | "chat:codex_dynamic_tool_call_request"
+        | "chat:opencode_permission_request" => {
+            if !state.waiting {
+                state.waiting = true;
+                return Some(Notice::Waiting);
+            }
+        }
+        "chat:tool_result"
+            if state.tool_id.as_deref().is_some_and(|id| {
+                payload.get("tool_use_id").and_then(|v| v.as_str()) == Some(id)
+            }) =>
+        {
+            state.waiting = false;
+            state.tool_id = None;
+        }
+        "chat:opencode_permission_replied" | "chat:devin_permission_resolved" => {
+            state.waiting = false
+        }
+        "chat:done" if payload.get("waiting_for_plan").and_then(|v| v.as_bool()) == Some(true) => {
+            if !state.waiting {
+                state.waiting = true;
+                return Some(Notice::Waiting);
+            }
+        }
+        "chat:done" if !state.waiting && !state.finished => {
+            state.finished = true;
+            return Some(Notice::Done);
+        }
+        "chat:error" if !state.finished => {
+            state.waiting = false;
+            state.finished = true;
+            return Some(Notice::Failed);
+        }
+        "chat:cancelled" => {
+            state.waiting = false;
+            state.finished = true;
+        }
+        _ => {}
+    }
+    None
+}
+
+/// Observe only low-frequency chat lifecycle events, independently of clients.
+pub(crate) fn observe_chat_event<S: serde::Serialize>(app: &AppHandle, event: &str, payload: &S) {
+    if !matches!(
+        event,
+        "chat:sending"
+            | "chat:tool_use"
+            | "chat:tool_result"
+            | "chat:permission_denied"
+            | "chat:codex_command_approval_request"
+            | "chat:codex_permission_request"
+            | "chat:codex_user_input_request"
+            | "chat:codex_mcp_elicitation_request"
+            | "chat:codex_dynamic_tool_call_request"
+            | "chat:opencode_permission_request"
+            | "chat:opencode_permission_replied"
+            | "chat:devin_permission_resolved"
+            | "chat:done"
+            | "chat:error"
+            | "chat:cancelled"
+    ) {
+        return;
+    }
+    let Ok(value) = serde_json::to_value(payload) else {
+        return;
+    };
+    let Some(session_id) = value.get("session_id").and_then(|v| v.as_str()) else {
+        return;
+    };
+    let notice = chat_transition(
+        CHAT_EPISODES
+            .lock()
+            .unwrap()
+            .entry(session_id.to_owned())
+            .or_default(),
+        event,
+        &value,
+    );
+    if let Some(notice) = notice {
+        send_webhook(app, session_id, notice);
+    }
+}
+
+pub(crate) fn clear_chat_waiting(session_id: &str) {
+    if let Some(state) = CHAT_EPISODES.lock().unwrap().get_mut(session_id) {
+        state.waiting = false;
+        state.tool_id = None;
     }
 }
 
@@ -503,7 +651,7 @@ pub fn spawn_signal_tailer(
         // for Claude this just repeats an already-handled `SessionEnd`.
         set_waiting(&app, &session_id, false, None);
         update_episode(&app, &session_id, false);
-        send_webhook(&app, &session_id, true);
+        send_webhook(&app, &session_id, Notice::Done);
         let _ = app.emit_all(
             "terminal:idle",
             &serde_json::json!({ "sessionId": session_id }),
@@ -587,6 +735,98 @@ mod tests {
     use super::*;
 
     #[test]
+    fn webhook_chat_episodes_and_run_outcomes() {
+        use serde_json::json;
+        let mut a = ChatEpisode::default();
+        let mut b = ChatEpisode::default();
+        let question = json!({"name":"AskUserQuestion", "id":"q1"});
+        assert_eq!(
+            chat_transition(&mut a, "chat:tool_use", &question),
+            Some(Notice::Waiting)
+        );
+        assert_eq!(chat_transition(&mut a, "chat:tool_use", &question), None);
+        assert_eq!(
+            chat_transition(&mut b, "chat:codex_user_input_request", &json!({})),
+            Some(Notice::Waiting)
+        );
+        assert_eq!(chat_transition(&mut a, "chat:done", &json!({})), None);
+        chat_transition(&mut a, "chat:sending", &json!({}));
+        assert_eq!(
+            chat_transition(&mut a, "chat:done", &json!({"waiting_for_plan":true})),
+            Some(Notice::Waiting)
+        );
+        chat_transition(&mut a, "chat:sending", &json!({}));
+        assert_eq!(
+            chat_transition(&mut a, "chat:done", &json!({})),
+            Some(Notice::Done)
+        );
+        assert_eq!(chat_transition(&mut a, "chat:done", &json!({})), None);
+        chat_transition(&mut a, "chat:sending", &json!({}));
+        assert_eq!(
+            chat_transition(&mut a, "chat:error", &json!({})),
+            Some(Notice::Failed)
+        );
+        assert_eq!(chat_transition(&mut a, "chat:done", &json!({})), None);
+        assert_eq!(
+            chat_transition(&mut b, "chat:codex_permission_request", &json!({})),
+            None
+        );
+    }
+
+    #[test]
+    fn webhook_chat_rearms_after_matching_reply_and_ignores_denials() {
+        use serde_json::json;
+        let mut state = ChatEpisode::default();
+        assert_eq!(
+            chat_transition(
+                &mut state,
+                "chat:permission_denied",
+                &json!({"denials":[{"rpc_id":null}]})
+            ),
+            None
+        );
+        assert_eq!(
+            chat_transition(
+                &mut state,
+                "chat:permission_denied",
+                &json!({"denials":[{"rpc_id":7}]})
+            ),
+            Some(Notice::Waiting)
+        );
+        chat_transition(&mut state, "chat:opencode_permission_replied", &json!({}));
+        assert_eq!(
+            chat_transition(
+                &mut state,
+                "chat:tool_use",
+                &json!({"name":"question","id":"q"})
+            ),
+            Some(Notice::Waiting)
+        );
+        chat_transition(
+            &mut state,
+            "chat:tool_result",
+            &json!({"tool_use_id":"other"}),
+        );
+        assert_eq!(
+            chat_transition(
+                &mut state,
+                "chat:tool_use",
+                &json!({"name":"question","id":"q"})
+            ),
+            None
+        );
+        chat_transition(&mut state, "chat:tool_result", &json!({"tool_use_id":"q"}));
+        assert_eq!(
+            chat_transition(
+                &mut state,
+                "chat:codex_command_approval_request",
+                &json!({})
+            ),
+            Some(Notice::Waiting)
+        );
+    }
+
+    #[test]
     fn webhook_request_builds_ntfy_text_and_headers() {
         let client = reqwest::Client::new();
         let headers = HashMap::from([("Authorization".to_string(), "Bearer example".to_string())]);
@@ -596,7 +836,7 @@ mod tests {
             Some(&headers),
             "Project",
             "Session",
-            false,
+            Notice::Waiting,
         )
         .unwrap();
         assert_eq!(request.method(), reqwest::Method::POST);
@@ -606,8 +846,26 @@ mod tests {
         assert!(request.headers()["authorization"].is_sensitive());
         assert_eq!(
             request.body().unwrap().as_bytes().unwrap(),
-            "Project · Session is waiting for your response".as_bytes()
+            "Project · Session attend ta réponse".as_bytes()
         );
+        for (notice, expected) in [
+            (Notice::Done, "Project · Session terminé"),
+            (Notice::Failed, "Project · Session en échec"),
+        ] {
+            let request = webhook_request(
+                &client,
+                "https://ntfy.example/topic",
+                None,
+                "Project",
+                "Session",
+                notice,
+            )
+            .unwrap();
+            assert_eq!(
+                request.body().unwrap().as_bytes().unwrap(),
+                expected.as_bytes()
+            );
+        }
     }
 
     #[test]

@@ -354,6 +354,7 @@ pub trait EmitExt {
 
 impl EmitExt for AppHandle {
     fn emit_all<S: Serialize + Clone>(&self, event: &str, payload: &S) -> Result<(), String> {
+        crate::terminal::attention::observe_chat_event(self, event, payload);
         // Broadcast to WebSocket clients first so web-access clients still receive
         // events even if the native Tauri emit path fails. (Previously Tauri-first
         // short-circuited and dropped WS delivery on emit errors — broke session
@@ -368,6 +369,7 @@ impl EmitExt for AppHandle {
     }
 
     fn emit_all_owned<S: Serialize + Clone>(&self, event: &str, payload: S) -> Result<(), String> {
+        crate::terminal::attention::observe_chat_event(self, event, &payload);
         // Broadcast to WebSocket clients first (borrows payload, no clone needed here).
         if let Some(ws) = self.try_state::<WsBroadcaster>() {
             ws.broadcast(event, &payload);

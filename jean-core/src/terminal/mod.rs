@@ -1,4 +1,4 @@
-mod attention;
+pub(crate) mod attention;
 mod commands;
 mod pty;
 mod registry;

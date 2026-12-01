@@ -10196,7 +10196,11 @@ pub fn respond_claude_permission(
     rpc_id: u64,
     approved: bool,
 ) -> Result<(), String> {
-    super::claude_permissions::respond(&session_id, rpc_id, approved)
+    let result = super::claude_permissions::respond(&session_id, rpc_id, approved);
+    if result.is_ok() {
+        crate::terminal::attention::clear_chat_waiting(&session_id);
+    }
+    result
 }
 
 /// Backward-compatible wrapper for legacy frontend callers.
@@ -10211,7 +10215,11 @@ pub fn approve_codex_command(
     if decision == "acceptForSession" {
         super::registry::set_codex_yolo_auto_approve(&session_id, true);
     }
-    send_codex_response(rpc_id, serde_json::json!({ "decision": decision }))
+    let result = send_codex_response(rpc_id, serde_json::json!({ "decision": decision }));
+    if result.is_ok() {
+        crate::terminal::attention::clear_chat_waiting(&session_id);
+    }
+    result
 }
 
 /// Strip Jean-only YOLO promote flags from a command-approval response and
@@ -10245,6 +10253,9 @@ pub fn respond_codex_command_approval(
     mut response: serde_json::Value,
 ) -> Result<(), String> {
     if let Some(result) = super::devin_permissions::respond(&session_id, rpc_id, response.clone()) {
+        if result.is_ok() {
+            crate::terminal::attention::clear_chat_waiting(&session_id);
+        }
         return result;
     }
     if prepare_codex_command_approval_response(&mut response) {
@@ -10253,19 +10264,27 @@ pub fn respond_codex_command_approval(
         // (issue #328 / #626).
         super::registry::set_codex_yolo_auto_approve(&session_id, true);
     }
-    send_codex_response(rpc_id, response)
+    let result = send_codex_response(rpc_id, response);
+    if result.is_ok() {
+        crate::terminal::attention::clear_chat_waiting(&session_id);
+    }
+    result
 }
 
 pub fn respond_codex_file_change_approval(
-    _session_id: String,
+    session_id: String,
     rpc_id: u64,
     decision: String,
 ) -> Result<(), String> {
-    send_codex_response(rpc_id, serde_json::json!({ "decision": decision }))
+    let result = send_codex_response(rpc_id, serde_json::json!({ "decision": decision }));
+    if result.is_ok() {
+        crate::terminal::attention::clear_chat_waiting(&session_id);
+    }
+    result
 }
 
 pub fn respond_codex_permissions_request(
-    _session_id: String,
+    session_id: String,
     rpc_id: u64,
     permissions: serde_json::Value,
     scope: Option<String>,
@@ -10274,19 +10293,27 @@ pub fn respond_codex_permissions_request(
     if let Some(scope) = scope {
         payload["scope"] = serde_json::json!(scope);
     }
-    send_codex_response(rpc_id, payload)
+    let result = send_codex_response(rpc_id, payload);
+    if result.is_ok() {
+        crate::terminal::attention::clear_chat_waiting(&session_id);
+    }
+    result
 }
 
 pub fn respond_codex_user_input_request(
-    _session_id: String,
+    session_id: String,
     rpc_id: u64,
     answers: std::collections::HashMap<String, serde_json::Value>,
 ) -> Result<(), String> {
-    send_codex_response(rpc_id, serde_json::json!({ "answers": answers }))
+    let result = send_codex_response(rpc_id, serde_json::json!({ "answers": answers }));
+    if result.is_ok() {
+        crate::terminal::attention::clear_chat_waiting(&session_id);
+    }
+    result
 }
 
 pub fn respond_codex_mcp_elicitation(
-    _session_id: String,
+    session_id: String,
     rpc_id: u64,
     action: String,
     content: Option<serde_json::Value>,
@@ -10299,22 +10326,30 @@ pub fn respond_codex_mcp_elicitation(
     if let Some(meta) = meta {
         payload["_meta"] = meta;
     }
-    send_codex_response(rpc_id, payload)
+    let result = send_codex_response(rpc_id, payload);
+    if result.is_ok() {
+        crate::terminal::attention::clear_chat_waiting(&session_id);
+    }
+    result
 }
 
 pub fn respond_codex_dynamic_tool_call(
-    _session_id: String,
+    session_id: String,
     rpc_id: u64,
     success: bool,
     content_items: Vec<serde_json::Value>,
 ) -> Result<(), String> {
-    send_codex_response(
+    let result = send_codex_response(
         rpc_id,
         serde_json::json!({
             "success": success,
             "contentItems": content_items,
         }),
-    )
+    );
+    if result.is_ok() {
+        crate::terminal::attention::clear_chat_waiting(&session_id);
+    }
+    result
 }
 
 // =============================================================================
