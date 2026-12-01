@@ -61,6 +61,7 @@ import { useHoverIntent } from '@/hooks/useHoverIntent'
 import { usePackageScripts, type PackageScript } from '@/services/projects'
 import { useGitHubPRs } from '@/services/github'
 import { usePrStatus } from '@/services/pr-status'
+import { usePreferences } from '@/services/preferences'
 import type { PrDisplayStatus } from '@/types/pr-status'
 import { openWorktreePr } from '@/store/github-item-panel-store'
 import { getPrStatusDisplay } from './toolbar/toolbar-utils'
@@ -424,6 +425,7 @@ export const SessionChatModal = memo(function SessionChatModal({
     project?.default_branch
   )
   const isBase = worktree ? isBaseSession(worktree) : false
+  const { data: appPreferences } = usePreferences()
   const { data: gitStatus } = useGitStatus(worktreeId)
   const isGitSyncing = useIsGitSyncing(worktreeId)
   const behindCount =
@@ -1076,15 +1078,19 @@ export const SessionChatModal = memo(function SessionChatModal({
 
   if (!isOpen || !worktreeId) return null
 
-  const titleText = isServer
-    ? (project?.name ?? '')
-    : isBase
-      ? 'Base Session'
-      : (worktree?.name ?? 'Worktree')
   const currentTabIndex = Math.max(
     0,
     sortedCards.findIndex(card => card.session.id === currentSessionId)
   )
+  // Simple mode hides worktree/branch names: the task (session) name is shown.
+  const simpleModeTitle = appPreferences?.simple_task_mode
+    ? sortedCards[currentTabIndex]?.session.name
+    : undefined
+  const titleText = isServer
+    ? (project?.name ?? '')
+    : isBase
+      ? 'Base Session'
+      : (simpleModeTitle ?? worktree?.name ?? 'Worktree')
 
   // Desktop: the title sits in the window title bar, next to Settings.
   // Mobile: tapping the title opens the session switcher sheet.

@@ -1414,6 +1414,7 @@ export interface AppPreferences {
   default_execution_mode: ExecutionMode // Default workflow/permission policy for new sessions
   default_backend: CliBackend // Default CLI backend for new sessions
   default_new_session_kind: NewSessionKind // Default action for CMD+T: 'chat', 'terminal', or a CLI backend
+  simple_task_mode?: boolean // Simple mode: "New task" entry that hides worktree/branch notions
   selected_codex_model: CodexModel // Default Codex model
   selected_opencode_model: string // Default OpenCode model (provider/model)
   selected_cursor_model: CursorModel // Default Cursor model
@@ -2880,6 +2881,7 @@ export const defaultPreferences: AppPreferences = {
   default_execution_mode: 'yolo', // Default: Full access
   default_backend: 'claude', // Default: Claude
   default_new_session_kind: 'chat', // Default: Jean Chat for CMD+T
+  simple_task_mode: false,
   selected_codex_model: 'gpt-6.2-sol', // Default: latest Codex model
   selected_opencode_model: 'opencode/gpt-6.1-sol', // Default OpenCode model
   selected_cursor_model: 'cursor/auto', // Default Cursor model

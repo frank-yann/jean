@@ -22,6 +22,7 @@ import { lazyWithPreload, preloadWhenIdle } from '@/lib/lazy-preload'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { JeanLoadingScreen } from '@/components/shared/JeanLoadingScreen'
 import { ServerOfflineView, useUnreachableServer } from './ServerOfflineView'
+import { NewTaskBar } from '@/components/simple-task/NewTaskBar'
 
 const ChatWindow = lazyWithPreload(() =>
   import('@/components/chat/ChatWindow').then(mod => ({
@@ -127,6 +128,7 @@ export const MainWindowContent = memo(function MainWindowContent({
     <ServerOfflineView server={unreachableServer} />
   ) : selectedProjectId && selectedProject ? (
     <Suspense fallback={<JeanLoadingScreen />}>
+      <NewTaskBar projectId={selectedProjectId} />
       <ProjectCanvasView
         key={selectedProjectId}
         projectId={selectedProjectId}

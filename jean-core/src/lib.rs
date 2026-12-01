@@ -336,6 +336,8 @@ pub struct AppPreferences {
     pub default_backend: String, // Default CLI backend: "claude", "codex", "opencode", "cursor", "pi", or "commandcode"
     #[serde(default = "default_new_session_kind")]
     pub default_new_session_kind: String, // Default new session action: "chat", "terminal", or a CLI backend
+    #[serde(default)]
+    pub simple_task_mode: bool, // Simple mode: "New task" entry that hides worktree/branch notions (default false)
     #[serde(default = "default_codex_model")]
     pub selected_codex_model: String, // Default Codex model
     #[serde(default = "default_opencode_model")]
@@ -3632,6 +3634,7 @@ impl Default for AppPreferences {
             default_execution_mode: default_execution_mode(),
             default_backend: default_backend(),
             default_new_session_kind: default_new_session_kind(),
+            simple_task_mode: false,
             selected_codex_model: default_codex_model(),
             selected_opencode_model: default_opencode_model(),
             selected_cursor_model: default_cursor_model(),
@@ -6144,5 +6147,26 @@ mod ui_state_pending_text_tests {
                 "notes": { "2": "check this" }
             })
         );
+    }
+}
+
+#[cfg(test)]
+mod simple_task_mode_tests {
+    use super::AppPreferences;
+    use serde_json::json;
+
+    #[test]
+    fn simple_task_mode_defaults_off_for_older_preferences() {
+        let prefs: AppPreferences = serde_json::from_value(json!({ "theme": "dark" })).unwrap();
+        assert!(!prefs.simple_task_mode);
+    }
+
+    #[test]
+    fn simple_task_mode_round_trips_when_enabled() {
+        let prefs: AppPreferences =
+            serde_json::from_value(json!({ "theme": "dark", "simple_task_mode": true })).unwrap();
+        assert!(prefs.simple_task_mode);
+        let back = serde_json::to_value(&prefs).unwrap();
+        assert_eq!(back["simple_task_mode"], true);
     }
 }
