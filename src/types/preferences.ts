@@ -17,6 +17,8 @@ export interface TaskButton {
   /** Empty/omitted = the user's selected model. */
   model?: string
   effort?: string | null
+  /** Permission mode for the session; omitted = plan (current default). */
+  execution_mode?: 'plan' | 'build' | 'yolo' | 'supervised' | 'auto' | null
   /** Create a fresh worktree for the task (otherwise the base session is used). */
   create_worktree: boolean
 }

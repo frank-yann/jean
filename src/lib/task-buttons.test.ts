@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   normalizeTaskButtons,
   runTaskButton,
+  taskButtonWorktreeName,
   type TaskButtonDeps,
 } from './task-buttons'
 import type { TaskButton } from '@/types/preferences'
@@ -16,6 +17,7 @@ const button: TaskButton = {
   backend: 'codex',
   model: 'gpt-5.4',
   effort: 'high',
+  execution_mode: 'build',
   create_worktree: true,
 }
 
@@ -37,7 +39,7 @@ function makeDeps(calls: string[], pendingPolls = 0): TaskButtonDeps {
       polls++
       return worktree(polls >= pendingPolls ? 'ready' : 'pending')
     }),
-    createSession: vi.fn(async () => {
+    prepareSession: vi.fn(async () => {
       calls.push('session')
       return { id: 's-1' } as Session
     }),
@@ -61,9 +63,9 @@ describe('runTaskButton', () => {
     expect(result).toEqual({ worktreeId: 'wt-1', sessionId: 's-1' })
     expect(deps.createWorktree).toHaveBeenCalledWith({
       projectId: 'p-1',
-      customName: 'Daily note',
+      customName: expect.stringMatching(/^daily-note-\d{4}-\d{6}$/),
     })
-    expect(deps.createSession).toHaveBeenCalledWith({
+    expect(deps.prepareSession).toHaveBeenCalledWith({
       worktreeId: 'wt-1',
       worktreePath: '/w/daily',
       name: 'Daily note',
@@ -76,6 +78,7 @@ describe('runTaskButton', () => {
         model: 'gpt-5.4',
         backend: 'codex',
         effortLevel: 'high',
+        executionMode: 'build',
       })
     )
   })
@@ -118,8 +121,23 @@ describe('runTaskButton', () => {
     await expect(runTaskButton(button, 'p-1', undefined, deps)).rejects.toThrow(
       'boom'
     )
-    expect(deps.createSession).not.toHaveBeenCalled()
+    expect(deps.prepareSession).not.toHaveBeenCalled()
     expect(deps.sendPrompt).not.toHaveBeenCalled()
+  })
+})
+
+describe('taskButtonWorktreeName', () => {
+  it('slugifies labels with spaces and accents', () => {
+    const now = new Date(2026, 11, 1, 9, 5, 7)
+    expect(
+      taskButtonWorktreeName(
+        { ...button, label: 'Capitalisation Studio é' },
+        now
+      )
+    ).toBe('capitalisation-studio-e-1201-090507')
+    expect(
+      taskButtonWorktreeName({ ...button, label: '!!', id: 'x_y' }, now)
+    ).toBe('x-y-1201-090507')
   })
 })
 

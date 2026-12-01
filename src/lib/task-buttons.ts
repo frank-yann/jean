@@ -3,9 +3,10 @@ import { logger } from '@/lib/logger'
 import { resolveBackend } from '@/lib/model-utils'
 import { useChatStore } from '@/store/chat-store'
 import { useProjectsStore } from '@/store/projects-store'
-import type { Session } from '@/types/chat'
+import type { Session, WorktreeSessions } from '@/types/chat'
 import type { Worktree } from '@/types/projects'
 import type { AppPreferences, TaskButton } from '@/types/preferences'
+import type { ExecutionMode } from '@/types/chat'
 
 /**
  * Side effects a task button needs. Injected so the call order
@@ -21,7 +22,11 @@ export interface TaskButtonDeps {
   openBaseWorktree: (projectId: string) => Promise<Worktree>
   /** Current state of a worktree, used to wait for `ready`. */
   getWorktree: (worktreeId: string) => Promise<Worktree>
-  createSession: (args: {
+  /**
+   * Session to run the task in: the worktree's initial session (renamed to
+   * `name`), or a new one when the worktree has none.
+   */
+  prepareSession: (args: {
     worktreeId: string
     worktreePath: string
     name: string
@@ -36,6 +41,7 @@ export interface TaskButtonDeps {
     model: string
     backend: string
     effortLevel?: string
+    executionMode?: ExecutionMode
   }) => Promise<void>
   openSession: (args: {
     worktreeId: string
@@ -47,6 +53,24 @@ export interface TaskButtonDeps {
 
 const READY_POLL_MS = 500
 const READY_TIMEOUT_MS = 120_000
+
+/** Git-safe worktree/branch name: ascii slug plus a timestamp for uniqueness. */
+export function taskButtonWorktreeName(
+  button: TaskButton,
+  now: Date = new Date()
+): string {
+  const slug = (value: string) =>
+    value
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+  const base = slug(button.label) || slug(button.id) || 'task'
+  const pad = (n: number) => String(n).padStart(2, '0')
+  const stamp = `${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`
+  return `${base}-${stamp}`
+}
 
 export function taskButtonSessionName(button: TaskButton): string {
   return button.label.trim() || button.id
@@ -103,11 +127,14 @@ export async function runTaskButton(
   const name = taskButtonSessionName(button)
 
   let worktree = button.create_worktree
-    ? await deps.createWorktree({ projectId, customName: name })
+    ? await deps.createWorktree({
+        projectId,
+        customName: taskButtonWorktreeName(button),
+      })
     : await deps.openBaseWorktree(projectId)
   worktree = await waitForWorktreeReady(worktree, deps)
 
-  const session = await deps.createSession({
+  const session = await deps.prepareSession({
     worktreeId: worktree.id,
     worktreePath: worktree.path,
     name,
@@ -122,6 +149,7 @@ export async function runTaskButton(
     model,
     backend,
     effortLevel: button.effort?.trim() || undefined,
+    executionMode: button.execution_mode ?? undefined,
   })
 
   deps.openSession({
@@ -150,13 +178,31 @@ export function createTaskButtonDeps(
     openBaseWorktree: projectId =>
       invoke<Worktree>('create_base_session', { projectId }),
     getWorktree: worktreeId => invoke<Worktree>('get_worktree', { worktreeId }),
-    createSession: ({ worktreeId, worktreePath, name, backend }) =>
-      invoke<Session>('create_session', {
+    prepareSession: async ({ worktreeId, worktreePath, name, backend }) => {
+      const sessions = await invoke<WorktreeSessions>('get_sessions', {
         worktreeId,
         worktreePath,
-        name,
-        backend,
-      }),
+        includeMessageCounts: false,
+      })
+      const initial =
+        sessions.sessions.find(s => s.id === sessions.active_session_id) ??
+        sessions.sessions[0]
+      if (!initial) {
+        return invoke<Session>('create_session', {
+          worktreeId,
+          worktreePath,
+          name,
+          backend,
+        })
+      }
+      await invoke('rename_session', {
+        worktreeId,
+        worktreePath,
+        sessionId: initial.id,
+        newName: name,
+      })
+      return { ...initial, name }
+    },
     sendPrompt: async ({
       worktreeId,
       worktreePath,
@@ -165,6 +211,7 @@ export function createTaskButtonDeps(
       model,
       backend,
       effortLevel,
+      executionMode,
     }) => {
       await invoke('start_background_investigation', {
         worktreeId,
@@ -173,6 +220,7 @@ export function createTaskButtonDeps(
         model,
         backend,
         effortLevel,
+        executionMode,
         sessionId,
         chromeEnabled: preferences?.chrome_enabled ?? false,
         aiLanguage: preferences?.ai_language,

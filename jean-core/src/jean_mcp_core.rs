@@ -2581,7 +2581,7 @@ pub async fn start_background_investigation_impl(
 
     let source = source.unwrap_or_else(|| "ui".to_string());
     let execution_mode = execution_mode
-        .filter(|mode| matches!(mode.as_str(), "plan" | "yolo"))
+        .filter(|mode| EXECUTION_MODES.contains(&mode.as_str()))
         .unwrap_or_else(|| "plan".to_string());
     // Persist the magic prompt mode on the session; otherwise the toolbar and
     // follow-up turns fall back to the session's default policy.

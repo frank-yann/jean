@@ -9,6 +9,7 @@
       "backend": "claude",
       "model": "sonnet",
       "effort": "medium",
+      "execution_mode": "build",
       "create_worktree": true
     },
     {

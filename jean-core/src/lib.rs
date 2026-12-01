@@ -3117,6 +3117,9 @@ pub struct TaskButton {
     pub model: String,
     #[serde(default)]
     pub effort: Option<String>,
+    /// plan | build | yolo | supervised | auto. None = plan (current default).
+    #[serde(default)]
+    pub execution_mode: Option<String>,
     /// Create a fresh worktree for the task (otherwise run on the base session).
     #[serde(default)]
     pub create_worktree: bool,
@@ -6183,6 +6186,7 @@ mod task_buttons_tests {
                     "backend": "codex",
                     "model": "gpt-5.4",
                     "effort": "high",
+                    "execution_mode": "build",
                     "create_worktree": true
                 },
                 { "id": "todo", "label": "To-do", "prompt": "Update the to-do." }
@@ -6200,12 +6204,14 @@ mod task_buttons_tests {
                 backend: "codex".into(),
                 model: "gpt-5.4".into(),
                 effort: Some("high".into()),
+                execution_mode: Some("build".into()),
                 create_worktree: true,
             }
         );
         let minimal = &prefs.task_buttons[1];
         assert_eq!(minimal.backend, "");
         assert_eq!(minimal.effort, None);
+        assert_eq!(minimal.execution_mode, None);
         assert!(!minimal.create_worktree);
         // Round trip keeps the field.
         let back = serde_json::to_value(&prefs).unwrap();
