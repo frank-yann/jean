@@ -17,7 +17,8 @@ vi.mock('@/lib/transport', () => ({
   listen: vi.fn().mockResolvedValue(() => undefined),
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   isTauri: () => true,
   projectsQueryKeys: { all: ['projects'] },
 }))

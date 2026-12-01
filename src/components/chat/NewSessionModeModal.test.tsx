@@ -24,7 +24,8 @@ let remoteDefaultBackend: 'claude' | 'codex'
 const preferenceTargets: (string | undefined)[] = []
 const cliStatusTargets = new Map<string, string | undefined>()
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: (serverId?: string) => {
     preferenceTargets.push(serverId)
     return {
@@ -42,7 +43,8 @@ vi.mock('@/services/preferences', () => ({
   },
 }))
 
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   useCreateSession: () => ({
     mutate,
     isPending: false,

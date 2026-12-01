@@ -16,7 +16,8 @@ vi.mock('@/lib/transport', () => ({ invoke: vi.fn() }))
 
 let preferencesData: Record<string, unknown> = {}
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: preferencesData }),
 }))
 

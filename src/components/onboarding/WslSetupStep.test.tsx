@@ -7,7 +7,8 @@ vi.mock('@/lib/transport', () => ({
   invoke: vi.fn().mockResolvedValue([]),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePatchPreferences: () => ({
     mutateAsync: vi.fn(),
   }),

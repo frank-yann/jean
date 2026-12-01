@@ -6,7 +6,8 @@ import { CheckpointsTabView } from './CheckpointsTabView'
 
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => true }))
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme: 'light' }) }))
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: {} }),
 }))
 vi.mock('./MemoizedFileDiff', () => ({

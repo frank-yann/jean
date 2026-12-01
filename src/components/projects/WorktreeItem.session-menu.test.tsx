@@ -30,7 +30,8 @@ vi.mock('@/components/layout/SidebarWidthContext', () => ({
 vi.mock('@/services/git-status', () => ({
   useGitStatus: () => ({ data: null }),
 }))
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   useSessions: () => ({ data: { sessions: mocks.sessions } }),
   useRenameSession: () => ({ mutate: mocks.rename }),
   useCloseSession: () => ({ mutate: mocks.remove }),
@@ -40,7 +41,8 @@ vi.mock('@/services/chat', () => ({
   reconnectNativeCliSession: vi.fn(),
   prefetchWorktreeDefaultSession: vi.fn(),
 }))
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useRenameWorktree: () => ({ mutate: vi.fn() }),
   useWorktrees: () => ({
     data: [

@@ -19,6 +19,7 @@ vi.mock('@/lib/remote-connections', () => ({
   getRemoteConnections: () => remoteConnectionMock.connections,
 }))
 
+// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
 vi.mock('@/services/projects', () => ({
   useProjects: () => ({ data: projectsMock }),
   useUpdateProjectSettings: () => ({ mutate: mutateMock }),

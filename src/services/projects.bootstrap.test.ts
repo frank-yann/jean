@@ -17,7 +17,8 @@ vi.mock('@/lib/logger', () => ({
   },
 }))
 
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   chatQueryKeys: {
     sessions: (worktreeId: string) => ['chat', 'sessions', worktreeId] as const,
   },

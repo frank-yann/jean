@@ -227,7 +227,8 @@ vi.mock('@/services/prerequisites', () => ({
   checkSystemPrerequisites: mocks.checkSystemPrerequisites,
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: {
       wsl_mode_chosen: mocks.wslChosen,

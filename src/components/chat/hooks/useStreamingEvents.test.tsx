@@ -52,7 +52,8 @@ vi.mock('@/lib/session-notifications', async () => {
   }
 })
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   isTauri: () => true,
   saveWorktreePr: mockSaveWorktreePr,
   projectsQueryKeys: {

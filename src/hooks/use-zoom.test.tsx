@@ -19,6 +19,7 @@ interface ScaleChangedEvent {
 }
 let scaleChangedHandler: ((event: ScaleChangedEvent) => void) | null = null
 
+// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
 vi.mock('@/services/preferences', () => ({
   usePreferences: () => ({ data: mockPreferences }),
   usePatchPreferences: () => ({ mutate: vi.fn() }),

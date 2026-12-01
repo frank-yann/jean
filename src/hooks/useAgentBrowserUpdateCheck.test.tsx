@@ -14,6 +14,7 @@ const prefs = vi.hoisted(() => ({
   agent_browser_enabled: true,
   auto_update_ai_backends: false,
 }))
+// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
 vi.mock('@/services/preferences', () => ({
   usePreferences: () => ({ data: prefs }),
 }))

@@ -8,7 +8,8 @@ const { preferences } = vi.hoisted(() => ({
   preferences: { show_full_file_path: false },
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: preferences }),
 }))
 

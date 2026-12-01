@@ -7,7 +7,8 @@ import type { AppPreferences } from '@/types/preferences'
 
 const mutate = vi.hoisted(() => vi.fn())
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePatchPreferences: () => ({
     mutate,
     isPending: false,

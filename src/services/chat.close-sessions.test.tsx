@@ -8,7 +8,8 @@ import { useChatStore } from '@/store/chat-store'
 const { mockInvoke } = vi.hoisted(() => ({ mockInvoke: vi.fn() }))
 
 vi.mock('@/lib/transport', () => ({ invoke: mockInvoke }))
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   isTauri: () => true,
   projectsQueryKeys: { all: ['projects'] },
 }))

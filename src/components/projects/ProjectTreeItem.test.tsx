@@ -20,7 +20,8 @@ vi.mock('@/hooks/useRemotePicker', () => ({
   useRemotePicker: () => (run: (remote?: string) => void) => run(),
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useWorktrees: (_projectId: string, options?: { enabled?: boolean }) => {
     mocks.worktreeQueryOptions.push(options ?? {})
     return { data: mocks.worktrees }

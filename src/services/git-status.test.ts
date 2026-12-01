@@ -45,6 +45,7 @@ vi.mock('@/lib/transport', () => ({
   useWsConnectionStatus: () => mockWsConnected,
 }))
 
+// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
 vi.mock('@/services/projects', () => ({
   isTauri: vi.fn(() => true),
   updateWorktreeCachedStatus: vi.fn(),

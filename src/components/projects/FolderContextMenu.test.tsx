@@ -15,7 +15,8 @@ vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => false }))
 vi.mock('@/lib/transport', () => ({
   invoke: mocks.invoke,
 }))
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useProjects: () => ({ data: mocks.projects }),
   useCreateFolder: () => ({ mutate: mocks.createFolder, isPending: false }),
   useDeleteFolder: () => ({ mutate: vi.fn(), isPending: false }),

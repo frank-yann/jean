@@ -32,7 +32,8 @@ vi.mock('@/lib/platform', async importOriginal => ({
   openExternal: mocks.openExternal,
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: { magic_prompts: { investigate_issue: 'I {issueRefs}' } },
   }),

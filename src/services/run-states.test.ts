@@ -31,6 +31,7 @@ vi.mock('@/lib/server-connections', () => ({
 vi.mock('@/hooks/useMainWindowEventListeners', () => ({
   applyCacheInvalidationKeys: vi.fn(),
 }))
+// Total mock on purpose: the real module imports modules this file mocks totally. Guarded by src/test/chat-mock-guard.test.ts.
 vi.mock('@/services/chat', () => ({
   chatQueryKeys: {
     session: (sessionId: string) => ['chat', 'session', sessionId] as const,

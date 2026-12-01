@@ -28,7 +28,8 @@ vi.mock('@/store/projects-store', () => ({
   useProjectsStore: (selector: (state: object) => unknown) =>
     selector({ selectedProjectId: 'project-1' }),
 }))
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useProjects: () => ({
     data: [{ id: 'project-1', name: 'Jean', path: '/repo' }],
   }),
@@ -47,7 +48,8 @@ vi.mock('@/services/projects', () => ({
   }),
   useCreateBaseSession: () => ({ mutateAsync: vi.fn() }),
 }))
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   useCreateSession: () => ({ mutateAsync: mocks.createSession }),
   useSendMessage: () => ({ mutate: mocks.sendMessage }),
 }))
@@ -67,7 +69,8 @@ vi.mock('@/store/chat-store', () => ({
     }),
   },
 }))
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: {
       magic_prompts: {

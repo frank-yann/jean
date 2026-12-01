@@ -16,7 +16,8 @@ vi.mock('@/lib/transport', () => ({
   useWsConnectionStatus: () => true,
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   isTauri: () => true,
   projectsQueryKeys: {
     all: ['projects'],

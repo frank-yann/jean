@@ -13,7 +13,8 @@ const { mockUseSessions, mockUpdateSessionState } = vi.hoisted(() => ({
   mockUpdateSessionState: vi.fn(),
 }))
 
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   useSessions: mockUseSessions,
   useUpdateSessionState: () => ({ mutate: mockUpdateSessionState }),
   chatQueryKeys: {

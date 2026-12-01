@@ -35,7 +35,8 @@ vi.mock('@/hooks/useGhLogin', () => ({
   useGhLogin: () => ({ triggerLogin: vi.fn(), isGhInstalled: true }),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: {} }),
 }))
 

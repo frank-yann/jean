@@ -36,7 +36,8 @@ vi.mock('@/services/cursor-cli', () => ({
   useAvailableCursorModels: () => ({ data: [] }),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: {
       yolo_backend: 'codex',

@@ -11,7 +11,8 @@ const projectsMock = vi.hoisted(() => ({
   jeanConfigIsLoading: false,
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useProjects: () => ({
     data: [{ id: 'project-1', name: 'Jean', path: '/tmp/jean' }],
   }),
@@ -25,7 +26,8 @@ vi.mock('@/services/projects', () => ({
   }),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: { has_seen_jean_config_wizard: false },
   }),

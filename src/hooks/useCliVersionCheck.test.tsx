@@ -67,7 +67,8 @@ vi.mock('@/lib/logger', () => ({
   },
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: mockState.preferences,
     isLoading: false,

@@ -19,7 +19,8 @@ vi.mock('@/lib/clipboard', () => ({
   copyToClipboard: mocks.copyToClipboard,
 }))
 
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   canReconnectSession: mocks.canReconnectSession,
 }))
 

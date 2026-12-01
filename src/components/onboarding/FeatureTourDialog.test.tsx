@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   preferences: undefined as { has_seen_feature_tour: boolean } | undefined,
 }))
 
+// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
 vi.mock('@/services/preferences', () => ({
   usePreferences: () => ({ data: mocks.preferences }),
   usePatchPreferences: () => ({ mutate: mocks.patchPreferencesMutate }),

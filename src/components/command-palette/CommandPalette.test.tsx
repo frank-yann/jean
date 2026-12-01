@@ -85,7 +85,8 @@ vi.mock('@/hooks/use-command-context', () => ({
   useCommandContext: () => ({ showToast }),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: undefined }),
 }))
 
@@ -93,6 +94,7 @@ vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({}),
 }))
 
+// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
 vi.mock('@/services/projects', () => ({
   openServerProject,
   useProjects: () => ({

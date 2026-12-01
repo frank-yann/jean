@@ -177,7 +177,8 @@ vi.mock('@/store/chat-store', () => ({
   ),
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useWorktree: () => ({ data: mocks.worktree }),
   useProjects: () => ({
     data: [
@@ -216,7 +217,8 @@ vi.mock('@/services/github', () => ({
   useLoadedAdvisoryContexts: () => ({ data: [] }),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: (serverId?: string) => {
     mocks.preferencesServerId(serverId)
     return {

@@ -23,7 +23,8 @@ const actionMocks = vi.hoisted(() => ({
   patchPreferences: vi.fn(),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePatchPreferences: () => ({ mutate: actionMocks.patchPreferences }),
 }))
 

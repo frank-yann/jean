@@ -22,7 +22,8 @@ const prefs = vi.hoisted(() => ({
   data: { agent_browser_enabled: false },
   mutateAsync: vi.fn(),
 }))
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: prefs.data }),
   usePatchPreferences: () => ({
     mutateAsync: prefs.mutateAsync,

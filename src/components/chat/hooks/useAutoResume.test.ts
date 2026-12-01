@@ -6,7 +6,8 @@ import { useAutoResume } from './useAutoResume'
 
 const sendMessage = vi.hoisted(() => vi.fn())
 
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   useSendMessage: () => ({ mutate: sendMessage }),
 }))
 

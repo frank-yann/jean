@@ -13,7 +13,8 @@ const variablesRef = {
   current: undefined as Partial<AppPreferences> | undefined,
 }
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePatchPreferences: () => ({
     mutate: mutateMock,
     get isPending() {

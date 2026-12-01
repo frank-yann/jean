@@ -84,6 +84,7 @@ vi.mock('@/store/chat-store', () => ({
   ),
 }))
 
+// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
 vi.mock('@/services/preferences', () => ({
   usePreferences: (serverId?: string) => {
     openInState.seenPreferenceServerId = serverId
@@ -134,6 +135,7 @@ vi.mock('@/lib/notifications', () => ({
   notify: vi.fn(),
 }))
 
+// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
 vi.mock('@/services/projects', () => ({
   useWorktree: () => ({
     data: {
