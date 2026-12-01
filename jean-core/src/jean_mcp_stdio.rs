@@ -292,6 +292,16 @@ mod tests {
     const PING: &[u8] = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n";
 
     #[test]
+    fn tools_list_exposes_create_worktree_over_stdio() {
+        let request = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}\n";
+        let mut out = Vec::new();
+        serve(request.as_slice(), &mut out).unwrap();
+        let response: serde_json::Value = serde_json::from_slice(&out).unwrap();
+        let tools = response["result"]["tools"].as_array().unwrap();
+        assert!(tools.iter().any(|tool| tool["name"] == "create_worktree"));
+    }
+
+    #[test]
     fn closed_stdout_ends_session_cleanly() {
         assert_eq!(serve(PING, ClosedPipe), Ok(()));
     }
