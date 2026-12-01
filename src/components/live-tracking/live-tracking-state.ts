@@ -13,6 +13,9 @@ import {
   type SessionStatus,
 } from '@/components/chat/session-card-utils'
 
+/** Session list refresh period while the Live tracking view is open. */
+export const LIVE_TRACKING_REFETCH_MS = 5_000
+
 /** The four states shown on a live-tracking dot. */
 export type LiveBadge = 'working' | 'waiting' | 'done' | 'failed'
 
@@ -54,6 +57,36 @@ export function getLiveBadge(status: SessionStatus): LiveBadge {
     default:
       return 'done'
   }
+}
+
+/**
+ * Failure signals the client already knows besides the `crashed` run status:
+ * an inline stream error held in the chat store (cleared on the next send)
+ * and a delegated run whose recorded outcome is `failed`.
+ */
+export function hasSessionFailure(
+  session: Pick<Session, 'delegated_by'>,
+  sessionError?: string | null
+): boolean {
+  if (sessionError) return true
+  return session.delegated_by?.outcome?.status === 'failed'
+}
+
+/**
+ * Badge for a session: the status badge, except that a finished session
+ * (`done`) carrying a failure signal is `failed`. Working and waiting win,
+ * since a retry or a question is more current than an old error.
+ */
+export function getSessionLiveBadge(
+  status: SessionStatus,
+  session: Pick<Session, 'delegated_by'>,
+  sessionError?: string | null
+): LiveBadge {
+  const badge = getLiveBadge(status)
+  if (badge === 'done' && hasSessionFailure(session, sessionError)) {
+    return 'failed'
+  }
+  return badge
 }
 
 /** Engine name shown next to the logo (matches the names users know). */
@@ -168,7 +201,8 @@ export function sessionActivityMs(session: Session): number {
 export function buildLiveRows(
   entries: AllSessionsEntry[],
   computeStatus: (session: Session) => SessionStatus,
-  getPlan: (session: Session) => LivePlanItem[] = () => []
+  getPlan: (session: Session) => LivePlanItem[] = () => [],
+  getError: (session: Session) => string | null | undefined = () => null
 ): LiveSessionRow[] {
   const rows: LiveSessionRow[] = []
   for (const entry of entries) {
@@ -178,7 +212,7 @@ export function buildLiveRows(
       rows.push({
         key: `${entry.serverId ?? ''}:${session.id}`,
         session,
-        badge: getLiveBadge(status),
+        badge: getSessionLiveBadge(status, session, getError(session)),
         status,
         projectId: entry.project_id,
         projectName: entry.project_name,

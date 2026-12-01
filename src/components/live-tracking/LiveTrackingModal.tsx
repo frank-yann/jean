@@ -32,6 +32,7 @@ import {
   getAttentionQueue,
   getLiveBackendName,
   groupRowsByProject,
+  LIVE_TRACKING_REFETCH_MS,
   sortLiveRows,
   summarizeWorktreeGit,
   type LiveBadge,
@@ -225,7 +226,11 @@ export function LiveTrackingModal() {
   const setOpen = useUIStore(state => state.setLiveTrackingOpen)
   const queryClient = useQueryClient()
   const storeState = useCanvasStoreState()
-  const { data, isLoading, isFetching } = useConsolidatedAllSessions(open)
+  const sessionErrors = useChatStore(state => state.errors)
+  // Poll every 5 s only while the view is open (enabled=false costs nothing).
+  const { data, isLoading, isFetching } = useConsolidatedAllSessions(open, {
+    refetchIntervalMs: LIVE_TRACKING_REFETCH_MS,
+  })
   const now = useNow(open)
 
   const rows = useMemo(
@@ -234,9 +239,10 @@ export function LiveTrackingModal() {
         data?.entries ?? [],
         session => computeSessionCardData(session, storeState).status,
         session =>
-          extractLivePlan(session, storeState.activeToolCalls[session.id])
+          extractLivePlan(session, storeState.activeToolCalls[session.id]),
+        session => sessionErrors[session.id]
       ),
-    [data, storeState]
+    [data, storeState, sessionErrors]
   )
   const counts = useMemo(() => countByBadge(rows), [rows])
   const queue = useMemo(() => getAttentionQueue(rows), [rows])

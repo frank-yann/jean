@@ -9,6 +9,9 @@ import {
   getAttentionQueue,
   getLiveBackendName,
   getLiveBadge,
+  getSessionLiveBadge,
+  hasSessionFailure,
+  LIVE_TRACKING_REFETCH_MS,
   groupRowsByProject,
   sortLiveRows,
   summarizeWorktreeGit,
@@ -253,5 +256,59 @@ describe('formatAge', () => {
     expect(formatAge(now - 3 * 3_600_000, now)).toBe('3h')
     expect(formatAge(now - 2 * 86_400_000, now)).toBe('2d')
     expect(formatAge(0, now)).toBe('')
+  })
+})
+
+describe('failure detection', () => {
+  const plain = makeSession('plain')
+  const failedDelegation = makeSession('deleg', {
+    delegated_by: {
+      origin_session_id: 'o',
+      origin_worktree_id: 'w',
+      outcome: { status: 'failed', body: 'boom', ended_at: 1 },
+    },
+  })
+  const okDelegation = makeSession('ok', {
+    delegated_by: {
+      origin_session_id: 'o',
+      origin_worktree_id: 'w',
+      outcome: { status: 'done', body: '', ended_at: 1 },
+    },
+  })
+
+  it('detects a stream error and a failed delegation', () => {
+    expect(hasSessionFailure(plain, 'API error')).toBe(true)
+    expect(hasSessionFailure(failedDelegation)).toBe(true)
+    expect(hasSessionFailure(okDelegation)).toBe(false)
+    expect(hasSessionFailure(plain, null)).toBe(false)
+  })
+
+  it('turns a finished session with an error into failed', () => {
+    expect(getSessionLiveBadge('idle', plain, 'API error')).toBe('failed')
+    expect(getSessionLiveBadge('completed', failedDelegation)).toBe('failed')
+    expect(getSessionLiveBadge('crashed', plain)).toBe('failed')
+  })
+
+  it('keeps working and waiting over an old error', () => {
+    expect(getSessionLiveBadge('vibing', plain, 'old')).toBe('working')
+    expect(getSessionLiveBadge('permission', plain, 'old')).toBe('waiting')
+  })
+
+  it('stays done without any failure signal', () => {
+    expect(getSessionLiveBadge('completed', okDelegation)).toBe('done')
+  })
+
+  it('feeds buildLiveRows with the per-session error', () => {
+    const rows = buildLiveRows(
+      [entry('p', [makeSession('a'), makeSession('b')])],
+      () => 'completed',
+      () => [],
+      s => (s.id === 'b' ? 'boom' : null)
+    )
+    expect(rows.map(r => r.badge)).toEqual(['done', 'failed'])
+  })
+
+  it('refreshes every 5 seconds', () => {
+    expect(LIVE_TRACKING_REFETCH_MS).toBe(5000)
   })
 })

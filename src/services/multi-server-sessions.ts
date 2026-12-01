@@ -72,7 +72,24 @@ export function useSessionServerSources(): SessionServerSource[] {
     : [{ serverId: LOCAL_SERVER_ID, name: 'This server', online: true }]
 }
 
-export function useConsolidatedAllSessions(enabled = true) {
+/**
+ * Poll period for the all-sessions query. A caller-supplied interval (Live
+ * tracking) applies only while the query is enabled, so a closed view costs
+ * nothing; otherwise the default is a 60 s refresh in the native app.
+ */
+export function allSessionsRefetchInterval(
+  enabled: boolean,
+  native: boolean,
+  requestedMs?: number
+): number | false {
+  if (enabled && requestedMs) return requestedMs
+  return native ? 60_000 : false
+}
+
+export function useConsolidatedAllSessions(
+  enabled = true,
+  options: { refetchIntervalMs?: number } = {}
+) {
   const native = isNativeApp()
   const sources = useSessionServerSources()
   const sourceKey = sources
@@ -92,7 +109,11 @@ export function useConsolidatedAllSessions(enabled = true) {
     enabled,
     staleTime: 60_000,
     gcTime: 120_000,
-    refetchInterval: native ? 60_000 : false,
+    refetchInterval: allSessionsRefetchInterval(
+      enabled,
+      native,
+      options.refetchIntervalMs
+    ),
     placeholderData: keepPreviousData,
   })
 }
