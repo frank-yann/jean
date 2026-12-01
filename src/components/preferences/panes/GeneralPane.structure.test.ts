@@ -298,4 +298,18 @@ describe('GeneralPane settings structure', () => {
     ).toBeGreaterThan(-1)
     expect(source).toContain('signOutOfWebAccess')
   })
+
+  it('offers the simple task mode switch in the Worktrees section', () => {
+    const source = readFileSync(
+      'src/components/preferences/panes/GeneralPane.tsx',
+      'utf8'
+    )
+    const start = source.indexOf('anchorId="pref-general-section-worktrees"')
+    const end = source.indexOf('anchorId="pref-general-section-browser"')
+    const section = source.slice(start, end)
+
+    expect(start).toBeGreaterThan(-1)
+    expect(section).toContain('label="Mode simple"')
+    expect(section).toContain('simple_task_mode')
+  })
 })

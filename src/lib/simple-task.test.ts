@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
   runSimpleTask,
+  simpleTaskDisplayName,
   simpleTaskSessionName,
   simpleTaskWorktreeName,
   type SimpleTaskDeps,
@@ -26,6 +27,13 @@ function makeDeps(overrides: Partial<SimpleTaskDeps> = {}) {
     openNativeSession: vi.fn(async () => {
       calls.push('openNativeSession')
       return { id: 'native1' } as Session
+    }),
+    getInitialSessionId: vi.fn(async () => {
+      calls.push('getInitialSessionId')
+      return 'initial1'
+    }),
+    closeSession: vi.fn(async () => {
+      calls.push('closeSession')
     }),
     prepareSession: vi.fn(async () => {
       calls.push('prepareSession')
@@ -114,9 +122,16 @@ describe('runSimpleTask', () => {
     expect(calls).toEqual([
       'createWorktree',
       'getWorktree',
+      'getInitialSessionId',
       'openNativeSession',
+      'closeSession',
       'openSession',
     ])
+    expect(deps.closeSession).toHaveBeenCalledWith({
+      worktreeId: 'wt1',
+      worktreePath: '/p/wt1',
+      sessionId: 'initial1',
+    })
     expect(deps.openNativeSession).toHaveBeenCalledWith(
       expect.objectContaining({
         newSessionKind: 'claude',
@@ -126,6 +141,35 @@ describe('runSimpleTask', () => {
     )
     expect(result.native).toBe(true)
     expect(deps.prepareSession).not.toHaveBeenCalled()
+  })
+
+  it('native: keeps going when the empty initial session cannot be closed', async () => {
+    const { deps } = makeDeps({
+      closeSession: vi.fn(async () => {
+        throw new Error('boom')
+      }),
+    })
+    const result = await runSimpleTask(
+      input,
+      { default_new_session_kind: 'claude' },
+      deps
+    )
+    expect(result.native).toBe(true)
+    expect(deps.openSession).toHaveBeenCalled()
+  })
+
+  it('native: no closing when the initial session is the native one or absent', async () => {
+    const { deps } = makeDeps({
+      getInitialSessionId: vi.fn(async () => null),
+    })
+    await runSimpleTask(input, { default_new_session_kind: 'claude' }, deps)
+    expect(deps.closeSession).not.toHaveBeenCalled()
+  })
+
+  it('chat: reuses the initial session and never closes it', async () => {
+    const { deps } = makeDeps()
+    await runSimpleTask(input, undefined, deps)
+    expect(deps.closeSession).not.toHaveBeenCalled()
   })
 
   it('native CLI unavailable: falls back to Jean Chat in the same worktree', async () => {
@@ -169,7 +213,11 @@ describe('runSimpleTask', () => {
     await runSimpleTask(input, { default_new_session_kind: 'claude' }, deps)
     expect(attempts).toBe(3)
     expect(deps.sleep).toHaveBeenCalledTimes(2)
-    expect(calls).toEqual(['openSession'])
+    expect(calls).toEqual([
+      'getInitialSessionId',
+      'closeSession',
+      'openSession',
+    ])
     expect(attemptsWhenCliStarted).toBe(3)
   })
 
@@ -181,5 +229,26 @@ describe('runSimpleTask', () => {
       /espace de travail/
     )
     expect(deps.prepareSession).not.toHaveBeenCalled()
+  })
+})
+
+describe('simpleTaskDisplayName', () => {
+  const wt = { name: 'ecris-note-md-contenant-ok-1201-090507' }
+  const sessions = [
+    { name: 'Autre', order: 1 },
+    { name: 'Écris note.md contenant OK', order: 0 },
+  ]
+
+  it('shows the readable task name in simple mode', () => {
+    expect(simpleTaskDisplayName(wt, sessions, true)).toBe(
+      'Écris note.md contenant OK'
+    )
+  })
+
+  it('keeps the worktree name outside simple mode, for a base session or without sessions', () => {
+    expect(simpleTaskDisplayName(wt, sessions, false)).toBe(wt.name)
+    expect(simpleTaskDisplayName(wt, sessions, true, true)).toBe(wt.name)
+    expect(simpleTaskDisplayName(wt, [], true)).toBe(wt.name)
+    expect(simpleTaskDisplayName(wt, undefined, true)).toBe(wt.name)
   })
 })

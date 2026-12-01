@@ -35,6 +35,17 @@ export interface SimpleTaskDeps {
     backend: CliBackend
     executionMode: ExecutionMode
   }) => Promise<Session | null>
+  /** Id of the worktree's initial (empty) session, null when it has none. */
+  getInitialSessionId: (args: {
+    worktreeId: string
+    worktreePath: string
+  }) => Promise<string | null>
+  /** Closes a session; an empty one is removed outright. */
+  closeSession: (args: {
+    worktreeId: string
+    worktreePath: string
+    sessionId: string
+  }) => Promise<void>
   /** The worktree's initial Jean Chat session, renamed to `name`. */
   prepareSession: (args: {
     worktreeId: string
@@ -98,6 +109,23 @@ export function simpleTaskSessionName(text: string): string {
   const line = text.trim().split('\n')[0]?.trim() ?? ''
   if (line.length <= SESSION_NAME_MAX) return line || 'Tâche'
   return `${line.slice(0, SESSION_NAME_MAX - 1).trimEnd()}…`
+}
+
+/**
+ * Title shown for a worktree in simple mode: the readable task name (the name
+ * of its first session) instead of the slug + timestamp worktree name. Falls
+ * back to the worktree name outside simple mode, for the base session, and
+ * while no session is known yet.
+ */
+export function simpleTaskDisplayName(
+  worktree: Pick<Worktree, 'name'>,
+  sessions: readonly Pick<Session, 'name' | 'order'>[] | undefined,
+  simpleMode: boolean | undefined,
+  isBase = false
+): string {
+  if (!simpleMode || isBase || !sessions?.length) return worktree.name
+  const first = [...sessions].sort((a, b) => a.order - b.order)[0]
+  return first?.name?.trim() || worktree.name
 }
 
 /**
@@ -169,6 +197,11 @@ export async function runSimpleTask(
 
   const kind = preferences?.default_new_session_kind
   if (isNativeTaskKind(kind)) {
+    // The worktree starts with an empty "Session 1". The native session is
+    // created next to it, so the empty one must not stay behind.
+    const initialSessionId = await deps
+      .getInitialSessionId(target)
+      .catch(() => null)
     const native = await deps.openNativeSession({
       newSessionKind: kind as NewSessionKind,
       ...target,
@@ -178,6 +211,15 @@ export async function runSimpleTask(
       executionMode,
     })
     if (native) {
+      if (initialSessionId && initialSessionId !== native.id) {
+        await deps
+          .closeSession({ ...target, sessionId: initialSessionId })
+          .catch(error =>
+            logger.warn('Could not remove the empty initial session', {
+              error,
+            })
+          )
+      }
       deps.openSession({ ...target, sessionId: native.id })
       return { worktreeId: worktree.id, sessionId: native.id, native: true }
     }
@@ -199,6 +241,21 @@ export async function runSimpleTask(
   })
   deps.openSession({ ...target, sessionId: session.id })
   return { worktreeId: worktree.id, sessionId: session.id, native: false }
+}
+
+async function getInitialSession(
+  worktreeId: string,
+  worktreePath: string
+): Promise<Session | undefined> {
+  const sessions = await invoke<WorktreeSessions>('get_sessions', {
+    worktreeId,
+    worktreePath,
+    includeMessageCounts: false,
+  })
+  return (
+    sessions.sessions.find(s => s.id === sessions.active_session_id) ??
+    sessions.sessions[0]
+  )
 }
 
 /** Real dependencies: the backend commands the rest of the UI already uses. */
@@ -224,15 +281,13 @@ export function createSimpleTaskDeps(
         promptBackend: args.backend,
         executionMode: args.executionMode,
       }),
+    getInitialSessionId: async ({ worktreeId, worktreePath }) =>
+      (await getInitialSession(worktreeId, worktreePath))?.id ?? null,
+    closeSession: async ({ worktreeId, worktreePath, sessionId }) => {
+      await invoke('close_session', { worktreeId, worktreePath, sessionId })
+    },
     prepareSession: async ({ worktreeId, worktreePath, name, backend }) => {
-      const sessions = await invoke<WorktreeSessions>('get_sessions', {
-        worktreeId,
-        worktreePath,
-        includeMessageCounts: false,
-      })
-      const initial =
-        sessions.sessions.find(s => s.id === sessions.active_session_id) ??
-        sessions.sessions[0]
+      const initial = await getInitialSession(worktreeId, worktreePath)
       if (!initial) {
         return invoke<Session>('create_session', {
           worktreeId,
