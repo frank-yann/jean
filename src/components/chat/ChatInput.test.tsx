@@ -1,7 +1,7 @@
 import { createRef } from 'react'
 import { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, waitFor } from '@/test/test-utils'
+import { act, fireEvent, render, screen, waitFor } from '@/test/test-utils'
 import { ChatInput } from './ChatInput'
 import { invoke } from '@/lib/transport'
 import { queryClient } from '@/lib/query-client'
@@ -519,6 +519,110 @@ describe('ChatInput attachments', () => {
       }),
       undefined
     )
+  })
+
+  it('photo button opens a camera-capable image input wired to the attachment processor', async () => {
+    const { getByLabelText } = render(
+      <ChatInput
+        activeSessionId="session-1"
+        activeWorktreePath="/tmp/worktree"
+        isSending={false}
+        executionMode="build"
+        focusChatShortcut="⌘K"
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+        formRef={createRef<HTMLFormElement>()}
+        inputRef={createRef<HTMLTextAreaElement>()}
+      />
+    )
+    const photoInput = getByLabelText(
+      'Take or attach a photo'
+    ) as HTMLInputElement
+    expect(photoInput.accept).toBe('image/*')
+    expect(photoInput.getAttribute('capture')).toBe('environment')
+    const clickSpy = vi.spyOn(photoInput, 'click')
+    fireEvent.click(screen.getByRole('button', { name: 'Attach a photo' }))
+    expect(clickSpy).toHaveBeenCalledTimes(1)
+
+    const file = new File(['x'], 'shot.jpg', { type: 'image/jpeg' })
+    processAttachmentFile.mockResolvedValue(undefined)
+    fireEvent.change(photoInput, { target: { files: [file] } })
+    await waitFor(() => {
+      expect(processAttachmentFile).toHaveBeenCalledWith(file, 'session-1')
+    })
+  })
+
+  it('mic button degrades to a disabled control when speech recognition is missing', () => {
+    render(
+      <ChatInput
+        activeSessionId="session-1"
+        activeWorktreePath="/tmp/worktree"
+        isSending={false}
+        executionMode="build"
+        focusChatShortcut="⌘K"
+        onSubmit={vi.fn()}
+        onCancel={vi.fn()}
+        formRef={createRef<HTMLFormElement>()}
+        inputRef={createRef<HTMLTextAreaElement>()}
+      />
+    )
+    const mic = screen.getByRole('button', {
+      name: 'Voice dictation not available',
+    })
+    expect(mic).toBeDisabled()
+  })
+
+  it('mic button dictates into the textarea when speech recognition exists', () => {
+    const instances: {
+      onresult: ((e: unknown) => void) | null
+      onend: (() => void) | null
+    }[] = []
+    class Fake {
+      lang = ''
+      continuous = false
+      interimResults = false
+      onresult: ((e: unknown) => void) | null = null
+      onerror = null
+      onend: (() => void) | null = null
+      start = vi.fn()
+      stop = vi.fn()
+      abort = vi.fn()
+      constructor() {
+        instances.push(this)
+      }
+    }
+    ;(window as unknown as Record<string, unknown>).webkitSpeechRecognition =
+      Fake
+    try {
+      const inputRef = createRef<HTMLTextAreaElement>()
+      render(
+        <ChatInput
+          activeSessionId="session-1"
+          activeWorktreePath="/tmp/worktree"
+          isSending={false}
+          executionMode="build"
+          focusChatShortcut="⌘K"
+          onSubmit={vi.fn()}
+          onCancel={vi.fn()}
+          formRef={createRef<HTMLFormElement>()}
+          inputRef={inputRef}
+        />
+      )
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Start voice dictation' })
+      )
+      expect(instances).toHaveLength(1)
+      act(() =>
+        instances[0]?.onresult?.({
+          resultIndex: 0,
+          results: [{ isFinal: true, 0: { transcript: 'ajoute un test' } }],
+        })
+      )
+      expect(inputRef.current?.value).toBe('ajoute un test')
+    } finally {
+      delete (window as unknown as Record<string, unknown>)
+        .webkitSpeechRecognition
+    }
   })
 
   it('registers attach handler and forwards selected files to the processor', async () => {
