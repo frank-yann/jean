@@ -53,7 +53,7 @@ test('headless docs recommend official Node.js installation for managed tools', 
   const docs = readFileSync(resolve(root, 'docs/headless-server.md'), 'utf8')
   assert.match(docs, /Node\.js and npm/)
   assert.match(docs, /https:\/\/nodejs\.org\/en\/download/)
-  assert.match(docs, /does not recommend Debian\/Ubuntu's `nodejs` package/)
+  assert.match(docs, /does\s+not\s+recommend\s+Debian\/Ubuntu's\s+`nodejs`\s+package/)
 })
 
 test('install-jean-server.sh prompts for bind interface and supports presets', () => {
