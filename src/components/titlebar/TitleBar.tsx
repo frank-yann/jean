@@ -26,6 +26,7 @@ import { useRemoteConnections } from '@/lib/remote-connections'
 import { useProjectsStore } from '@/store/projects-store'
 import { resolveHeaderServerLabel } from './server-context'
 import { UpdatesIndicator } from './UpdatesIndicator'
+import { LiveTrackingButton } from '@/components/live-tracking/LiveTrackingButton'
 import {
   TITLEBAR_BREADCRUMB_SLOT_ID,
   TITLEBAR_CENTER_SLOT_ID,
@@ -287,6 +288,7 @@ export function TitleBar({
         )}
         {!zenMode && (
           <div className="flex items-center gap-1">
+            <LiveTrackingButton />
             <UpdatesIndicator />
             {/* The session view portals its actions and close button here */}
             {!isMobile && (

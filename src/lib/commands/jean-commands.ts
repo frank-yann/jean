@@ -1,8 +1,9 @@
 import { toast } from 'sonner'
-import { Github, Heart, Info } from '@/components/icons/reicon'
+import { Github, Heart, Info, Radio } from '@/components/icons/reicon'
 import { FALLBACK_APP_VERSION } from '@/lib/app-version'
 import { isNativeApp } from '@/lib/environment'
 import { openExternal } from '@/lib/platform'
+import { useUIStore } from '@/store/ui-store'
 import type { AppCommand } from './types'
 
 export const JEAN_GITHUB_URL = 'https://github.com/coollabsio/jean'
@@ -15,6 +16,15 @@ async function appVersion(): Promise<string> {
 }
 
 export const jeanCommands: AppCommand[] = [
+  {
+    id: 'jean.live-tracking',
+    label: 'Open Live Tracking',
+    description: 'Every session of every project, with what waits for you',
+    icon: Radio,
+    group: 'jean',
+    keywords: ['live', 'tracking', 'sessions', 'status', 'queue', 'waiting'],
+    execute: () => useUIStore.getState().setLiveTrackingOpen(true),
+  },
   {
     id: 'jean.open-github',
     label: 'Open Jean on GitHub',
