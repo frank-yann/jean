@@ -2337,6 +2337,23 @@ After the fix, verify it: add or update tests for the changed behavior and run t
 
 </yolo_investigation_fix>"#;
 
+/// Source tag sent by the task buttons: they run a user-authored prompt that
+/// must never receive the investigation fix directive.
+pub const TASK_BUTTON_SOURCE: &str = "task_button";
+
+/// The yolo fix-after-investigation directive only applies to investigations,
+/// not to task buttons.
+pub(crate) fn apply_yolo_directive_for_source(
+    message: &str,
+    execution_mode: &str,
+    source: &str,
+) -> String {
+    if source == TASK_BUTTON_SOURCE {
+        return message.to_string();
+    }
+    apply_yolo_investigation_fix_directive(message, execution_mode)
+}
+
 /// When execution mode is yolo, strip weak/anti-fix investigation wording and
 /// append an unconditional fix-after-investigation directive.
 pub(crate) fn apply_yolo_investigation_fix_directive(
@@ -2596,7 +2613,7 @@ pub async fn start_background_investigation_impl(
     // Detect yolo and append an unconditional fix-after-investigation directive
     // (also strips weak "if yolo" / anti-fix lines). Idempotent if the UI
     // already applied the same transform.
-    let message = apply_yolo_investigation_fix_directive(&message, &execution_mode);
+    let message = apply_yolo_directive_for_source(&message, &execution_mode, &source);
     let queued_message = build_background_investigation_queue_message(
         message,
         model,
@@ -2666,6 +2683,7 @@ pub async fn start_background_investigation(
     issue_context: Option<IssueContext>,
     force_new_session: Option<bool>,
     session_id: Option<String>,
+    source: Option<String>,
 ) -> Result<BackgroundInvestigationResult, String> {
     start_background_investigation_impl(
         &app,
@@ -2681,7 +2699,7 @@ pub async fn start_background_investigation(
         ai_language,
         parallel_execution_prompt,
         execution_mode,
-        Some("ui".to_string()),
+        Some(source.unwrap_or_else(|| "ui".to_string())),
         issue_context,
         force_new_session.unwrap_or(false),
         session_id,
@@ -4864,6 +4882,10 @@ printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"F
 
     #[test]
     fn yolo_investigation_fix_directive_is_idempotent() {
+        let button = apply_yolo_directive_for_source("Do the task", "yolo", TASK_BUTTON_SOURCE);
+        assert_eq!(button, "Do the task");
+        let ui = apply_yolo_directive_for_source("Investigate #1", "yolo", "ui");
+        assert!(ui.contains(YOLO_INVESTIGATION_FIX_MARKER));
         let once = apply_yolo_investigation_fix_directive("Investigate #1", "yolo");
         let twice = apply_yolo_investigation_fix_directive(&once, "yolo");
         assert_eq!(once, twice);

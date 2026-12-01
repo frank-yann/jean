@@ -1512,6 +1512,7 @@ pub async fn dispatch_command(
             let issue_context: Option<crate::projects::IssueContext> =
                 field_opt(&args, "issueContext", "issue_context")?;
             let session_id: Option<String> = field_opt(&args, "sessionId", "session_id")?;
+            let source: Option<String> = from_field_opt(&args, "source")?;
             let result = crate::jean_mcp_core::start_background_investigation(
                 app.clone(),
                 worktree_id,
@@ -1529,6 +1530,7 @@ pub async fn dispatch_command(
                 issue_context,
                 force_new_session,
                 session_id,
+                source,
             )
             .await?;
             to_value(result)

@@ -222,6 +222,8 @@ export function createTaskButtonDeps(
         effortLevel,
         executionMode,
         sessionId,
+        // Distinct source: the yolo investigation fix directive must not apply to buttons.
+        source: 'task_button',
         chromeEnabled: preferences?.chrome_enabled ?? false,
         aiLanguage: preferences?.ai_language,
       })
