@@ -1370,6 +1370,8 @@ export interface AppPreferences {
   desktop_notifications_enabled: boolean // Show native OS banner when a session needs input or finishes (only while backgrounded)
   attention_webhook_url?: string | null
   attention_webhook_headers?: Record<string, string> | null
+  attention_webhook_title_template?: string | null
+  attention_webhook_body_template?: string | null
   attention_webhook_on_done?: boolean
   http_server_enabled: boolean // Whether HTTP server is enabled
   http_server_port: number // HTTP server port (default 3456)
@@ -2849,6 +2851,8 @@ export const defaultPreferences: AppPreferences = {
   desktop_notifications_enabled: true,
   attention_webhook_url: null,
   attention_webhook_headers: null,
+  attention_webhook_title_template: null,
+  attention_webhook_body_template: null,
   attention_webhook_on_done: false,
   http_server_enabled: false,
   http_server_port: 3456,

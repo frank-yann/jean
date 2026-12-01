@@ -3427,6 +3427,42 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                 }}
               />
             </InlineField>
+            {(
+              [
+                [
+                  'attention_webhook_title_template',
+                  'Webhook title template',
+                  'Default: Jean',
+                ],
+                [
+                  'attention_webhook_body_template',
+                  'Webhook body template',
+                  'Default: English notification',
+                ],
+              ] as const
+            ).map(([field, label, description]) => (
+              <InlineField
+                key={field}
+                label={label}
+                description={description}
+                help="Variables: {project}, {session}, {event}. Leave empty for the default."
+              >
+                <Input
+                  key={preferences?.[field] ?? ''}
+                  aria-label={label}
+                  defaultValue={preferences?.[field] ?? ''}
+                  onBlur={event => {
+                    const value = event.target.value.trim() || null
+                    if (value !== (preferences?.[field] ?? null)) {
+                      patchPreferences.mutate({ [field]: value })
+                    }
+                  }}
+                  onKeyDown={event => {
+                    if (event.key === 'Enter') event.currentTarget.blur()
+                  }}
+                />
+              </InlineField>
+            ))}
             <InlineField
               label="Notify when terminal closes"
               description="Also send a webhook when an instrumented terminal session ends"

@@ -45,22 +45,72 @@ enum Notice {
     Failed,
 }
 
+impl Notice {
+    fn event(self) -> &'static str {
+        match self {
+            Self::Waiting => "waiting",
+            Self::Done => "done",
+            Self::Failed => "failed",
+        }
+    }
+}
+
+fn render_webhook_template(template: &str, project: &str, session: &str, notice: Notice) -> String {
+    let mut result = String::new();
+    let mut remaining = template;
+    while let Some(start) = remaining.find('{') {
+        result.push_str(&remaining[..start]);
+        remaining = &remaining[start..];
+        let Some(end) = remaining.find('}') else {
+            break;
+        };
+        let token = &remaining[..=end];
+        result.push_str(match token {
+            "{project}" => project,
+            "{session}" => session,
+            "{event}" => notice.event(),
+            _ => token,
+        });
+        remaining = &remaining[end + 1..];
+    }
+    result.push_str(remaining);
+    result
+}
+
 fn webhook_request(
     client: &reqwest::Client,
     url: &str,
     headers: Option<&HashMap<String, String>>,
+    title_template: Option<&str>,
+    body_template: Option<&str>,
     project: &str,
     session: &str,
     notice: Notice,
 ) -> Result<reqwest::Request, reqwest::Error> {
-    let message = match notice {
-        Notice::Waiting => format!("{project} · {session} attend ta réponse"),
-        Notice::Done => format!("{project} · {session} terminé"),
-        Notice::Failed => format!("{project} · {session} en échec"),
+    let default_body = match notice {
+        Notice::Waiting => "{project} · {session} is waiting for your input",
+        Notice::Done => "{project} · {session} finished",
+        Notice::Failed => "{project} · {session} failed",
     };
+    let message = render_webhook_template(
+        body_template
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or(default_body),
+        project,
+        session,
+        notice,
+    );
+    let title = render_webhook_template(
+        title_template
+            .filter(|value| !value.trim().is_empty())
+            .unwrap_or("Jean"),
+        project,
+        session,
+        notice,
+    );
     let mut request = client
         .post(url)
-        .header("Title", "Jean")
+        .header("Title", title)
         .header("Tags", "bell");
     if let Some(headers) = headers {
         for (name, value) in headers {
@@ -127,6 +177,8 @@ fn send_webhook(app: &AppHandle, session_id: &str, notice: Notice) {
             &client,
             url,
             prefs.attention_webhook_headers.as_ref(),
+            prefs.attention_webhook_title_template.as_deref(),
+            prefs.attention_webhook_body_template.as_deref(),
             project,
             session,
             notice,
@@ -138,8 +190,16 @@ fn send_webhook(app: &AppHandle, session_id: &str, notice: Notice) {
             }
         };
         match client.execute(request).await {
-            Ok(response) if response.status().is_success() => {}
-            Ok(response) => log::warn!("attention webhook: HTTP {}", response.status().as_u16()),
+            Ok(response) if response.status().is_success() => log::info!(
+                "attention webhook: event={} HTTP {}",
+                notice.event(),
+                response.status().as_u16()
+            ),
+            Ok(response) => log::warn!(
+                "attention webhook: event={} HTTP {}",
+                notice.event(),
+                response.status().as_u16()
+            ),
             Err(_) => log::warn!("attention webhook: request failed"),
         }
     });
@@ -834,6 +894,8 @@ mod tests {
             &client,
             "https://ntfy.example/topic",
             Some(&headers),
+            None,
+            None,
             "Project",
             "Session",
             Notice::Waiting,
@@ -846,15 +908,17 @@ mod tests {
         assert!(request.headers()["authorization"].is_sensitive());
         assert_eq!(
             request.body().unwrap().as_bytes().unwrap(),
-            "Project · Session attend ta réponse".as_bytes()
+            "Project · Session is waiting for your input".as_bytes()
         );
         for (notice, expected) in [
-            (Notice::Done, "Project · Session terminé"),
-            (Notice::Failed, "Project · Session en échec"),
+            (Notice::Done, "Project · Session finished"),
+            (Notice::Failed, "Project · Session failed"),
         ] {
             let request = webhook_request(
                 &client,
                 "https://ntfy.example/topic",
+                None,
+                None,
                 None,
                 "Project",
                 "Session",
@@ -866,6 +930,42 @@ mod tests {
                 expected.as_bytes()
             );
         }
+    }
+
+    #[test]
+    fn webhook_templates_expand_variables_without_recursive_substitution() {
+        let request = webhook_request(
+            &reqwest::Client::new(),
+            "https://ntfy.example/topic",
+            None,
+            Some("{event}: {project}"),
+            Some("{project} · {session} : {event} {unknown}"),
+            "Project",
+            "{event}",
+            Notice::Waiting,
+        )
+        .unwrap();
+        assert_eq!(request.headers()["title"], "waiting: Project");
+        assert_eq!(
+            request.body().unwrap().as_bytes().unwrap(),
+            "Project · {event} : waiting {unknown}".as_bytes()
+        );
+        let default_request = webhook_request(
+            &reqwest::Client::new(),
+            "https://ntfy.example/topic",
+            None,
+            Some(" "),
+            Some(""),
+            "Project",
+            "Session",
+            Notice::Done,
+        )
+        .unwrap();
+        assert_eq!(default_request.headers()["title"], "Jean");
+        assert_eq!(
+            default_request.body().unwrap().as_bytes().unwrap(),
+            b"Project \xc2\xb7 Session finished"
+        );
     }
 
     #[test]

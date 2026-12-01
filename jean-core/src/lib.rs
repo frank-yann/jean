@@ -267,6 +267,10 @@ pub struct AppPreferences {
     #[serde(default)]
     pub attention_webhook_headers: Option<std::collections::HashMap<String, String>>,
     #[serde(default)]
+    pub attention_webhook_title_template: Option<String>,
+    #[serde(default)]
+    pub attention_webhook_body_template: Option<String>,
+    #[serde(default)]
     pub attention_webhook_on_done: bool,
     #[serde(default)]
     pub http_server_enabled: bool, // Whether HTTP server is enabled
@@ -3608,6 +3612,8 @@ impl Default for AppPreferences {
             desktop_notifications_enabled: default_desktop_notifications_enabled(),
             attention_webhook_url: None,
             attention_webhook_headers: None,
+            attention_webhook_title_template: None,
+            attention_webhook_body_template: None,
             attention_webhook_on_done: false,
             http_server_enabled: false,
             http_server_auto_start: false,
