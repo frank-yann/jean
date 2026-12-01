@@ -33,6 +33,8 @@ import { lazyWithPreload, preloadWhenIdle } from '@/lib/lazy-preload'
 import type { SyntaxTheme } from '@/types/preferences'
 import { toast } from 'sonner'
 import { FilePathCopyRow } from './FilePathCopyRow'
+import { DocumentPreview } from './DocumentPreview'
+import { getDocumentPreviewKind } from '@/lib/document-preview'
 
 // Lazy load CodeEditor (Pierre File + edit mode) so the main bundle stays lean
 const CodeEditor = lazyWithPreload(() => import('@/components/ui/code-editor'))
@@ -135,6 +137,8 @@ export function FileContentModal({
   const [imageLoaded, setImageLoaded] = useState(false)
   /** data: URL for images/videos loaded via backend (works for /tmp and remote) */
   const [imageSrc, setImageSrc] = useState<string | null>(null)
+  /** base64 payload for PDF/HTML/XLSX/DOCX rendered previews */
+  const [documentData, setDocumentData] = useState<string | null>(null)
 
   const { theme } = useTheme()
   const { data: preferences } = usePreferences()
@@ -220,8 +224,33 @@ export function FileContentModal({
     [serverId]
   )
 
+  const loadDocumentContent = useCallback(
+    async (path: string, signal: { cancelled: boolean }) => {
+      setIsLoading(true)
+      setError(null)
+      setDocumentData(null)
+      try {
+        const result = await invokeForOptionalServer<FileBase64Content>(
+          serverId,
+          'read_file_base64',
+          { path }
+        )
+        if (signal.cancelled) return
+        setDocumentData(result.data)
+      } catch (err) {
+        if (signal.cancelled) return
+        setError(err instanceof Error ? err.message : String(err))
+      } finally {
+        // react-doctor-disable-next-line react-doctor/no-loading-flag-reset-outside-finally -- reset is in finally; cancelled guard hands flag ownership to the newer load
+        if (!signal.cancelled) setIsLoading(false)
+      }
+    },
+    [serverId]
+  )
+
   useEffect(() => {
     const signal = { cancelled: false }
+    setDocumentData(null)
     setImageError(false)
     setImageLoaded(false)
     setImageSrc(null)
@@ -235,7 +264,12 @@ export function FileContentModal({
         signal.cancelled = true
       }
     }
-    if (isImageFile(filePath) || isVideoFile(filePath)) {
+    if (getDocumentPreviewKind(filePath)) {
+      setContent(null)
+      setEditedContent(null)
+      setIsEditing(false)
+      void loadDocumentContent(filePath, signal)
+    } else if (isImageFile(filePath) || isVideoFile(filePath)) {
       setContent(null)
       setEditedContent(null)
       setIsEditing(false)
@@ -246,13 +280,14 @@ export function FileContentModal({
     return () => {
       signal.cancelled = true
     }
-  }, [filePath, loadFileContent, loadImageContent])
+  }, [filePath, loadFileContent, loadImageContent, loadDocumentContent])
 
   const filename = filePath ? getFilename(filePath) : filePath
 
   const isVideo = isVideoFile(filename)
   const isMedia = isImageFile(filename) || isVideo
   const isMarkdown = isMarkdownFile(filename)
+  const documentKind = getDocumentPreviewKind(filename)
   const language = filePath ? getLanguageFromPath(filePath) : 'text'
 
   // Check if content has been modified
@@ -453,7 +488,15 @@ export function FileContentModal({
           </div>
         ) : !isLoading && !error ? (
           <ScrollArea className="min-h-0 flex-1 px-4 pt-3 pb-[calc(env(safe-area-inset-bottom)+1rem)] sm:h-[calc(85vh-6rem)] sm:flex-none sm:mt-2 sm:px-0 sm:pt-0 sm:pb-0">
-            {isMedia ? (
+            {documentKind && documentData !== null ? (
+              <div className="p-1 sm:p-0">
+                <DocumentPreview
+                  kind={documentKind}
+                  data={documentData}
+                  filename={filename ?? undefined}
+                />
+              </div>
+            ) : isMedia ? (
               <div className="flex flex-col items-center justify-center gap-3 p-4 min-h-[12rem]">
                 {!imageLoaded && !imageError && imageSrc && (
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
