@@ -225,14 +225,14 @@ fn tool_registry_core() -> Value {
         {"name":"init_project","description":"Create a new git repository at path (creating the directory if needed) and add it as a Jean project. Use add_project instead when the path is already a git repo. Returns the created project.","inputSchema":{"type":"object","properties":{"path":{"type":"string","description":"Absolute path for the new project directory."},"parentId":{"type":"string","description":"Optional Jean folder/project parent id for nesting in the project list."}},"required":["path"],"additionalProperties":false}},
         {"name":"remove_project","description":"Remove a project from Jean (same as the UI \"Remove project\"). Repository files on disk are kept. Fails if the project has worktrees. Does not remove folders.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string"}},"required":["projectId"],"additionalProperties":false}},
         {"name":"list_worktrees","description":"List all worktrees for a project.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string"}},"required":["projectId"],"additionalProperties":false}},
-        {"name":"get_worktree","description":"Get a single worktree by id (path, branch, status, etc.).","inputSchema":{"type":"object","properties":{"worktreeId":{"type":"string"}},"required":["worktreeId"],"additionalProperties":false}},
+        {"name":"get_worktree","description":"Get a single worktree by id, including its path, branch and configured Git upstream (null if absent or unavailable).","inputSchema":{"type":"object","properties":{"worktreeId":{"type":"string"}},"required":["worktreeId"],"additionalProperties":false}},
         {"name":"get_project_context","description":"Get project-level context needed by orchestration agents: project settings, linked projects, default branch/backend, and worktree counts. Does not read arbitrary repo files.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string"}},"required":["projectId"],"additionalProperties":false}},
         {"name":"list_github_issues","description":"List GitHub issues for a project. Pass projectId; the server resolves the repo path.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string"},"state":{"type":"string","enum":["open","closed","all"],"default":"open"}},"required":["projectId"],"additionalProperties":false}},
         {"name":"list_github_prs","description":"List GitHub pull requests for a project. Pass projectId; the server resolves the repo path.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string"},"state":{"type":"string","enum":["open","closed","merged","all"],"default":"open"}},"required":["projectId"],"additionalProperties":false}},
         {"name":"list_security_issues","description":"List Dependabot security alerts for a project using the same backend command as the UI. Pass projectId; the server resolves the repo path.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string"},"state":{"type":"string","enum":["open","dismissed","fixed","auto_dismissed","all"],"default":"open"}},"required":["projectId"],"additionalProperties":false}},
         {"name":"list_security_advisories","description":"List repository security advisories for a project using the same backend command as the UI. Pass projectId; the server resolves the repo path.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string"},"state":{"type":"string","enum":["draft","published","triage","closed","all"],"default":"all"}},"required":["projectId"],"additionalProperties":false}},
         {"name":"list_linear_issues","description":"List Linear issues for a project using the same backend command as the UI. Pass projectId; Linear API config is resolved from project/global settings.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string"}},"required":["projectId"],"additionalProperties":false}},
-        {"name":"create_worktree","description":"Create a new worktree for a project. Provide issueNumber or prNumber for a GitHub issue/PR, linearIssueIdentifier (e.g. \"PLA-215\") for a Linear issue, planeWorkItemIdentifier (e.g. \"PROJ-12\") for a Plane work item, or ghsaId (e.g. \"GHSA-xxxx-xxxx-xxxx\") for a repository security advisory; these are mutually exclusive. Jean fetches the chosen context and attaches it to the worktree, reusing the same branch naming and context-loading as the Jean UI. Pass action=\"start_autoinvestigating\" to create a session and start investigating (and magic-fix when the Magic Prompts execution mode is yolo, shown as Full access in the UI) the issue/PR/Linear issue/security advisory with the Magic Prompts settings default backend/model. This never switches/opens Jean's UI unless the user opens the worktree separately.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string"},"baseBranch":{"type":"string"},"customName":{"type":"string"},"issueNumber":{"type":"integer","minimum":1},"prNumber":{"type":"integer","minimum":1},"linearIssueIdentifier":{"type":"string","description":"Linear issue identifier like \"PLA-215\". Mutually exclusive with issueNumber/prNumber/ghsaId."},"planeWorkItemIdentifier":{"type":"string","description":"Plane work item identifier like \"PROJ-12\". Mutually exclusive with the other context inputs. Not supported with action=start_autoinvestigating."},"ghsaId":{"type":"string","description":"Repository security advisory GHSA id like \"GHSA-xxxx-xxxx-xxxx\". Mutually exclusive with issueNumber/prNumber/linearIssueIdentifier."},"action":{"type":"string","enum":["start_autoinvestigating"]}},"required":["projectId"],"additionalProperties":false}},
+        {"name":"create_worktree","description":"Create a new worktree for a project. Returns the ready worktree and its configured Git upstream (null if absent or unavailable); use its id with create_session. Provide issueNumber or prNumber for a GitHub issue/PR, linearIssueIdentifier (e.g. \"PLA-215\") for a Linear issue, planeWorkItemIdentifier (e.g. \"PROJ-12\") for a Plane work item, or ghsaId (e.g. \"GHSA-xxxx-xxxx-xxxx\") for a repository security advisory; these are mutually exclusive. Jean fetches the chosen context and attaches it to the worktree, reusing the same branch naming and context-loading as the Jean UI. Pass action=\"start_autoinvestigating\" to create a session and start investigating (and magic-fix when the Magic Prompts execution mode is yolo, shown as Full access in the UI) the issue/PR/Linear issue/security advisory with the Magic Prompts settings default backend/model. This never switches/opens Jean's UI unless the user opens the worktree separately.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string"},"baseBranch":{"type":"string"},"customName":{"type":"string"},"issueNumber":{"type":"integer","minimum":1},"prNumber":{"type":"integer","minimum":1},"linearIssueIdentifier":{"type":"string","description":"Linear issue identifier like \"PLA-215\". Mutually exclusive with issueNumber/prNumber/ghsaId."},"planeWorkItemIdentifier":{"type":"string","description":"Plane work item identifier like \"PROJ-12\". Mutually exclusive with the other context inputs. Not supported with action=start_autoinvestigating."},"ghsaId":{"type":"string","description":"Repository security advisory GHSA id like \"GHSA-xxxx-xxxx-xxxx\". Mutually exclusive with issueNumber/prNumber/linearIssueIdentifier."},"action":{"type":"string","enum":["start_autoinvestigating"]}},"required":["projectId"],"additionalProperties":false}},
         {"name":"create_worktree_from_existing_branch","description":"Create a Jean worktree from an existing local or remote-tracking branch (branch name is used as the worktree name). Does not open Jean's UI. Prefer create_worktree for new branches; use this when the branch already exists.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string"},"branchName":{"type":"string","description":"Existing branch name to check out into a new worktree path."}},"required":["projectId","branchName"],"additionalProperties":false}},
         {"name":"import_worktree","description":"Import an existing git worktree/directory on disk into a Jean project. Path must already exist and be a git worktree or repo. Does not create a new git worktree.","inputSchema":{"type":"object","properties":{"projectId":{"type":"string"},"path":{"type":"string","description":"Absolute path to an existing git worktree directory."}},"required":["projectId","path"],"additionalProperties":false}},
         {"name":"rename_worktree","description":"Rename a worktree's display name in Jean (does not rename the git branch or folder).","inputSchema":{"type":"object","properties":{"worktreeId":{"type":"string"},"newName":{"type":"string","description":"New display name. Must be unique within the project."}},"required":["worktreeId","newName"],"additionalProperties":false}},
@@ -450,9 +450,11 @@ async fn run_tool(
         }
         "get_worktree" => {
             let worktree_id = require_str(&args, "worktreeId")?;
-            dispatch_command(app, "get_worktree", json!({ "worktreeId": worktree_id }))
-                .await
-                .map_err(ToolError::internal)
+            let worktree =
+                dispatch_command(app, "get_worktree", json!({ "worktreeId": worktree_id }))
+                    .await
+                    .map_err(ToolError::internal)?;
+            with_worktree_upstream(worktree)
         }
         "get_project_context" => {
             let project_id = require_str(&args, "projectId")?;
@@ -861,7 +863,8 @@ async fn run_tool(
                 };
                 start_autoinvestigating(app, &worktree, kind, source).await
             } else {
-                Ok(worktree)
+                let id = require_value_str(&worktree, "id")?;
+                with_worktree_upstream(wait_for_worktree_ready(app, &id).await?)
             }
         }
         "update_worktree_labels" => {
@@ -2689,6 +2692,19 @@ pub async fn start_background_investigation(
     .await
 }
 
+fn with_worktree_upstream(mut worktree: Value) -> Result<Value, ToolError> {
+    let path = require_value_str(&worktree, "path")?;
+    let upstream = crate::projects::git_status::get_current_branch(&path)
+        .ok()
+        .and_then(|branch| crate::projects::git_status::get_upstream(&path, &branch))
+        .map(|upstream| upstream.tracking_ref);
+    worktree
+        .as_object_mut()
+        .ok_or_else(|| ToolError::internal("Invalid worktree response"))?
+        .insert("upstream".to_string(), json!(upstream));
+    Ok(worktree)
+}
+
 async fn wait_for_worktree_ready(app: &AppHandle, worktree_id: &str) -> Result<Value, ToolError> {
     let started = Instant::now();
     loop {
@@ -3173,6 +3189,176 @@ pub fn jsonrpc_error(id: Option<Value>, code: i32, message: &str) -> Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn mcp_native_create_worktree_then_create_session() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = tempfile::tempdir().unwrap();
+        let repo = temp.path().join("repo");
+        std::fs::create_dir(&repo).unwrap();
+        let git = |args: &[&str]| {
+            let output = std::process::Command::new("git")
+                .current_dir(&repo)
+                .args(args)
+                .output()
+                .unwrap();
+            assert!(
+                output.status.success(),
+                "git {args:?}: {}",
+                String::from_utf8_lossy(&output.stderr)
+            );
+        };
+        git(&["init", "-b", "main"]);
+        git(&["config", "user.name", "Test"]);
+        git(&["config", "user.email", "test@example.invalid"]);
+        git(&["config", "branch.autoSetupMerge", "true"]);
+        git(&["commit", "--allow-empty", "-m", "initial"]);
+        git(&["remote", "add", "origin", "/nonexistent"]);
+        git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+
+        let app_dir = temp.path().join("app");
+        std::fs::create_dir(&app_dir).unwrap();
+        let app = AppHandle::new(app_dir.clone(), app_dir).unwrap();
+        let project = serde_json::from_value(json!({
+            "id": "project", "name": "fixture", "path": repo,
+            "default_branch": "main", "added_at": 1,
+            "worktrees_dir": temp.path().join("worktrees")
+        }))
+        .unwrap();
+        crate::projects::storage::save_projects_data(
+            &app,
+            &crate::projects::types::ProjectsData {
+                projects: vec![project],
+                worktrees: vec![],
+            },
+        )
+        .unwrap();
+        let prefs = crate::AppPreferences {
+            auto_pull_base_branch: false,
+            auto_session_naming: false,
+            claude_cli_source: "jean".to_string(),
+            ..Default::default()
+        };
+        std::fs::write(
+            crate::get_preferences_path(&app).unwrap(),
+            serde_json::to_vec(&prefs).unwrap(),
+        )
+        .unwrap();
+        crate::claude_cli::ensure_cli_dir(&app).unwrap();
+        let binary = crate::claude_cli::get_cli_binary_path(&app).unwrap();
+        std::fs::write(&binary, r##"#!/bin/sh
+case " $* " in *" --print "*) ;; *) exit 0 ;; esac
+cat >/dev/null
+pwd -P > "$(dirname "$0")/working-directory"
+printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"done","session_id":"fixture"}'
+"##).unwrap();
+        std::fs::set_permissions(&binary, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+        let worktree = run_tool(
+            &app,
+            "create_worktree",
+            json!({
+                "projectId": "project", "customName": "feature"
+            }),
+            "manual-prod",
+        )
+        .await
+        .unwrap();
+        let id = worktree["id"].as_str().unwrap();
+        let path = worktree["path"].as_str().unwrap();
+        assert!(std::path::Path::new(path).is_dir());
+        assert_eq!(worktree["upstream"], "origin/main");
+        let fetched = run_tool(
+            &app,
+            "get_worktree",
+            json!({ "worktreeId": id }),
+            "manual-prod",
+        )
+        .await
+        .unwrap();
+        assert_eq!(fetched["upstream"], "origin/main");
+        let session = run_tool(
+            &app,
+            "create_session",
+            json!({ "worktreeId": id }),
+            "manual-prod",
+        )
+        .await
+        .unwrap();
+        let (session_worktree, session_path) =
+            resolve_session_worktree(&app, session["id"].as_str().unwrap()).unwrap();
+        assert_eq!(session_worktree, id);
+        assert_eq!(session_path, path);
+        let session_id = session["id"].as_str().unwrap();
+        run_tool(
+            &app,
+            "send_chat_message",
+            json!({"sessionId": session_id, "message": "continue"}),
+            "manual-prod",
+        )
+        .await
+        .unwrap();
+        let cwd_file = crate::claude_cli::get_cli_dir(&app)
+            .unwrap()
+            .join("working-directory");
+        let cwd = tokio::time::timeout(Duration::from_secs(10), async {
+            loop {
+                if let Ok(cwd) = std::fs::read_to_string(&cwd_file) {
+                    if !cwd.trim().is_empty() {
+                        break cwd;
+                    }
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("fixture CLI did not start");
+        assert_eq!(
+            std::path::Path::new(cwd.trim()),
+            std::fs::canonicalize(path).unwrap()
+        );
+        tokio::time::timeout(Duration::from_secs(10), async {
+            loop {
+                let metadata = crate::chat::storage::load_metadata(&app, session_id)
+                    .unwrap()
+                    .unwrap();
+                if metadata
+                    .runs
+                    .last()
+                    .is_some_and(|run| run.status == crate::chat::types::RunStatus::Completed)
+                    && !crate::chat::registry::is_session_actively_managed(session_id)
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("fixture run did not complete");
+    }
+
+    #[test]
+    fn mcp_worktree_upstream_is_null_when_not_configured() {
+        let temp = tempfile::tempdir().unwrap();
+        for args in [
+            vec!["init", "-b", "main"],
+            vec!["config", "user.name", "Test"],
+            vec!["config", "user.email", "test@example.invalid"],
+            vec!["commit", "--allow-empty", "-m", "initial"],
+        ] {
+            assert!(std::process::Command::new("git")
+                .current_dir(temp.path())
+                .args(args)
+                .output()
+                .unwrap()
+                .status
+                .success());
+        }
+        let result =
+            with_worktree_upstream(json!({"path": temp.path(), "branch": "main"})).unwrap();
+        assert!(result["upstream"].is_null());
+    }
 
     fn session_lookup_app() -> (tempfile::TempDir, AppHandle) {
         let temp = tempfile::tempdir().unwrap();

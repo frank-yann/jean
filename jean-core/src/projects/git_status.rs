@@ -237,9 +237,9 @@ fn fetch_remote_branch(repo_path: &str, remote: &str, branch: &str) -> bool {
 }
 
 /// The upstream a local branch tracks.
-struct Upstream {
+pub(crate) struct Upstream {
     /// Ref to count against, e.g. "fork/feature".
-    tracking_ref: String,
+    pub(crate) tracking_ref: String,
     /// Remote name; "." when the upstream is another local branch.
     remote: String,
     /// Branch name on the remote, which can differ from the local name.
@@ -247,7 +247,7 @@ struct Upstream {
 }
 
 /// Returns None if `branch` has no upstream configured.
-fn get_upstream(repo_path: &str, branch: &str) -> Option<Upstream> {
+pub(crate) fn get_upstream(repo_path: &str, branch: &str) -> Option<Upstream> {
     let output = wsl_aware_command("git", Some(Path::new(repo_path)))
         .args([
             "for-each-ref",
@@ -281,7 +281,7 @@ fn parse_upstream(line: &str) -> Option<Upstream> {
 
 /// Get the current branch name
 /// Uses symbolic-ref first (works on repos with no commits), falls back to rev-parse
-fn get_current_branch(repo_path: &str) -> Result<String, String> {
+pub(crate) fn get_current_branch(repo_path: &str) -> Result<String, String> {
     // Try symbolic-ref first — works even on empty repos (no commits yet)
     let sym_output = wsl_aware_command("git", Some(Path::new(repo_path)))
         .args(["symbolic-ref", "--short", "HEAD"])
