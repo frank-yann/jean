@@ -7,10 +7,12 @@ describe('MainWindow header integration', () => {
 
     expect(source).toContain('<div className="flex flex-1 overflow-hidden">')
     expect(
-      source.match(/className="h-full overflow-hidden bg-sidebar pt-8"/g)
+      source.match(
+        /className="h-full overflow-hidden bg-sidebar pt-\[calc\(2rem\+var\(--safe-area-top\)\)\]"/g
+      )
     ).toHaveLength(2)
     expect(source).toContain(
-      'className="flex min-w-0 flex-1 flex-col overflow-hidden pt-8"'
+      'className="flex min-w-0 flex-1 flex-col overflow-hidden pt-[calc(2rem+var(--safe-area-top))]"'
     )
   })
 
@@ -19,5 +21,14 @@ describe('MainWindow header integration', () => {
 
     expect(source).toContain("'bg-transparent md:px-2'")
     expect(source).not.toContain("'bg-background/80 md:px-2'")
+  })
+
+  it('keeps the title bar and the content below the iPhone safe-area inset', () => {
+    const titleBar = readFileSync(
+      'src/components/titlebar/TitleBar.tsx',
+      'utf8'
+    )
+    expect(titleBar).toContain('h-[calc(2rem+var(--safe-area-top))]')
+    expect(titleBar).toContain('pt-[var(--safe-area-top)]')
   })
 })

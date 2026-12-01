@@ -636,7 +636,7 @@ export function MainWindow() {
           <SidebarWidthProvider value={leftSidebarSize}>
             <div
               ref={sidebarRef}
-              className="h-full overflow-hidden bg-sidebar pt-8"
+              className="h-full overflow-hidden bg-sidebar pt-[calc(2rem+var(--safe-area-top))]"
               style={{ width: leftSidebarSize }}
             >
               <Suspense fallback={null}>
@@ -695,7 +695,7 @@ export function MainWindow() {
         )}
 
         {/* Main Content */}
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden pt-8">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden pt-[calc(2rem+var(--safe-area-top))]">
           <div className="relative min-w-0 flex-1 overflow-hidden">
             <MainWindowContent
               sidebarSwipeContainerRef={
@@ -724,7 +724,7 @@ export function MainWindow() {
         {!isMobile && fileBrowserVisible && isInitialized && (
           <div
             ref={fileBrowserRef}
-            className="h-full overflow-hidden bg-sidebar pt-8"
+            className="h-full overflow-hidden bg-sidebar pt-[calc(2rem+var(--safe-area-top))]"
             style={{ width: fileBrowserSize }}
           >
             <Suspense fallback={null}>
