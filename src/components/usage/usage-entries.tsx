@@ -1,3 +1,4 @@
+import { getLocaleTag } from '@/i18n'
 import type React from 'react'
 import { ClaudeIcon } from '@/components/icons/ClaudeIcon'
 import { CodexIcon } from '@/components/icons/CodexIcon'
@@ -176,7 +177,7 @@ export function UsageEntryWindows({
                 </span>
               </TooltipTrigger>
               <TooltipContent>
-                {`Resets ${new Date(toEpochMs(usage.resetsAt)).toLocaleString()}`}
+                {`Resets ${new Date(toEpochMs(usage.resetsAt)).toLocaleString(getLocaleTag())}`}
               </TooltipContent>
             </Tooltip>
           ) : (

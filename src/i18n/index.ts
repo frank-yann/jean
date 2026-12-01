@@ -8,6 +8,8 @@ import { fr } from './fr'
  * create a `Record<MessageKey, string>` file and register it in CATALOGS.
  */
 export type Locale = 'en' | 'fr'
+/** User choice: a fixed locale, or `system` to follow the browser language. */
+export type LocalePreference = Locale | 'system'
 export const LOCALES: { value: Locale; label: string }[] = [
   { value: 'en', label: 'English' },
   { value: 'fr', label: 'Français' },
@@ -15,34 +17,79 @@ export const LOCALES: { value: Locale; label: string }[] = [
 
 const CATALOGS: Record<Locale, Record<MessageKey, string>> = { en, fr }
 const STORAGE_KEY = 'jean-locale-v1'
+const DEFAULT_PREFERENCE: LocalePreference = 'system'
+const DATE_TAGS: Record<Locale, string> = { en: 'en-US', fr: 'fr-FR' }
 
 const listeners = new Set<() => void>()
-let current: Locale | null = null
+let currentPreference: LocalePreference | null = null
 
 function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && value in CATALOGS
 }
 
-export function getLocale(): Locale {
-  if (current) return current
+function isPreference(value: unknown): value is LocalePreference {
+  return value === 'system' || isLocale(value)
+}
+
+function browserLanguage(): string {
+  return typeof navigator !== 'undefined' && navigator.language
+    ? navigator.language
+    : 'en-US'
+}
+
+function resolveSystemLocale(): Locale {
+  const languages =
+    typeof navigator !== 'undefined' && navigator.languages?.length
+      ? navigator.languages
+      : [browserLanguage()]
+  for (const language of languages) {
+    const base = language.toLowerCase().split('-')[0]
+    if (isLocale(base)) return base
+  }
+  return 'en'
+}
+
+/** The stored choice (`system`, `en` or `fr`); `system` when nothing is stored. */
+export function getLocalePreference(): LocalePreference {
+  if (currentPreference) return currentPreference
   let stored: string | null = null
   try {
     stored = window.localStorage.getItem(STORAGE_KEY)
   } catch {
-    // Storage unavailable: fall back to the default locale.
+    // Storage unavailable: fall back to the default preference.
   }
-  current = isLocale(stored) ? stored : 'en'
-  return current
+  currentPreference = isPreference(stored) ? stored : DEFAULT_PREFERENCE
+  return currentPreference
 }
 
-export function setLocale(locale: Locale) {
-  current = locale
+/** The locale actually in use (the `system` choice is resolved here). */
+export function getLocale(): Locale {
+  const preference = getLocalePreference()
+  return preference === 'system' ? resolveSystemLocale() : preference
+}
+
+/** BCP 47 tag for Intl / `toLocale*String`, following the chosen language. */
+export function getLocaleTag(): string {
+  return getLocalePreference() === 'system'
+    ? browserLanguage()
+    : DATE_TAGS[getLocale()]
+}
+
+/** Sets `<html lang>` from the locale in use. Call at startup and on change. */
+export function applyDocumentLanguage() {
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = getLocale()
+  }
+}
+
+export function setLocale(preference: LocalePreference) {
+  currentPreference = preference
   try {
-    window.localStorage.setItem(STORAGE_KEY, locale)
+    window.localStorage.setItem(STORAGE_KEY, preference)
   } catch {
     // Keep the in-memory choice for this run.
   }
-  if (typeof document !== 'undefined') document.documentElement.lang = locale
+  applyDocumentLanguage()
   for (const listener of listeners) listener()
 }
 
@@ -76,9 +123,17 @@ export function useT() {
   )
 }
 
-export function useLocale(): [Locale, (locale: Locale) => void] {
-  const locale = useSyncExternalStore(subscribe, getLocale, () => 'en' as const)
-  return [locale, setLocale]
+/** The stored preference (`system` included) and its setter, for the selector. */
+export function useLocale(): [
+  LocalePreference,
+  (preference: LocalePreference) => void,
+] {
+  const preference = useSyncExternalStore(
+    subscribe,
+    getLocalePreference,
+    () => 'system' as const
+  )
+  return [preference, setLocale]
 }
 
 export type { MessageKey }

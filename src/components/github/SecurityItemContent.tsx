@@ -1,3 +1,4 @@
+import { getLocaleTag } from '@/i18n'
 import { FileCode, Package, ShieldAlert } from '@/components/icons/reicon'
 import { Markdown } from '@/components/ui/markdown'
 import { MessageThreadContextMenu } from '@/components/chat/message-thread-context-menu'
@@ -248,7 +249,7 @@ export function AdvisoryContent({
 function formatDateShort(dateStr: string): string {
   const date = new Date(dateStr)
   if (isNaN(date.getTime())) return dateStr
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(getLocaleTag(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

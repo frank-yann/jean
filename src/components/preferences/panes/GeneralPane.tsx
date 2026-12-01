@@ -1,3 +1,4 @@
+import { getLocaleTag } from '@/i18n'
 import { useInstalledBackends } from '@/hooks/useInstalledBackends'
 import { useSettingsTargetServerId } from '@/lib/settings-target'
 import React, {
@@ -4261,7 +4262,10 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             )}
             {CLIENT_BUILD_INFO.builtAt && (
               <span>
-                · {new Date(CLIENT_BUILD_INFO.builtAt).toLocaleString()}
+                ·{' '}
+                {new Date(CLIENT_BUILD_INFO.builtAt).toLocaleString(
+                  getLocaleTag()
+                )}
               </span>
             )}
           </div>

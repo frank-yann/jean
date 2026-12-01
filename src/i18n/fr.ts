@@ -14,6 +14,7 @@ export const fr: Record<MessageKey, string> = {
   'nav.usage': 'Utilisation',
   'settings.page': 'Page des réglages',
   'language.label': "Langue de l'interface",
+  'language.system': 'Système',
   'language.description':
     "Langue de l'interface de Jean (cet appareil uniquement)",
   'chat.placeholder':
@@ -29,4 +30,11 @@ export const fr: Record<MessageKey, string> = {
   'send.cancelTooltip': 'Annuler ({shortcut})',
   'send.skipToNextTooltip':
     'Passer au message suivant en file d’attente ({shortcut})',
+  'send.steer': 'Rediriger',
+  'send.queue': 'File d’attente',
+  'send.steerTooltip': 'Rediriger le tour en cours',
+  'send.steerTooltipShortcut': 'Rediriger le tour en cours ({shortcut})',
+  'send.queueTooltip': 'Mettre le message en file d’attente',
+  'send.queueTooltipShortcut':
+    'Mettre le message en file d’attente ({shortcut})',
 }

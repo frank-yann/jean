@@ -50,7 +50,7 @@ import { useClientPreferences } from '@/hooks/useClientPreferences'
 import { useClientZoom } from '@/lib/client-zoom'
 import { SettingsSection } from '../SettingsSection'
 import { InlineField } from '../InlineField'
-import { LOCALES, useLocale, useT, type Locale } from '@/i18n'
+import { LOCALES, useLocale, useT, type LocalePreference } from '@/i18n'
 
 const ScalingField: React.FC<{
   label: string
@@ -423,12 +423,13 @@ export const AppearancePane: React.FC = () => {
         >
           <Select
             value={locale}
-            onValueChange={value => setLocale(value as Locale)}
+            onValueChange={value => setLocale(value as LocalePreference)}
           >
             <SelectTrigger aria-label={t('language.label')}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
+              <SelectItem value="system">{t('language.system')}</SelectItem>
               {LOCALES.map(option => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}

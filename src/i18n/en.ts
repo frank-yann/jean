@@ -13,6 +13,7 @@ export const en = {
   'nav.usage': 'Usage',
   'settings.page': 'Settings page',
   'language.label': 'Interface language',
+  'language.system': 'System',
   'language.description': 'Language of the Jean interface (this device only)',
   'chat.placeholder': 'Ask anything. @ files, # issues, / commands, $ skills',
   'chat.placeholderQueue': 'Queue a follow-up...',
@@ -25,6 +26,12 @@ export const en = {
   'send.skipToNext': 'Skip to Next',
   'send.cancelTooltip': 'Cancel ({shortcut})',
   'send.skipToNextTooltip': 'Skip to next queued message ({shortcut})',
+  'send.steer': 'Steer',
+  'send.queue': 'Queue',
+  'send.steerTooltip': 'Steer into running turn',
+  'send.steerTooltipShortcut': 'Steer into running turn ({shortcut})',
+  'send.queueTooltip': 'Queue message',
+  'send.queueTooltipShortcut': 'Queue message ({shortcut})',
 } as const
 
 export type MessageKey = keyof typeof en

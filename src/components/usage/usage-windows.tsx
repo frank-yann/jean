@@ -1,3 +1,4 @@
+import { getLocaleTag } from '@/i18n'
 import type React from 'react'
 import { AlertTriangle, CheckCircle } from '@/components/icons/reicon'
 import {
@@ -54,7 +55,7 @@ function paceFor(
 /** Window edge label: time of day, plus weekday for multi-day windows. */
 function formatEdge(ms: number, pace: UsagePace): string {
   const multiDay = pace.endMs - pace.startMs >= 24 * 3600 * 1000
-  return new Date(ms).toLocaleString(undefined, {
+  return new Date(ms).toLocaleString(getLocaleTag(), {
     ...(multiDay ? { weekday: 'short' as const } : {}),
     hour: 'numeric',
     minute: '2-digit',
@@ -290,7 +291,7 @@ function ResetLine({
         </p>
       </TooltipTrigger>
       <TooltipContent>
-        {`Resets ${new Date(toEpochMs(resetsAt)).toLocaleString()}`}
+        {`Resets ${new Date(toEpochMs(resetsAt)).toLocaleString(getLocaleTag())}`}
       </TooltipContent>
     </Tooltip>
   )

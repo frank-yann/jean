@@ -1,3 +1,4 @@
+import { getLocaleTag } from '@/i18n'
 import * as React from 'react'
 import { ChevronDownIcon } from '@/components/icons/reicon'
 
@@ -31,7 +32,7 @@ function DatePicker({
           variant="outline"
           className={`w-full justify-between font-normal ${className || ''}`}
         >
-          {value ? value.toLocaleDateString() : placeholder}
+          {value ? value.toLocaleDateString(getLocaleTag()) : placeholder}
           <ChevronDownIcon className="size-4" />
         </Button>
       </PopoverTrigger>

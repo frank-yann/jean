@@ -5,6 +5,7 @@ import App from './App'
 import { queryClient } from './lib/query-client'
 import { installModifierHints } from './lib/modifier-hints'
 import { installSpinnerPhaseSync } from './lib/spinner-phase-sync'
+import { applyDocumentLanguage } from './i18n'
 import { selectLocalConnectionForNativeClient } from './lib/remote-connections'
 
 selectLocalConnectionForNativeClient(
@@ -12,6 +13,7 @@ selectLocalConnectionForNativeClient(
   typeof (window as any).__TAURI_INTERNALS__?.invoke === 'function'
 )
 
+applyDocumentLanguage()
 installModifierHints()
 installSpinnerPhaseSync()
 

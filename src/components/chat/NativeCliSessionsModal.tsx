@@ -1,3 +1,4 @@
+import { getLocaleTag } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -112,7 +113,7 @@ function getSessionUpdatedAt(session: Session): number {
 }
 
 function formatUpdatedAt(timestampSeconds: number): string {
-  return new Date(timestampSeconds * 1000).toLocaleString(undefined, {
+  return new Date(timestampSeconds * 1000).toLocaleString(getLocaleTag(), {
     dateStyle: 'short',
     timeStyle: 'short',
   })

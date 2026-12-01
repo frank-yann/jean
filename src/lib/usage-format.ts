@@ -1,3 +1,5 @@
+import { getLocaleTag } from '@/i18n'
+
 /**
  * Compact "session|weekly%" usage label. Backends with only a weekly window
  * (e.g. Codex) show just the weekly value.
@@ -52,8 +54,9 @@ export function formatResetAt(resetsAt: number, nowMs = Date.now()): string {
     hour: 'numeric',
     minute: '2-digit',
   }
-  if (targetMs - nowMs < DAY_MS) return date.toLocaleTimeString(undefined, time)
-  return date.toLocaleString(undefined, { weekday: 'short', ...time })
+  if (targetMs - nowMs < DAY_MS)
+    return date.toLocaleTimeString(getLocaleTag(), time)
+  return date.toLocaleString(getLocaleTag(), { weekday: 'short', ...time })
 }
 
 function titleCase(value: string): string {

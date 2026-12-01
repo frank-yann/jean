@@ -76,8 +76,8 @@ export function SendCancelButton({
       // Without a held modifier (mobile, web), offer the opposite of the
       // main action as a separate button.
       const showAlternate = canSteer && (isMobile || !isNativeApp())
-      const alternateLabel = willSteer ? 'Queue' : 'Steer'
-      const actionLabel = willSteer ? 'Steer' : 'Queue'
+      const alternateLabel = willSteer ? t('send.queue') : t('send.steer')
+      const actionLabel = willSteer ? t('send.steer') : t('send.queue')
       const actionShortcut = actionWithModifier
         ? isClientMacOS
           ? `${getModifierSymbol()}↵`
@@ -85,11 +85,11 @@ export function SendCancelButton({
         : 'Enter'
       const actionTooltip = willSteer
         ? isMobile
-          ? 'Steer into running turn'
-          : `Steer into running turn (${actionShortcut})`
+          ? t('send.steerTooltip')
+          : t('send.steerTooltipShortcut', { shortcut: actionShortcut })
         : isMobile
-          ? 'Queue message'
-          : `Queue message (${actionShortcut})`
+          ? t('send.queueTooltip')
+          : t('send.queueTooltipShortcut', { shortcut: actionShortcut })
 
       return (
         <div className="flex items-center gap-1.5">
@@ -131,7 +131,7 @@ export function SendCancelButton({
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  {willSteer ? 'Queue message' : 'Steer into running turn'}
+                  {willSteer ? t('send.queueTooltip') : t('send.steerTooltip')}
                 </TooltipContent>
               </Tooltip>
             </>

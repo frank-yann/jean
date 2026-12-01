@@ -1,3 +1,4 @@
+import { getLocaleTag } from '@/i18n'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Trash2 } from '@/components/icons/reicon'
@@ -13,7 +14,7 @@ const TOGGLE_ITEM_CLASS =
   'flex-none rounded-sm px-2.5 text-xs data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-sm'
 
 function formatDate(unixSeconds: number): string {
-  return new Date(unixSeconds * 1000).toLocaleString([], {
+  return new Date(unixSeconds * 1000).toLocaleString(getLocaleTag(), {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',

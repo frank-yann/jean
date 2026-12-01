@@ -1,3 +1,4 @@
+import { getLocaleTag } from '@/i18n'
 import { useState, useMemo, useCallback, memo, useTransition } from 'react'
 import {
   FileText,
@@ -240,8 +241,10 @@ export const MemoizedFileDiff = memo(
               <>
                 <span>
                   Large diff —{' '}
-                  {(stats.additions + stats.deletions).toLocaleString()} lines
-                  changed
+                  {(stats.additions + stats.deletions).toLocaleString(
+                    getLocaleTag()
+                  )}{' '}
+                  lines changed
                 </span>
                 <button
                   type="button"

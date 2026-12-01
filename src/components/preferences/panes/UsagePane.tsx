@@ -1,3 +1,4 @@
+import { getLocaleTag } from '@/i18n'
 import React, { useCallback } from 'react'
 import { Loader2, RefreshCw } from '@/components/icons/reicon'
 import { Button } from '@/components/ui/button'
@@ -442,8 +443,10 @@ export const UsagePane: React.FC = () => {
           : 'Grok Code access: No'
     const period =
       data.periodStart || data.periodEnd
-        ? `${data.periodStart ? new Date(data.periodStart).toLocaleDateString() : '—'} → ${
-            data.periodEnd ? new Date(data.periodEnd).toLocaleDateString() : '—'
+        ? `${data.periodStart ? new Date(data.periodStart).toLocaleDateString(getLocaleTag()) : '—'} → ${
+            data.periodEnd
+              ? new Date(data.periodEnd).toLocaleDateString(getLocaleTag())
+              : '—'
           }`
         : null
 
@@ -510,7 +513,9 @@ export const UsagePane: React.FC = () => {
                   </span>
                 </TooltipTrigger>
                 <TooltipContent>
-                  {new Date(latestFetchedAt * 1000).toLocaleString()}
+                  {new Date(latestFetchedAt * 1000).toLocaleString(
+                    getLocaleTag()
+                  )}
                 </TooltipContent>
               </Tooltip>
             ) : (
