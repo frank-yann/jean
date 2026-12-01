@@ -30,7 +30,10 @@ test('install-jean-server.sh help documents core options', () => {
 
 test('install-jean-server.sh script covers download, verify, systemd, env file', () => {
   const source = readFileSync(script, 'utf8')
-  assert.match(source, /jean-server-linux-\$\{ARCH\}|jean-server-\$\{ASSET_ARCH\}/)
+  assert.match(
+    source,
+    /jean-server-linux-\$\{ARCH\}|jean-server-\$\{ASSET_ARCH\}/
+  )
   assert.match(source, /sha256|Checksum/)
   assert.match(source, /systemctl/)
   assert.match(source, /EnvironmentFile/)

@@ -13,7 +13,10 @@ interface FakeVisualViewport {
   dispatch: (type: string) => void
 }
 
-function installVisualViewport(height: number, offsetTop = 0): FakeVisualViewport {
+function installVisualViewport(
+  height: number,
+  offsetTop = 0
+): FakeVisualViewport {
   const listeners = new Map<string, Set<EventListener>>()
   const vv: FakeVisualViewport = {
     height,

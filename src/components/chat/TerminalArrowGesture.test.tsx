@@ -64,9 +64,7 @@ describe('TerminalArrowGesture', () => {
     document.body.appendChild(surface)
     const surfaceRef = { current: surface }
 
-    render(
-      <TerminalArrowGesture terminalId="term-1" surfaceRef={surfaceRef} />
-    )
+    render(<TerminalArrowGesture terminalId="term-1" surfaceRef={surfaceRef} />)
 
     expect(screen.queryByTestId('terminal-arrow-gesture-pad')).toBeNull()
 
@@ -105,9 +103,7 @@ describe('TerminalArrowGesture', () => {
     document.body.appendChild(surface)
     const surfaceRef = { current: surface }
 
-    render(
-      <TerminalArrowGesture terminalId="term-1" surfaceRef={surfaceRef} />
-    )
+    render(<TerminalArrowGesture terminalId="term-1" surfaceRef={surfaceRef} />)
 
     fireTouch(surface, 'touchstart', 20, 400)
     act(() => {
@@ -131,9 +127,7 @@ describe('TerminalArrowGesture', () => {
     document.body.appendChild(surface)
     const surfaceRef = { current: surface }
 
-    render(
-      <TerminalArrowGesture terminalId="term-1" surfaceRef={surfaceRef} />
-    )
+    render(<TerminalArrowGesture terminalId="term-1" surfaceRef={surfaceRef} />)
 
     fireTouch(surface, 'touchstart', 100, 100)
     fireTouch(surface, 'touchmove', 100, 150) // moved > cancel threshold
@@ -153,9 +147,7 @@ describe('TerminalArrowGesture', () => {
     document.body.appendChild(surface)
     const surfaceRef = { current: surface }
 
-    render(
-      <TerminalArrowGesture terminalId="term-1" surfaceRef={surfaceRef} />
-    )
+    render(<TerminalArrowGesture terminalId="term-1" surfaceRef={surfaceRef} />)
 
     fireTouch(surface, 'touchstart', 100, 100)
     act(() => {
@@ -200,9 +192,7 @@ describe('TerminalArrowGesture', () => {
     document.body.appendChild(surface)
     const surfaceRef = { current: surface }
 
-    render(
-      <TerminalArrowGesture terminalId="term-1" surfaceRef={surfaceRef} />
-    )
+    render(<TerminalArrowGesture terminalId="term-1" surfaceRef={surfaceRef} />)
 
     fireTouch(surface, 'touchstart', 100, 100)
     act(() => {
@@ -238,9 +228,7 @@ describe('TerminalArrowGesture', () => {
     document.body.appendChild(surface)
     const surfaceRef = { current: surface }
 
-    render(
-      <TerminalArrowGesture terminalId="term-1" surfaceRef={surfaceRef} />
-    )
+    render(<TerminalArrowGesture terminalId="term-1" surfaceRef={surfaceRef} />)
 
     fireTouch(surface, 'touchstart', 100, 100)
     act(() => {

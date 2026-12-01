@@ -125,7 +125,9 @@ export function writeClientZoom(
  * from server preferences once and persist so later preference broadcasts do
  * not overwrite an independent remote/local zoom.
  */
-export function resolveClientZoom(seed?: ClientZoomSeed | null): ClientZoomSettings {
+export function resolveClientZoom(
+  seed?: ClientZoomSeed | null
+): ClientZoomSettings {
   const existing = readClientZoom()
   if (existing) return existing
 

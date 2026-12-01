@@ -14,25 +14,25 @@ Grab). That path is desktop-only and has no server equivalent.
 **[vercel-labs/agent-browser](https://github.com/vercel-labs/agent-browser)**
 (Vercel Labs agent-browser CLI + MCP).
 
-| Piece | Choice |
-| --- | --- |
-| Automation control plane | `agent-browser` CLI / `agent-browser mcp` |
-| Actual browser | Chromium / **Chrome for Testing** (`agent-browser install`) |
-| Isolation | One agent-browser session (own Chrome, temp profile) per Jean session |
-| Login persistence | Shared restore key `AGENT_BROWSER_RESTORE=jean` (cookies + localStorage) |
-| Scope | **Browser use** (web only), not full desktop computer use |
+| Piece                    | Choice                                                                   |
+| ------------------------ | ------------------------------------------------------------------------ |
+| Automation control plane | `agent-browser` CLI / `agent-browser mcp`                                |
+| Actual browser           | Chromium / **Chrome for Testing** (`agent-browser install`)              |
+| Isolation                | One agent-browser session (own Chrome, temp profile) per Jean session    |
+| Login persistence        | Shared restore key `AGENT_BROWSER_RESTORE=jean` (cookies + localStorage) |
+| Scope                    | **Browser use** (web only), not full desktop computer use                |
 
 Jean does not reimplement CDP. Jean owns the per-session env, Settings UI, and
 writing backend MCP configs.
 
 ## What already exists
 
-| Capability | Where | Server-friendly? |
-| --- | --- | --- |
-| Embedded Browser panel (tabs, grab DOM) | `src-tauri/src/browser/*` | **No** — Tauri Webview |
-| Claude Chrome integration (`--chrome`) | `chrome_enabled` prefs | Desktop + Claude extension only |
-| Agent browser (this feature) | `jean-core/src/agent_browser/` | **Yes** |
-| MCP discovery / enable | Settings → MCP | **Yes** |
+| Capability                              | Where                          | Server-friendly?                |
+| --------------------------------------- | ------------------------------ | ------------------------------- |
+| Embedded Browser panel (tabs, grab DOM) | `src-tauri/src/browser/*`      | **No** — Tauri Webview          |
+| Claude Chrome integration (`--chrome`)  | `chrome_enabled` prefs         | Desktop + Claude extension only |
+| Agent browser (this feature)            | `jean-core/src/agent_browser/` | **Yes**                         |
+| MCP discovery / enable                  | Settings → MCP                 | **Yes**                         |
 
 ## Architecture
 
@@ -75,12 +75,12 @@ forced every Jean session to share one browser and one active tab: parallel
 sessions waited for each other and changed each other's page. Now each Jean
 session gets its own agent-browser session:
 
-| Env | Set by | Value |
-| --- | --- | --- |
-| `AGENT_BROWSER_SESSION` | Jean, per run | `jean-<jean session id>` |
-| `AGENT_BROWSER_RESTORE` | MCP entry | `jean` (shared restore key) |
-| `AGENT_BROWSER_IDLE_TIMEOUT_MS` | MCP entry | `900000` (close idle browsers after 15 min) |
-| `AGENT_BROWSER_SCREENSHOT_DIR` | MCP entry | `$JEAN_APP_DATA/browser-screenshots` |
+| Env                             | Set by        | Value                                       |
+| ------------------------------- | ------------- | ------------------------------------------- |
+| `AGENT_BROWSER_SESSION`         | Jean, per run | `jean-<jean session id>`                    |
+| `AGENT_BROWSER_RESTORE`         | MCP entry     | `jean` (shared restore key)                 |
+| `AGENT_BROWSER_IDLE_TIMEOUT_MS` | MCP entry     | `900000` (close idle browsers after 15 min) |
+| `AGENT_BROWSER_SCREENSHOT_DIR`  | MCP entry     | `$JEAN_APP_DATA/browser-screenshots`        |
 
 ## Screenshots
 
@@ -117,10 +117,10 @@ token auth.
 
 ## Commands (Phase 1 — implemented)
 
-| Command | Purpose |
-| --- | --- |
-| `get_agent_browser_status` | Binary detection (Jean-managed or PATH), version, snippets |
-| `install_agent_browser` | npm install into `$app_data/agent-browser-cli`, then `agent-browser install` (Chromium) |
+| Command                     | Purpose                                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------------------------- |
+| `get_agent_browser_status`  | Binary detection (Jean-managed or PATH), version, snippets                                      |
+| `install_agent_browser`     | npm install into `$app_data/agent-browser-cli`, then `agent-browser install` (Chromium)         |
 | `install_agent_browser_mcp` | Upsert MCP entry into Claude/Codex/OpenCode/Cursor/Grok/Kimi configs; auto-enable in Jean prefs |
 
 Registered in `http_server/dispatch.rs` (native + web access).

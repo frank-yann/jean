@@ -14,9 +14,7 @@ describe('useWorktreeTerminalStatus', () => {
 
   it('reports an active panel shell', () => {
     const terminalId = useTerminalStore.getState().addTerminal('worktree-1')
-    const { result } = renderHook(() =>
-      useWorktreeTerminalStatus('worktree-1')
-    )
+    const { result } = renderHook(() => useWorktreeTerminalStatus('worktree-1'))
     expect(result.current.hasActiveTerminal).toBe(false)
 
     act(() => {
@@ -36,9 +34,7 @@ describe('useWorktreeTerminalStatus', () => {
       })
     useTerminalStore.getState().setTerminalRunning(terminalId, true)
 
-    const { result } = renderHook(() =>
-      useWorktreeTerminalStatus('worktree-1')
-    )
+    const { result } = renderHook(() => useWorktreeTerminalStatus('worktree-1'))
 
     expect(result.current.hasActiveTerminal).toBe(false)
   })
@@ -49,9 +45,7 @@ describe('useWorktreeTerminalStatus', () => {
       .addTerminal('worktree-1', 'bun run dev')
     useTerminalStore.getState().setTerminalFailed(terminalId, true)
 
-    const { result } = renderHook(() =>
-      useWorktreeTerminalStatus('worktree-1')
-    )
+    const { result } = renderHook(() => useWorktreeTerminalStatus('worktree-1'))
 
     expect(result.current.hasActiveTerminal).toBe(false)
   })

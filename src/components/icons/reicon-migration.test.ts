@@ -15,7 +15,9 @@ const sourceFiles = (directory: string): string[] =>
 describe('Reicon migration', () => {
   it('does not import Lucide icons in application source', () => {
     const lucideImports = sourceFiles('src').filter(path =>
-      readFileSync(path, 'utf8').includes(`from '${['lucide', 'react'].join('-')}'`),
+      readFileSync(path, 'utf8').includes(
+        `from '${['lucide', 'react'].join('-')}'`
+      )
     )
 
     expect(lucideImports).toEqual([])

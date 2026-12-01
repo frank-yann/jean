@@ -35,7 +35,9 @@ const issues: GitHubIssue[] = [
   },
 ]
 
-function renderTab(overrides: Partial<ComponentProps<typeof GitHubIssuesTab>> = {}) {
+function renderTab(
+  overrides: Partial<ComponentProps<typeof GitHubIssuesTab>> = {}
+) {
   const searchInputRef = { current: null }
   return render(
     <GitHubIssuesTab
@@ -218,7 +220,9 @@ describe('GitHubIssuesTab provider-aware auth errors', () => {
     vi.clearAllMocks()
   })
 
-  const authError = new Error('GitLab CLI not authenticated. Run glab auth login')
+  const authError = new Error(
+    'GitLab CLI not authenticated. Run glab auth login'
+  )
 
   it('renders the GitLab auth error (not GitHub) for a gitlab provider', () => {
     renderTab({ error: authError, provider: 'gitlab' })

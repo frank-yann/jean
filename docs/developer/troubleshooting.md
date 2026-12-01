@@ -3,6 +3,7 @@
 ## Windows: Jean window goes "invisible" / shows desktop wallpaper
 
 **Symptoms:**
+
 - Jean window frame remains but content shows the desktop wallpaper (or is blank).
 - Task Manager may show only the Jean host process with no WebView2 child processes.
 - Reported after opening menus/dialogs (e.g. sidebar **New**) and alt-tabbing while connected to a remote Jean (issue [#575](https://github.com/coollabsio/jean/issues/575)).
@@ -11,6 +12,7 @@
 WebView2's browser or renderer process crashed. Jean's window was historically transparent on all platforms; when the webview stops painting, the transparent host shows whatever is behind it (wallpaper), which looks like the app went invisible.
 
 **Fixes in current releases:**
+
 1. Windows builds force an opaque main window (`tauri.windows.conf.json` sets `transparent: false`).
 2. A WebView2 `ProcessFailed` handler reloads the page on renderer exits, or restarts Jean when the browser process dies (`src-tauri/src/platform/windows_webview.rs`).
 3. New Project no longer nests the remote `DirectoryBrowser` dialog inside another Radix dialog (focus-trap stacking).
@@ -39,6 +41,7 @@ The AppImage bundles GLib 2.72 (from the Ubuntu 22.04 build host), but Ubuntu 24
 Additionally, older AppImages bundled `libgstreamer` without GStreamer plugins, so WebKit could not create `appsrc` / `appsink` / `autoaudiosink` and the renderer process died.
 
 **Fix (current releases):**
+
 1. Custom AppRun (`scripts/appimage-webkit-fix.sh`) prefers system libraries when system WebKitGTK is available, and sets `GST_PLUGIN_PATH` to bundled/system plugin dirs.
 2. AppImage packaging enables `bundleMediaFramework` so required GStreamer plugins ship inside the AppImage.
 3. Jean sets `WEBKIT_DISABLE_COMPOSITING_MODE=1` and `WEBKIT_DISABLE_DMABUF_RENDERER=1` on Linux before creating the webview.
@@ -188,6 +191,7 @@ export GALLIUM_DRIVER=softpipe
 ## macOS: Blurry text on external monitors
 
 **Symptoms:**
+
 - Jean text looks soft/fuzzy on an external display but sharp on the built-in Retina panel
 - Blurriness appears or worsens after dragging Jean between displays
 - Other native apps may look fine while Jean looks soft

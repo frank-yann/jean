@@ -96,11 +96,7 @@ function compactTree<F>(node: FolderNode<F>) {
   for (const child of node.children) {
     if (child.type !== 'folder') continue
     let inner = child.children[0]
-    while (
-      child.children.length === 1 &&
-      inner &&
-      inner.type === 'folder'
-    ) {
+    while (child.children.length === 1 && inner && inner.type === 'folder') {
       child.name = `${child.name}/${inner.name}`
       child.fullPath = inner.fullPath
       child.children = inner.children
@@ -108,4 +104,3 @@ function compactTree<F>(node: FolderNode<F>) {
     }
   }
 }
-

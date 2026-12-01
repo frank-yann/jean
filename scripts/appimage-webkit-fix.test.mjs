@@ -35,11 +35,11 @@ echo "WEBKIT_DISABLE_COMPOSITING_MODE=\${WEBKIT_DISABLE_COMPOSITING_MODE-}"
   )
   chmodSync(join(appDir, 'usr/bin/jean'), 0o755)
 
-  writeFileSync(join(appDir, 'apprun-hooks/linuxdeploy-plugin-gtk.sh'), '#!/bin/true\n')
   writeFileSync(
-    join(appDir, 'AppRun'),
-    readFileSync(appRunSource, 'utf8')
+    join(appDir, 'apprun-hooks/linuxdeploy-plugin-gtk.sh'),
+    '#!/bin/true\n'
   )
+  writeFileSync(join(appDir, 'AppRun'), readFileSync(appRunSource, 'utf8'))
   chmodSync(join(appDir, 'AppRun'), 0o755)
 
   return appDir

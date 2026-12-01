@@ -51,7 +51,10 @@ describe('StreamingMessage Grok space preservation', () => {
       if (acc.includes(' add')) {
         expect(text).toMatch(/I'll\s+add/)
       }
-      if (acc.includes('Bun crypto') || (acc.includes('Bun') && acc.includes(' crypto'))) {
+      if (
+        acc.includes('Bun crypto') ||
+        (acc.includes('Bun') && acc.includes(' crypto'))
+      ) {
         // once we have both
       }
     }

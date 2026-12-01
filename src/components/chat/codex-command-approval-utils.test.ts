@@ -31,9 +31,9 @@ describe('codex-command-approval-utils', () => {
 
   it('resolves YOLO to acceptForSession when available, else accept', () => {
     expect(resolveCodexYoloDecision(null)).toBe('acceptForSession')
-    expect(resolveCodexYoloDecision(['accept', 'acceptForSession', 'cancel'])).toBe(
-      'acceptForSession'
-    )
+    expect(
+      resolveCodexYoloDecision(['accept', 'acceptForSession', 'cancel'])
+    ).toBe('acceptForSession')
     expect(resolveCodexYoloDecision(['accept', 'cancel'])).toBe('accept')
   })
 })

@@ -74,12 +74,7 @@ describe('buildNativeResumeArgs', () => {
         '--session-id',
         'initial-session',
       ])
-    ).toEqual([
-      '--model',
-      'openai-codex/gpt-5.4',
-      '--session',
-      'pi-session',
-    ])
+    ).toEqual(['--model', 'openai-codex/gpt-5.4', '--session', 'pi-session'])
   })
 })
 

@@ -40,7 +40,10 @@ describe('shouldIncludeInGitSweep', () => {
 
   it('keeps never-checked worktrees in the sweep', () => {
     expect(
-      shouldIncludeInGitSweep({ ...cleanInactive, cached_status_at: undefined }, now)
+      shouldIncludeInGitSweep(
+        { ...cleanInactive, cached_status_at: undefined },
+        now
+      )
     ).toBe(true)
   })
 
@@ -66,7 +69,11 @@ describe('shouldIncludeInGitSweep', () => {
   it('always keeps worktrees with an open PR', () => {
     expect(
       shouldIncludeInGitSweep(
-        { ...cleanInactive, pr_number: 42, pr_url: 'https://github.com/org/repo/pull/42' },
+        {
+          ...cleanInactive,
+          pr_number: 42,
+          pr_url: 'https://github.com/org/repo/pull/42',
+        },
         now
       )
     ).toBe(true)

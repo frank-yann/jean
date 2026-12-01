@@ -47,11 +47,7 @@ describe('cli-binary helpers', () => {
 
   it('keeps absolute path commands even when resolved is set', () => {
     expect(
-      preferResolvedCliCommand(
-        '/usr/bin/grok',
-        'grok',
-        '/jean/managed/grok'
-      )
+      preferResolvedCliCommand('/usr/bin/grok', 'grok', '/jean/managed/grok')
     ).toBe('/usr/bin/grok')
   })
 

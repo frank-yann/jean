@@ -5,13 +5,15 @@ import { useUIStore } from '@/store/ui-store'
 import { invoke } from '@/lib/transport'
 import { SingleTerminalView, TerminalView } from './TerminalView'
 
-const { mockInvoke, initTerminal, fit, focus, isNativeApp } = vi.hoisted(() => ({
-  mockInvoke: vi.fn(),
-  initTerminal: vi.fn().mockResolvedValue(undefined),
-  fit: vi.fn(),
-  focus: vi.fn(),
-  isNativeApp: vi.fn(() => false),
-}))
+const { mockInvoke, initTerminal, fit, focus, isNativeApp } = vi.hoisted(
+  () => ({
+    mockInvoke: vi.fn(),
+    initTerminal: vi.fn().mockResolvedValue(undefined),
+    fit: vi.fn(),
+    focus: vi.fn(),
+    isNativeApp: vi.fn(() => false),
+  })
+)
 
 vi.mock('@/lib/transport', () => ({
   invoke: mockInvoke,

@@ -53,9 +53,8 @@ describe('session-notifications', () => {
   })
 
   it('notifies when focused on a different session (issue #626)', async () => {
-    const { notifySessionNeedsAttention } = await import(
-      './session-notifications'
-    )
+    const { notifySessionNeedsAttention } =
+      await import('./session-notifications')
     notifySessionNeedsAttention('session-1', 'Needs your input', 'My session')
     expect(invoke).toHaveBeenCalledWith('send_native_notification', {
       title: 'Needs your input',
@@ -65,9 +64,8 @@ describe('session-notifications', () => {
 
   it('skips OS banner when the session is actively viewed and window focused', async () => {
     chatState.activeWorktreeId = 'wt-1'
-    const { notifySessionNeedsAttention } = await import(
-      './session-notifications'
-    )
+    const { notifySessionNeedsAttention } =
+      await import('./session-notifications')
     notifySessionNeedsAttention('session-1', 'Needs your input', 'My session')
     expect(invoke).not.toHaveBeenCalled()
   })
@@ -78,9 +76,8 @@ describe('session-notifications', () => {
       configurable: true,
       value: () => false,
     })
-    const { notifySessionNeedsAttention } = await import(
-      './session-notifications'
-    )
+    const { notifySessionNeedsAttention } =
+      await import('./session-notifications')
     notifySessionNeedsAttention('session-1', 'Needs your input', 'My session')
     expect(invoke).toHaveBeenCalledWith('send_native_notification', {
       title: 'Needs your input',

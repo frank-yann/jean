@@ -171,7 +171,10 @@ describe('StandaloneTerminalSurface', () => {
     fireEvent(terminalInput, event)
 
     expect(event.defaultPrevented).toBe(true)
-    expect(writeTerminalInput).toHaveBeenCalledWith('http-login', 'login-code\n')
+    expect(writeTerminalInput).toHaveBeenCalledWith(
+      'http-login',
+      'login-code\n'
+    )
     expect(readFromClipboard).not.toHaveBeenCalled()
   })
 
@@ -193,7 +196,10 @@ describe('StandaloneTerminalSurface', () => {
 
     fireEvent.change(field, { target: { value: 'code-123' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    expect(writeTerminalInput).toHaveBeenCalledWith('http-login-field', 'code-123\r')
+    expect(writeTerminalInput).toHaveBeenCalledWith(
+      'http-login-field',
+      'code-123\r'
+    )
     expect(field).toHaveValue('')
   })
 

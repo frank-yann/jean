@@ -9,8 +9,9 @@ export interface RemoteBranch {
 }
 
 export function worktreeBranchRemoteCount(branches: RemoteBranch[]): number {
-  return new Set(branches.map(branch => branch.remote).filter(remote => remote.length > 0))
-    .size
+  return new Set(
+    branches.map(branch => branch.remote).filter(remote => remote.length > 0)
+  ).size
 }
 
 /**
@@ -98,7 +99,9 @@ export function primaryGitHubRemote(
   return [...remotes][0] ?? null
 }
 
-export function distinctGitHubRepos(items: { repo?: string | null }[]): string[] {
+export function distinctGitHubRepos(
+  items: { repo?: string | null }[]
+): string[] {
   const seen = new Set<string>()
   const repos: string[] = []
   for (const item of items) {

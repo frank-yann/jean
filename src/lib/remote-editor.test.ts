@@ -98,9 +98,9 @@ describe('buildZedSshTarget', () => {
   })
 
   it('supports home-relative paths and host-only authority', () => {
-    expect(
-      buildZedSshTarget({ path: '~/project', host: 'devbox' })
-    ).toBe('ssh://devbox/~/project')
+    expect(buildZedSshTarget({ path: '~/project', host: 'devbox' })).toBe(
+      'ssh://devbox/~/project'
+    )
   })
 
   it('passes through existing ssh:// targets', () => {

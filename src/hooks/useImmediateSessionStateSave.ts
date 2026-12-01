@@ -118,10 +118,7 @@ export function useImmediateSessionStateSave() {
           if (prevReviewingRef.current[sessionId] !== isReviewing) {
             // Skip if backend is persisting completion state for this session
             // Prefer status_override path when both change together.
-            if (
-              !isBackendPersisting(sessionId) &&
-              !statusOverridesChanged
-            ) {
+            if (!isBackendPersisting(sessionId) && !statusOverridesChanged) {
               saveSessionStatus(sessionId, sessionWorktreeMap, worktreePaths, {
                 isReviewing,
               })
@@ -130,10 +127,7 @@ export function useImmediateSessionStateSave() {
         }
         for (const sessionId of Object.keys(prevReviewingRef.current)) {
           if (!(sessionId in reviewingSessions)) {
-            if (
-              !isBackendPersisting(sessionId) &&
-              !statusOverridesChanged
-            ) {
+            if (!isBackendPersisting(sessionId) && !statusOverridesChanged) {
               saveSessionStatus(sessionId, sessionWorktreeMap, worktreePaths, {
                 isReviewing: false,
               })

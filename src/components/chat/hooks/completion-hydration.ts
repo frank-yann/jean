@@ -41,7 +41,10 @@ export function looksLikeCollapsedStreamSpaces(content: string): boolean {
   }
   // Letter-letter joins across what should be word boundaries after `:` or
   // code-ish tokens without spaces (invoice:in is fine; invoices----v2 is not).
-  if (/[a-z]{3,}[A-Z][a-z]{2,}/.test(content) && !/\s/.test(content.slice(0, 80))) {
+  if (
+    /[a-z]{3,}[A-Z][a-z]{2,}/.test(content) &&
+    !/\s/.test(content.slice(0, 80))
+  ) {
     return true
   }
   return false
@@ -80,7 +83,8 @@ export function shouldHydrateCompletedSessionFromBackend(
     options?.backend === 'muse' ||
     looksLikeCollapsedStreamSpaces(content) ||
     contentBlocks.some(
-      block => block.type === 'text' && looksLikeCollapsedStreamSpaces(block.text)
+      block =>
+        block.type === 'text' && looksLikeCollapsedStreamSpaces(block.text)
     )
   ) {
     return true
