@@ -239,6 +239,8 @@ pub struct AppPreferences {
     #[serde(default)]
     pub magic_code_review_configs: Vec<MagicCodeReviewConfig>, // Up to five backend/model/reasoning review runners
     #[serde(default)]
+    pub task_buttons: Vec<TaskButton>, // Quick-action buttons: one click = (worktree) + session + prompt
+    #[serde(default)]
     pub magic_prompt_providers: MagicPromptProviders, // Per-prompt provider overrides (None = use default_provider)
     #[serde(default)]
     pub magic_prompt_backends: MagicPromptBackends, // Per-prompt backend overrides (None = use project/global default_backend)
@@ -3096,6 +3098,30 @@ pub struct MagicPromptModels {
     pub review_comments_model: String,
 }
 
+/// A user-defined quick action shown as a button above the project view.
+/// One click optionally creates a worktree, creates a session with the given
+/// backend/model, sends `prompt` and opens the session.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct TaskButton {
+    pub id: String,
+    pub label: String,
+    /// Emoji or icon name shown before the label.
+    #[serde(default)]
+    pub icon: String,
+    pub prompt: String,
+    /// Empty = backend inferred from the model / default backend.
+    #[serde(default)]
+    pub backend: String,
+    /// Empty = the user's selected model.
+    #[serde(default)]
+    pub model: String,
+    #[serde(default)]
+    pub effort: Option<String>,
+    /// Create a fresh worktree for the task (otherwise run on the base session).
+    #[serde(default)]
+    pub create_worktree: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct MagicCodeReviewConfig {
     pub backend: String,
@@ -3582,6 +3608,7 @@ impl Default for AppPreferences {
             magic_prompts: MagicPrompts::default(),
             magic_prompt_models: MagicPromptModels::default(),
             magic_code_review_configs: Vec::new(),
+            task_buttons: Vec::new(),
             magic_prompt_providers: MagicPromptProviders::default(),
             magic_prompt_backends: MagicPromptBackends::default(),
             magic_prompt_efforts: MagicPromptReasoningEfforts::default(),
@@ -6129,5 +6156,59 @@ mod ui_state_pending_text_tests {
                 "notes": { "2": "check this" }
             })
         );
+    }
+}
+
+#[cfg(test)]
+mod task_buttons_tests {
+    use super::{AppPreferences, TaskButton};
+    use serde_json::json;
+
+    #[test]
+    fn task_buttons_default_to_empty_for_older_preferences() {
+        let prefs: AppPreferences = serde_json::from_value(json!({ "theme": "dark" })).unwrap();
+        assert!(prefs.task_buttons.is_empty());
+    }
+
+    #[test]
+    fn task_buttons_deserialize_with_and_without_optional_fields() {
+        let prefs: AppPreferences = serde_json::from_value(json!({
+            "theme": "dark",
+            "task_buttons": [
+                {
+                    "id": "daily-note",
+                    "label": "Daily note",
+                    "icon": "📝",
+                    "prompt": "Write the daily note.",
+                    "backend": "codex",
+                    "model": "gpt-5.4",
+                    "effort": "high",
+                    "create_worktree": true
+                },
+                { "id": "todo", "label": "To-do", "prompt": "Update the to-do." }
+            ]
+        }))
+        .unwrap();
+        assert_eq!(prefs.task_buttons.len(), 2);
+        assert_eq!(
+            prefs.task_buttons[0],
+            TaskButton {
+                id: "daily-note".into(),
+                label: "Daily note".into(),
+                icon: "📝".into(),
+                prompt: "Write the daily note.".into(),
+                backend: "codex".into(),
+                model: "gpt-5.4".into(),
+                effort: Some("high".into()),
+                create_worktree: true,
+            }
+        );
+        let minimal = &prefs.task_buttons[1];
+        assert_eq!(minimal.backend, "");
+        assert_eq!(minimal.effort, None);
+        assert!(!minimal.create_worktree);
+        // Round trip keeps the field.
+        let back = serde_json::to_value(&prefs).unwrap();
+        assert_eq!(back["task_buttons"][1]["id"], "todo");
     }
 }

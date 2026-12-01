@@ -1,0 +1,24 @@
+{
+  "_comment": "Example value for the `task_buttons` key of Jean's preferences.json (Jean stopped). Each click: (optional) worktree -> session with backend/model -> prompt -> session opened. Remove this _comment key before pasting.",
+  "task_buttons": [
+    {
+      "id": "daily-note",
+      "label": "Daily note",
+      "icon": "📝",
+      "prompt": "Write today's daily note for the current session.",
+      "backend": "claude",
+      "model": "sonnet",
+      "effort": "medium",
+      "create_worktree": true
+    },
+    {
+      "id": "todo-today",
+      "label": "To-do",
+      "icon": "✅",
+      "prompt": "Update today's to-do list and present the priorities.",
+      "backend": "claude",
+      "model": "haiku",
+      "create_worktree": false
+    }
+  ]
+}
