@@ -3407,6 +3407,39 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             title="Notifications"
             anchorId="pref-general-section-notifications"
           >
+            <InlineField
+              label="Attention webhook URL"
+              description="POST terminal attention notifications to an ntfy-compatible endpoint"
+            >
+              <Input
+                key={preferences?.attention_webhook_url ?? ''}
+                type="url"
+                aria-label="Attention webhook URL"
+                defaultValue={preferences?.attention_webhook_url ?? ''}
+                onBlur={event => {
+                  const value = event.target.value.trim() || null
+                  if (value !== (preferences?.attention_webhook_url ?? null)) {
+                    patchPreferences.mutate({ attention_webhook_url: value })
+                  }
+                }}
+                onKeyDown={event => {
+                  if (event.key === 'Enter') event.currentTarget.blur()
+                }}
+              />
+            </InlineField>
+            <InlineField
+              label="Notify when terminal closes"
+              description="Also send a webhook when an instrumented terminal session ends"
+            >
+              <Switch
+                checked={preferences?.attention_webhook_on_done ?? false}
+                onCheckedChange={checked =>
+                  patchPreferences.mutate({
+                    attention_webhook_on_done: checked,
+                  })
+                }
+              />
+            </InlineField>
             {isNativeApp() && (
               <InlineField
                 label="Desktop notifications"

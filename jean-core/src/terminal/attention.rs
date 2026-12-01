@@ -8,7 +8,7 @@
 
 use once_cell::sync::Lazy;
 use serde::Deserialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -27,6 +27,123 @@ struct InstrumentedTerminal {
 
 static TERMINAL_SESSIONS: Lazy<Mutex<HashMap<String, InstrumentedTerminal>>> =
     Lazy::new(|| Mutex::new(HashMap::new()));
+static WAITING_EPISODES: Lazy<Mutex<HashSet<String>>> = Lazy::new(|| Mutex::new(HashSet::new()));
+
+fn episode_transition(episodes: &mut HashSet<String>, session_id: &str, waiting: bool) -> bool {
+    if waiting {
+        episodes.insert(session_id.to_owned())
+    } else {
+        episodes.remove(session_id);
+        false
+    }
+}
+
+fn webhook_request(
+    client: &reqwest::Client,
+    url: &str,
+    headers: Option<&HashMap<String, String>>,
+    project: &str,
+    session: &str,
+    done: bool,
+) -> Result<reqwest::Request, reqwest::Error> {
+    let message = if done {
+        format!("{project} · {session} finished")
+    } else {
+        format!("{project} · {session} is waiting for your response")
+    };
+    let mut request = client
+        .post(url)
+        .header("Title", "Jean")
+        .header("Tags", "bell");
+    if let Some(headers) = headers {
+        for (name, value) in headers {
+            request = request.header(name.as_str(), value.as_str());
+        }
+    }
+    let mut request = request.body(message).build()?;
+    // Prevent HTTP client debug formatting from exposing configured credentials.
+    for value in request.headers_mut().values_mut() {
+        value.set_sensitive(true);
+    }
+    Ok(request)
+}
+
+fn send_webhook(app: &AppHandle, session_id: &str, done: bool) {
+    let app = app.clone();
+    let session_id = session_id.to_owned();
+    tauri::async_runtime::spawn(async move {
+        let Ok(prefs) = crate::load_preferences_sync(&app) else {
+            return;
+        };
+        if done && !prefs.attention_webhook_on_done {
+            return;
+        }
+        let Some(url) = prefs
+            .attention_webhook_url
+            .as_deref()
+            .filter(|url| !url.trim().is_empty())
+        else {
+            return;
+        };
+        let metadata = crate::chat::storage::load_metadata(&app, &session_id)
+            .ok()
+            .flatten();
+        let session = metadata
+            .as_ref()
+            .map(|m| m.name.as_str())
+            .unwrap_or(&session_id);
+        let projects = crate::projects::storage::load_projects_data(&app).ok();
+        let project = projects
+            .as_ref()
+            .and_then(|data| {
+                let worktree = data.worktrees.iter().find(|w| {
+                    Some(w.id.as_str()) == metadata.as_ref().map(|m| m.worktree_id.as_str())
+                })?;
+                data.projects
+                    .iter()
+                    .find(|p| p.id == worktree.project_id)
+                    .map(|p| p.name.as_str())
+            })
+            .unwrap_or("Jean");
+        let client = match reqwest::Client::builder()
+            .timeout(Duration::from_secs(5))
+            .redirect(reqwest::redirect::Policy::none())
+            .build()
+        {
+            Ok(client) => client,
+            Err(_) => {
+                log::warn!("attention webhook: unable to create client");
+                return;
+            }
+        };
+        let request = match webhook_request(
+            &client,
+            url,
+            prefs.attention_webhook_headers.as_ref(),
+            project,
+            session,
+            done,
+        ) {
+            Ok(request) if matches!(request.url().scheme(), "http" | "https") => request,
+            _ => {
+                log::warn!("attention webhook: invalid URL or headers");
+                return;
+            }
+        };
+        match client.execute(request).await {
+            Ok(response) if response.status().is_success() => {}
+            Ok(response) => log::warn!("attention webhook: HTTP {}", response.status().as_u16()),
+            Err(_) => log::warn!("attention webhook: request failed"),
+        }
+    });
+}
+
+fn update_episode(app: &AppHandle, session_id: &str, waiting: bool) {
+    let notify = episode_transition(&mut WAITING_EPISODES.lock().unwrap(), session_id, waiting);
+    if notify {
+        send_webhook(app, session_id, false);
+    }
+}
 
 /// Grace period before an unregistered terminal's signal file is reclaimed.
 const FRESH_SIGNAL_FILE: Duration = Duration::from_secs(60);
@@ -369,6 +486,7 @@ pub fn spawn_signal_tailer(
                 Signal::Idle => (false, "terminal:idle", None, None),
             };
             set_waiting(&app, &session_id, waiting, thread_id.as_deref());
+            update_episode(&app, &session_id, waiting);
             maybe_name_session(first_prompt);
             let _ = app.emit_all(event, &serde_json::json!({ "sessionId": session_id }));
         };
@@ -384,6 +502,8 @@ pub fn spawn_signal_tailer(
         // "working". Codex has no session-end event of its own to report with;
         // for Claude this just repeats an already-handled `SessionEnd`.
         set_waiting(&app, &session_id, false, None);
+        update_episode(&app, &session_id, false);
+        send_webhook(&app, &session_id, true);
         let _ = app.emit_all(
             "terminal:idle",
             &serde_json::json!({ "sessionId": session_id }),
@@ -458,12 +578,48 @@ pub fn clear_attention_on_input(terminal_id: &str, data: &str) {
         return;
     };
     set_waiting(&app, &session_id, false, None);
+    update_episode(&app, &session_id, false);
     let _ = app.emit_all(event, &serde_json::json!({ "sessionId": session_id }));
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn webhook_request_builds_ntfy_text_and_headers() {
+        let client = reqwest::Client::new();
+        let headers = HashMap::from([("Authorization".to_string(), "Bearer example".to_string())]);
+        let request = webhook_request(
+            &client,
+            "https://ntfy.example/topic",
+            Some(&headers),
+            "Project",
+            "Session",
+            false,
+        )
+        .unwrap();
+        assert_eq!(request.method(), reqwest::Method::POST);
+        assert_eq!(request.headers()["title"], "Jean");
+        assert_eq!(request.headers()["tags"], "bell");
+        assert_eq!(request.headers()["authorization"], "Bearer example");
+        assert!(request.headers()["authorization"].is_sensitive());
+        assert_eq!(
+            request.body().unwrap().as_bytes().unwrap(),
+            "Project · Session is waiting for your response".as_bytes()
+        );
+    }
+
+    #[test]
+    fn webhook_episode_deduplicates_per_session_and_rearms() {
+        let mut episodes = HashSet::new();
+        assert!(episode_transition(&mut episodes, "a", true));
+        assert!(!episode_transition(&mut episodes, "a", true));
+        assert!(episode_transition(&mut episodes, "b", true));
+        assert!(!episode_transition(&mut episodes, "a", false));
+        assert!(episode_transition(&mut episodes, "a", true));
+        assert!(!episode_transition(&mut episodes, "b", true));
+    }
 
     #[test]
     fn detects_codex_command_by_name_and_path() {
