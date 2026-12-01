@@ -471,3 +471,12 @@ The connection picker shows each remote's `appVersion` (from `/api/auth`) next
 to Local's client version. When the versions differ, Jean shows a warning toast
 and highlights the mismatch in the picker, but still allows the connection so
 you are not locked out. Prefer matching versions for the best experience.
+
+## Photo and voice input from a phone
+
+The chat input has two buttons under the text field:
+
+- Camera: opens a file input with `accept="image/*"` and `capture="environment"`. On a phone it offers the camera or the photo library; the image goes through the same attachment pipeline as the paperclip.
+- Microphone: uses the Web Speech API (`webkitSpeechRecognition`) in the browser language and writes the dictated text into the field. The button is shown disabled when the API is missing.
+
+The Web Speech API needs a secure context (HTTPS or localhost) and microphone permission. On iOS Safari, if the microphone button is disabled or fails, use the microphone key of the iOS keyboard instead: system dictation works in the text field without any support from Jean.
