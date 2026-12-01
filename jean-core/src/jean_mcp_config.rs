@@ -415,7 +415,10 @@ fn install_claude(entry: &JeanMcpEntry) -> Result<(PathBuf, Option<PathBuf>), St
     install_claude_at(&home, entry)
 }
 
-fn install_claude_at(home: &Path, entry: &JeanMcpEntry) -> Result<(PathBuf, Option<PathBuf>), String> {
+fn install_claude_at(
+    home: &Path,
+    entry: &JeanMcpEntry,
+) -> Result<(PathBuf, Option<PathBuf>), String> {
     install_jsonc_server(
         home.join(".claude.json"),
         "mcpServers",

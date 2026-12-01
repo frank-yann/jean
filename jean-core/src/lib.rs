@@ -6057,7 +6057,10 @@ pub async fn run_server() -> Result<(), String> {
     async_runtime::spawn(async move {
         match jean_mcp_config::install_jean_mcp_config_impl(mcp_context, None, None).await {
             Ok(results) => {
-                for result in results.into_iter().filter(|result| result.status == "error") {
+                for result in results
+                    .into_iter()
+                    .filter(|result| result.status == "error")
+                {
                     log::warn!(
                         "Failed to activate Jean MCP config for {}: {}",
                         result.backend,

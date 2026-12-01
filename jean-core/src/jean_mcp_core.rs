@@ -21,6 +21,7 @@ pub const JEAN_MCP_STDIO_ARG: &str = "--jean-mcp-stdio";
 pub const JEAN_MCP_SOCKET_ENV: &str = "JEAN_MCP_SOCKET";
 pub const JEAN_MCP_TOKEN_ENV: &str = "JEAN_MCP_TOKEN";
 pub const JEAN_MCP_SESSION_ENV: &str = "JEAN_MCP_SESSION";
+pub const JEAN_MCP_SESSION_OVERRIDE_ENV: &str = "JEAN_MCP_SESSION_OVERRIDE";
 pub const JEAN_MCP_DEPTH_ENV: &str = "JEAN_MCP_DEPTH";
 /// Tool Claude CLI calls via `--permission-prompt-tool` (Supervised and YOLO + Chrome runs).
 pub const CLAUDE_PERMISSION_PROMPT_TOOL: &str = "claude_permission_prompt";
