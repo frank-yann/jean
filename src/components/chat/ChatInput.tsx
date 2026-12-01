@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { useT } from '@/i18n'
 import { useAutoResize } from '@/hooks/use-auto-resize'
 import { invoke } from '@/lib/transport'
 import { generateId } from '@/lib/uuid'
@@ -132,6 +133,7 @@ export const ChatInput = memo(function ChatInput({
   investigatePRPrompt,
 }: ChatInputProps) {
   const isMobile = useIsMobile()
+  const t = useT()
   const { data: preferences } = usePreferences()
   const zenMode = useUIStore(state => state.zenMode)
   const resizeTextarea = useAutoResize(inputRef)
@@ -1521,9 +1523,7 @@ export const ChatInput = memo(function ChatInput({
         data-chat-input
         spellCheck={preferences?.spellcheck_enabled ?? true}
         placeholder={
-          isSending
-            ? 'Queue a follow-up...'
-            : 'Ask anything. @ files, # issues, / commands, $ skills'
+          isSending ? t('chat.placeholderQueue') : t('chat.placeholder')
         }
         // PERFORMANCE: Uncontrolled input - no value prop
         // Value is managed via valueRef and direct DOM manipulation

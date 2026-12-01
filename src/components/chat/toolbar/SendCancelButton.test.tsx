@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@/test/test-utils'
+import { setLocale } from '@/i18n'
 import { SendCancelButton } from './SendCancelButton'
 
 const runtime = vi.hoisted(() => ({ isMobile: false, isNative: true }))
@@ -19,6 +20,15 @@ vi.mock('@/lib/environment', () => ({
 }))
 
 describe('SendCancelButton', () => {
+  afterEach(() => setLocale('en'))
+
+  it('renders French labels once the locale is switched', () => {
+    setLocale('fr')
+    render(<SendCancelButton isSending={false} canSend onCancel={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /envoyer/i })).toBeInTheDocument()
+    expect(screen.queryByText('Send')).not.toBeInTheDocument()
+  })
+
   beforeEach(() => {
     runtime.isMobile = false
     runtime.isNative = true

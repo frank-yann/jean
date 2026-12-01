@@ -50,6 +50,7 @@ import { useClientPreferences } from '@/hooks/useClientPreferences'
 import { useClientZoom } from '@/lib/client-zoom'
 import { SettingsSection } from '../SettingsSection'
 import { InlineField } from '../InlineField'
+import { LOCALES, useLocale, useT, type Locale } from '@/i18n'
 
 const ScalingField: React.FC<{
   label: string
@@ -77,6 +78,8 @@ const PRESET_PREFIX = 'preset:'
 
 export const AppearancePane: React.FC = () => {
   const { theme, setTheme } = useTheme()
+  const t = useT()
+  const [locale, setLocale] = useLocale()
   const { data: preferences } = usePreferences()
   const patchPreferences = usePatchPreferences()
   const [isVibrancyPending, setIsVibrancyPending] = useState(false)
@@ -414,6 +417,27 @@ export const AppearancePane: React.FC = () => {
   return (
     <div className="space-y-10">
       <SettingsSection title="Theme" anchorId="pref-appearance-section-theme">
+        <InlineField
+          label={t('language.label')}
+          description={t('language.description')}
+        >
+          <Select
+            value={locale}
+            onValueChange={value => setLocale(value as Locale)}
+          >
+            <SelectTrigger aria-label={t('language.label')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LOCALES.map(option => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </InlineField>
+
         <InlineField
           label="Color theme"
           description="Choose your preferred color scheme"
