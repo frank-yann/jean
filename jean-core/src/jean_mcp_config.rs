@@ -412,6 +412,10 @@ pub async fn install_jean_mcp_config_impl(
 
 fn install_claude(entry: &JeanMcpEntry) -> Result<(PathBuf, Option<PathBuf>), String> {
     let home = dirs::home_dir().ok_or_else(|| "Home directory unavailable".to_string())?;
+    install_claude_at(&home, entry)
+}
+
+fn install_claude_at(home: &Path, entry: &JeanMcpEntry) -> Result<(PathBuf, Option<PathBuf>), String> {
     install_jsonc_server(
         home.join(".claude.json"),
         "mcpServers",
@@ -1284,6 +1288,17 @@ mod tests {
 
     fn parse_jsonc(content: &str) -> serde_json::Value {
         serde_json::from_str(&strip_trailing_commas(&strip_jsonc_comments(content))).unwrap()
+    }
+
+    #[test]
+    fn headless_claude_installer_writes_entry_in_temporary_home() {
+        let home = tempfile::tempdir().unwrap();
+        let entry = test_entry(JeanMcpInstallMode::Prod);
+        install_claude_at(home.path(), &entry).unwrap();
+
+        let path = home.path().join(".claude.json");
+        let parsed = parse_jsonc(&std::fs::read_to_string(path).unwrap());
+        assert_eq!(parsed["mcpServers"]["jean"], entry.claude_server_json());
     }
 
     #[test]

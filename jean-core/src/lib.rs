@@ -6053,6 +6053,21 @@ pub async fn run_server() -> Result<(), String> {
     if let Err(error) = sync_jean_mcp_socket_from_preferences(context.clone(), &preferences).await {
         log::warn!("Failed to start Jean MCP proxy socket: {error}");
     }
+    let mcp_context = context.clone();
+    async_runtime::spawn(async move {
+        match jean_mcp_config::install_jean_mcp_config_impl(mcp_context, None, None).await {
+            Ok(results) => {
+                for result in results.into_iter().filter(|result| result.status == "error") {
+                    log::warn!(
+                        "Failed to activate Jean MCP config for {}: {}",
+                        result.backend,
+                        result.message
+                    );
+                }
+            }
+            Err(error) => log::warn!("Failed to activate required Jean MCP configs: {error}"),
+        }
+    });
     let overrides = HttpServerOverrides {
         host: cli.host,
         port: cli.port,
