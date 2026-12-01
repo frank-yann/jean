@@ -38,6 +38,7 @@ vi.mock('@/services/chat', () => ({
   useCreateSession: () => ({ mutate: vi.fn(), isPending: false }),
   canReconnectSession: () => false,
   reconnectNativeCliSession: vi.fn(),
+  prefetchWorktreeDefaultSession: vi.fn(),
 }))
 vi.mock('@/services/projects', () => ({
   useRenameWorktree: () => ({ mutate: vi.fn() }),
