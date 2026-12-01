@@ -92,24 +92,40 @@ export function normalizeTaskButtons(
   )
 }
 
-async function waitForWorktreeReady(
+/**
+ * `create_worktree` returns before Git has created the directory, and the
+ * backend registers the worktree only once it exists (`get_worktree` fails
+ * until then, and `status` is empty). Poll until it is registered and ready:
+ * a native CLI started earlier would not find its folder. A worktree already
+ * reported `ready` is returned as is.
+ */
+export async function waitForWorktreeReady(
   worktree: Worktree,
-  deps: TaskButtonDeps
+  deps: Pick<TaskButtonDeps, 'getWorktree' | 'sleep'>
 ): Promise<Worktree> {
-  let current = worktree
+  if (worktree.status === 'ready') return worktree
   const started = Date.now()
-  while (current.status && current.status !== 'ready') {
-    if (current.status === 'error' || current.status === 'deleting') {
-      throw new Error(`Worktree ${current.name} is ${current.status}`)
+  for (;;) {
+    try {
+      const current = await deps.getWorktree(worktree.id)
+      if (current.status === 'error' || current.status === 'deleting') {
+        throw new WorktreeFailedError(
+          `Worktree ${current.name} is ${current.status}`
+        )
+      }
+      if (!current.status || current.status === 'ready') return current
+    } catch (error) {
+      if (error instanceof WorktreeFailedError) throw error
+      // Not registered yet: keep waiting.
     }
     if (Date.now() - started > READY_TIMEOUT_MS) {
-      throw new Error(`Worktree ${current.name} not ready after 2 minutes`)
+      throw new Error(`Worktree ${worktree.name} not ready after 2 minutes`)
     }
     await deps.sleep(READY_POLL_MS)
-    current = await deps.getWorktree(worktree.id)
   }
-  return current
 }
+
+class WorktreeFailedError extends Error {}
 
 /**
  * Run a task button: (optional) worktree, then session, then prompt, then open

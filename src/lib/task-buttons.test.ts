@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   normalizeTaskButtons,
   runTaskButton,
+  waitForWorktreeReady,
   taskButtonWorktreeName,
   type TaskButtonDeps,
 } from './task-buttons'
@@ -152,5 +153,64 @@ describe('normalizeTaskButtons', () => {
       ])
     ).toEqual([button])
     expect(normalizeTaskButtons(undefined)).toEqual([])
+  })
+})
+
+describe('waitForWorktreeReady', () => {
+  const wt = (status?: Worktree['status']) =>
+    ({ id: 'wt-1', name: 'daily', path: '/w/daily', status }) as Worktree
+
+  it('returns at once when the worktree is already ready', async () => {
+    const getWorktree = vi.fn()
+    const result = await waitForWorktreeReady(wt('ready'), {
+      getWorktree,
+      sleep: vi.fn(async () => undefined),
+    })
+    expect(result.status).toBe('ready')
+    expect(getWorktree).not.toHaveBeenCalled()
+  })
+
+  it('waits while get_worktree reports not found, then accepts an empty status', async () => {
+    let attempts = 0
+    const sleep = vi.fn(async () => undefined)
+    const result = await waitForWorktreeReady(wt(undefined), {
+      getWorktree: vi.fn(async () => {
+        attempts += 1
+        if (attempts < 3) throw new Error('Worktree not found: wt-1')
+        return wt(undefined)
+      }),
+      sleep,
+    })
+    expect(attempts).toBe(3)
+    expect(sleep).toHaveBeenCalledTimes(2)
+    expect(result.path).toBe('/w/daily')
+  })
+
+  it('fails when the worktree ends in error', async () => {
+    await expect(
+      waitForWorktreeReady(wt('pending'), {
+        getWorktree: vi.fn(async () => wt('error')),
+        sleep: vi.fn(async () => undefined),
+      })
+    ).rejects.toThrow(/is error/)
+  })
+
+  it('gives up after 2 minutes', async () => {
+    vi.useFakeTimers()
+    try {
+      const promise = waitForWorktreeReady(wt(undefined), {
+        getWorktree: vi.fn(async () => {
+          throw new Error('Worktree not found')
+        }),
+        sleep: async ms => {
+          await vi.advanceTimersByTimeAsync(ms)
+        },
+      })
+      const assertion = expect(promise).rejects.toThrow(/not ready after/)
+      await vi.advanceTimersByTimeAsync(130_000)
+      await assertion
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
