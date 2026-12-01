@@ -1282,6 +1282,7 @@ fn static_mime_from_extension(path: &std::path::Path) -> &'static str {
         Some("js" | "mjs") => "text/javascript; charset=utf-8",
         Some("css") => "text/css; charset=utf-8",
         Some("json" | "map") => "application/json; charset=utf-8",
+        Some("webmanifest") => "application/manifest+json; charset=utf-8",
         Some("svg") => "image/svg+xml",
         Some("png") => "image/png",
         Some("jpg" | "jpeg") => "image/jpeg",
@@ -1628,8 +1629,9 @@ mod tests {
         attachment_disposition, authorize, bind_host_option_label, bind_host_option_rank,
         display_host_for_bind_ip, display_ip_for_bind_ip_with_candidates,
         embedded_asset_path_for_request, format_http_url, is_tailscale_ipv4, parse_bind_ip,
-        path_is_in_known_roots, static_cache_control, token_from_query_or_bearer, unix_now,
-        validate_bind_host, AppHandle, AppState, Arc, AuthMethod,
+        path_is_in_known_roots, static_cache_control, static_mime_from_extension,
+        token_from_query_or_bearer, unix_now, validate_bind_host, AppHandle, AppState, Arc,
+        AuthMethod,
     };
     use axum::http::{HeaderMap, HeaderValue};
     use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
@@ -1932,6 +1934,14 @@ mod tests {
         );
         assert_eq!(static_cache_control("apple-touch-icon.png"), "no-cache");
         assert_eq!(static_cache_control("logo.png"), "no-cache");
+    }
+
+    #[test]
+    fn static_mime_serves_web_manifest_with_manifest_type() {
+        assert_eq!(
+            static_mime_from_extension(std::path::Path::new("manifest.webmanifest")),
+            "application/manifest+json; charset=utf-8"
+        );
     }
 
     #[test]
