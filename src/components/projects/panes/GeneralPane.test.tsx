@@ -75,6 +75,27 @@ describe('GeneralPane project avatar', () => {
     expect(within(claude).queryByText('Beta')).toBeNull()
   })
 
+  it('displays and updates base branch protection', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(
+      <GeneralPane projectId="project-1" projectPath="/projects/jean" />
+    )
+    const checkbox = screen.getByRole('checkbox', {
+      name: 'Protect Base Branch',
+    })
+    expect(checkbox).not.toBeChecked()
+    await user.click(checkbox)
+    expect(mocks.updateSettings).toHaveBeenCalledWith({
+      projectId: 'project-1',
+      protectBaseBranch: true,
+    })
+    mocks.projects = [
+      { ...project('avatars/project-1-old.png'), protect_base_branch: true },
+    ]
+    rerender(<GeneralPane projectId="project-1" projectPath="/projects/jean" />)
+    expect(checkbox).toBeChecked()
+  })
+
   it('reloads the avatar when the persisted path changes', () => {
     const { rerender } = render(
       <GeneralPane projectId="project-1" projectPath="/projects/jean" />

@@ -126,6 +126,7 @@ export interface Project {
   path: string
   /** Branch to create worktrees from (empty for folders) */
   default_branch: string
+  protect_base_branch?: boolean
   /** Unix timestamp when project was added */
   added_at: number
   /** Display order in sidebar (lower = higher in list) */

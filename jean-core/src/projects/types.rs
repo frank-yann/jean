@@ -250,6 +250,9 @@ pub struct Project {
     pub path: String,
     /// Branch to create worktrees from (empty for folders)
     pub default_branch: String,
+    /// Refuse agent turns on the project's base branch.
+    #[serde(default)]
+    pub protect_base_branch: bool,
     /// Unix timestamp when project was added
     pub added_at: u64,
     /// Display order in sidebar (lower = higher in list)

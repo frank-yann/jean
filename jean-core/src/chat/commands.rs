@@ -858,6 +858,7 @@ pub async fn get_sessions(
 ) -> Result<WorktreeSessions, String> {
     log::trace!("Getting sessions for worktree: {worktree_id}");
     let mut sessions = load_sessions(&app, &worktree_path, &worktree_id)?;
+
     sessions.sessions.retain(|s| s.archived_at.is_none());
 
     // Optionally populate message counts from metadata (efficient alternative to loading full messages)
@@ -2108,6 +2109,7 @@ pub async fn regenerate_session_name(
     reasoning_effort: Option<String>,
 ) -> Result<(), String> {
     log::trace!("Regenerating session name for {session_id}");
+    ensure_project_session_allowed(&app, &worktree_id, &worktree_path)?;
 
     // Load messages from NDJSON (load_sessions returns empty messages)
     let messages = run_log::load_session_messages(&app, &session_id)?;
@@ -2776,6 +2778,9 @@ pub async fn trigger_terminal_session_naming(
         return;
     };
     let worktree_path = worktree.path.clone();
+    if ensure_project_session_allowed(&app, &worktree_id, &worktree_path).is_err() {
+        return;
+    }
     let Ok(sessions) = load_sessions(&app, &worktree_path, &worktree_id) else {
         return;
     };
@@ -3010,6 +3015,30 @@ pub(crate) async fn send_chat_message_checked(
     result
 }
 
+fn ensure_base_branch_session_allowed(branch: &str, base: &str) -> Result<(), String> {
+    if branch == base {
+        return Err(format!(
+            "Branch '{base}' is protected. Create a worktree before starting an agent session."
+        ));
+    }
+    Ok(())
+}
+
+fn ensure_project_session_allowed(
+    app: &AppHandle,
+    worktree_id: &str,
+    worktree_path: &str,
+) -> Result<(), String> {
+    let projects = crate::projects::storage::load_projects_data(app)?;
+    if let Some(project) = projects.project_for_worktree(worktree_id) {
+        if project.protect_base_branch {
+            let branch = crate::projects::git::get_current_branch(worktree_path)?;
+            ensure_base_branch_session_allowed(&branch, &project.default_branch)?;
+        }
+    }
+    Ok(())
+}
+
 /// Every exit before `run_log::start_run` returns `NotAccepted`; every exit
 /// after it emits `chat:user-turn` from the run's final state.
 #[allow(clippy::too_many_arguments)]
@@ -3043,6 +3072,9 @@ async fn send_chat_message_inner(
     if worktree_path.is_empty() {
         return Err("Worktree path cannot be empty".to_string().into());
     }
+
+    // Reject before naming, queue processing, or launching an agent.
+    ensure_project_session_allowed(&app, &worktree_id, &worktree_path)?;
 
     clear_stale_pending_cancel_before_send(&session_id);
 
@@ -11530,6 +11562,12 @@ pub async fn respond_opencode_permission(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn protected_base_branch_blocks_session() {
+        assert!(super::ensure_base_branch_session_allowed("main", "main").is_err());
+        assert!(super::ensure_base_branch_session_allowed("feature", "main").is_ok());
+        assert!(super::ensure_base_branch_session_allowed("HEAD", "main").is_ok());
+    }
     use super::*;
 
     #[test]

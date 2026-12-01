@@ -12,6 +12,20 @@ High-level architectural overview and mental models for the Jean desktop applica
 
 ## Mental Models
 
+### Project base branch protection
+
+`protect_base_branch` defaults to false. When enabled, Jean checks the actual
+checkout before chat turns and naming agents start. The check currently blocks
+all chat modes, including Plan, on the project's default branch.
+
+Jean installs a shared Git `pre-commit` hook, retaining a pre-existing hook as
+`pre-commit.jean-original` and invoking it for allowed commits. Worktree
+creation checks that the shared hook is present. Jean rejects activation when
+`core.hooksPath` is configured, because that directory may serve other
+repositories. Disabling protection leaves the wrapper in place and clears the
+protected branch value. Hooks can be bypassed with `git commit --no-verify` and
+do not protect against an agent that modifies Git configuration or hooks.
+
 ### GitHub issue and PR context scope
 
 `load_issue_context` and `load_pr_context` attach references to a session through Inject Context or the chat `#` picker. The chat `@` picker adds files, not issues or PRs. A worktree can also have issue or PR references from its creation. For each type independently, explicit session references replace worktree references in the loaded-context lists and AI prompts. If a session has no references of that type, the worktree references are the fallback. Older sessions can contain copied worktree references; when they also contain a distinct session reference, only the distinct reference is effective. Do not copy worktree references into new sessions or merge the two scopes in a new prompt path. The shared context files remain reference-counted.
