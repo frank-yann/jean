@@ -255,6 +255,7 @@ const WORKTREE_SORT_OPTIONS: { value: WorktreeSortMode; label: string }[] = [
 interface WorktreeSection {
   worktree: Worktree
   cards: SessionCardData[]
+  deletedSessionActivityAt?: number
   isPending?: boolean
 }
 
@@ -700,6 +701,7 @@ export function ProjectCanvasView({
       {
         sessions: Session[]
         activeSessionId: string | null
+        deletedSessionActivityAt: number
         isLoading: boolean
       }
     >()
@@ -709,6 +711,8 @@ export function ProjectCanvasView({
         map.set(worktreeId, {
           sessions: query.data?.sessions ?? [],
           activeSessionId: query.data?.active_session_id ?? null,
+          deletedSessionActivityAt:
+            query.data?.deleted_session_activity_at ?? 0,
           isLoading: query.isLoading,
         })
       }
@@ -892,9 +896,11 @@ export function ProjectCanvasView({
 
       // Re-order by status group so flat array matches visual group order
       const grouped = flattenGroups(groupCardsByStatus(cards))
+      const deletedSessionActivityAt =
+        sessionData?.deletedSessionActivityAt ?? 0
       const latestActivityAt = getWorktreeLastActivity(
         filteredSessions,
-        worktree.created_at,
+        Math.max(worktree.created_at, deletedSessionActivityAt),
         storeState.sendingSessionIds
       )
 
@@ -908,6 +914,7 @@ export function ProjectCanvasView({
         readySections.push({
           worktree,
           cards: stableSectionCards(worktree.id, grouped),
+          deletedSessionActivityAt,
         })
       }
     }
@@ -3126,11 +3133,13 @@ export function ProjectCanvasView({
             </div>
           )}
 
-          <div className="border-b border-border/20 bg-background/80 px-2 py-1.5 md:px-4">
+          {/* Same height as the chat session tabs and the right panel header
+              so their bottom borders line up */}
+          <div className="flex h-10 items-center border-b border-border/20 bg-background/80 px-2 md:px-4">
             <div
               role="tablist"
               aria-label="Worktree filters"
-              className="flex items-center gap-0.5 overflow-x-auto scrollbar-hide"
+              className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto scrollbar-hide"
             >
               {canvasFilterTabs.map(tab => {
                 const isActive = activeFilterTab === tab.value
@@ -3318,6 +3327,9 @@ export function ProjectCanvasView({
                             defaultBranch={project.default_branch}
                             openPRs={openPRs}
                             cards={section.cards}
+                            deletedSessionActivityAt={
+                              section.deletedSessionActivityAt
+                            }
                             compact={isMobile}
                             isSelected={selectedIndex === currentIndex}
                             rowIndex={currentIndex}

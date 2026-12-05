@@ -135,6 +135,9 @@ interface UIState {
   rightPanelTab: RightPanelTab
   /** Tabs open in the right panel, in display order */
   rightPanelOpenTabs: RightPanelTab[]
+  /** The panel was last opened on a requested tab (shortcut, Add tab menu),
+   * not by a plain toggle. RightPanel then keeps that tab on mount. */
+  rightPanelOpenedOnTab: boolean
   /** Worktree whose package scripts modal is open (scripts shortcut) */
   scriptsModalWorktreeId: string | null
   /** File browser width in pixels, persisted across sessions */
@@ -451,6 +454,7 @@ export const useUIStore = create<UIState>()(
       fileBrowserVisible: false,
       rightPanelTab: 'files',
       rightPanelOpenTabs: ['files'],
+      rightPanelOpenedOnTab: false,
       scriptsModalWorktreeId: null,
       fileBrowserSize: 400,
       viewingFilePath: null,
@@ -606,7 +610,10 @@ export const useUIStore = create<UIState>()(
 
       toggleFileBrowser: () =>
         set(
-          state => ({ fileBrowserVisible: !state.fileBrowserVisible }),
+          state => ({
+            fileBrowserVisible: !state.fileBrowserVisible,
+            rightPanelOpenedOnTab: false,
+          }),
           undefined,
           'toggleFileBrowser'
         ),
@@ -616,7 +623,7 @@ export const useUIStore = create<UIState>()(
           state =>
             state.fileBrowserVisible === visible
               ? state
-              : { fileBrowserVisible: visible },
+              : { fileBrowserVisible: visible, rightPanelOpenedOnTab: false },
           undefined,
           'setFileBrowserVisible'
         ),
@@ -644,6 +651,8 @@ export const useUIStore = create<UIState>()(
             }
             return {
               fileBrowserVisible: true,
+              rightPanelOpenedOnTab:
+                state.rightPanelOpenedOnTab || !state.fileBrowserVisible,
               rightPanelTab: tab,
               rightPanelOpenTabs: isOpen
                 ? state.rightPanelOpenTabs

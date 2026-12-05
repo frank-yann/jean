@@ -184,6 +184,8 @@ fn is_wsl_available() -> bool {
 // Preferences data structure
 // Only contains settings that should be persisted to disk
 #[derive(Debug, Clone, Serialize, Deserialize)]
+// Missing keys fall back to `Default` so a partial file still loads (issue #979).
+#[serde(default)]
 pub struct AppPreferences {
     #[serde(default = "default_theme")]
     pub theme: String,
@@ -1113,6 +1115,22 @@ mod tests {
     }
 
     #[test]
+    fn partial_preferences_file_uses_defaults_for_missing_keys() {
+        // Issue #979: a hand-written file with only some keys must load.
+        for json in [r#"{"auto_update_ai_backends": false}"#, "{}"] {
+            let prefs: AppPreferences = serde_json::from_str(json).unwrap();
+            assert_eq!(prefs.theme, AppPreferences::default().theme);
+            assert_eq!(
+                prefs.claude_cli_source,
+                AppPreferences::default().claude_cli_source
+            );
+        }
+        let prefs: AppPreferences =
+            serde_json::from_str(r#"{"auto_update_ai_backends": false}"#).unwrap();
+        assert!(!prefs.auto_update_ai_backends);
+    }
+
+    #[test]
     fn browser_default_host_missing_field_stays_unset() {
         let mut value = serde_json::to_value(AppPreferences::default()).unwrap();
         value
@@ -1988,6 +2006,8 @@ Investigate the loaded GitHub {issueWord} ({issueRefs})
    - Confirm that the issue is still valid, relevant, and not already resolved or superseded
    - Take the request with a grain of salt: do not assume it must be fixed or added just because it was reported
    - Check whether it is actually needed: is the bug real and reproducible, or is it user error, a misconfiguration, or expected behavior? Does the feature fit the project's scope, or does existing functionality already cover it?
+   - Check that it is a real production problem: it happens in a released version with a default or common setup, not only in a dev-only mode, a debug build, an unsupported or outdated version, or a setup that the docs tell users not to use
+   - If it claims a security problem, check that it is a real security issue: the attacker gains something they cannot already do, the preconditions are realistic, and the code is reachable from attacker-controlled input
    - Weigh the value against the cost: how many users it affects, added complexity, maintenance burden, and regression risk
    - Decide whether it makes sense to work on it now and is worth fixing or adding at all; if not, stop and explain why, and recommend a response (for example: close, ask for more information, or won't fix)
 2. Analyze the problem:
@@ -2041,6 +2061,8 @@ Investigate the loaded GitHub {prWord} ({prRefs})
    - Confirm that the PR is still valid, relevant, and not already merged, closed, or superseded
    - Take the PR with a grain of salt: do not assume it should be merged just because it was opened
    - Check whether it is actually needed: does it solve a real problem, fit the project's scope, and not duplicate existing functionality?
+   - Check that the problem it fixes is real in production: it happens in a released version with a default or common setup, and it is not only theoretical, dev-only, or an edge case that no real user hits
+   - If it claims a security fix, check that the vulnerability is real: the attacker gains something they cannot already do, the preconditions are realistic, and the code is reachable from attacker-controlled input
    - Weigh the value against the cost: added complexity, maintenance burden, regression risk, and the size of the change compared to its benefit
    - Decide whether it makes sense to work on it now and is worth merging at all; if not, stop and explain why, and recommend a response (for example: close, request changes, or ask for more context)
 2. Understand the changes:
@@ -2453,22 +2475,46 @@ Investigate the loaded security {advisoryWord} ({advisoryRefs})
 2. Understand the vulnerability:
    - What type of vulnerability is it (injection, auth bypass, XSS, etc.)?
    - What are the preconditions for exploitation?
-   - What is the severity and potential impact?
-   - Check that the advisory severity rating and CVSS score/vector match the real impact and exploitability you found; if they are too high or too low, give the correct severity, CVSS vector, and score with the reason, and update the advisory (for example `gh api -X PATCH repos/{owner}/{repo}/security-advisories/{ghsa_id} -f cvss_vector_string=...`, or `-f severity=...` when no CVSS vector is used)
+   - What is the real severity and potential impact?
 3. Locate the vulnerable code:
    - Search for the affected components, endpoints, or functions
    - Trace the vulnerable code path from entry point to impact
    - Identify all locations where the same pattern exists
-4. Develop a fix:
+4. Decide if the report is real:
+   - Check that the issue is a real security issue, not a bug, a feature request, or expected behavior
+   - Check that the attack makes sense: the attacker gains something they cannot already do (for example, a user with admin or shell access who "attacks" their own instance is not a vulnerability)
+   - Check that it affects a real production setup with default or common configuration, not only a dev-only mode, a debug build, a test file, an example, or a setup that the docs tell users not to use
+   - Check that the preconditions are realistic (no physical access, no already-compromised machine or account, no social engineering of the victim into running the attack themselves)
+   - Check that the affected code ships in a released version and is reachable from attacker-controlled input
+   - Check that the report is not a duplicate of an existing advisory, issue, or fix
+   - If the report is invalid, not reproducible, not a security issue, low-effort or AI-generated noise, or of very low impact, close the advisory with a short, polite comment that explains why, then stop:
+     - `gh api -X POST repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments -f body=...`
+     - `gh api -X PATCH repos/{owner}/{repo}/security-advisories/{ghsa_id} -f state=closed`
+   - Otherwise, continue
+5. Reproduce in the real dev environment:
+   - Use the project's running dev environment (start it if it is not running) and reproduce the issue against it, not only by reading code
+   - If it does not reproduce, go back to step 4
+6. Develop a fix:
    - Address the root cause, not just the symptom
-   - Ensure the fix covers all affected code paths
+   - Fix every location with the same pattern, not only the reported one
    - Consider edge cases and bypass attempts
-5. Verify completeness:
-   - Are there similar patterns elsewhere that need the same fix?
-   - Does the fix introduce any regressions?
-   - What test cases would prove the vulnerability is resolved?
-6. Document:
-   - Summarize the vulnerability and fix for the advisory
+   - Add regression tests
+7. Verify the fix:
+   - Run the reproduction again against the real dev environment and confirm that it no longer works
+   - Search the whole codebase again and confirm that all occurrences are fixed
+   - Confirm that the fix does not introduce regressions
+8. Open a pull request with neutral wording:
+   - Rename the branch to a general name that does not reveal the vulnerability (for example `fix/input-validation`); if the old branch is already pushed, push the new name and delete the old remote branch
+   - Rename the worktree in Jean to the same general name with the Jean MCP `rename_worktree` tool, so the Jean UI does not show the old name (Jean picks up the new git branch by itself)
+   - Keep the commit messages, PR title, PR body, code comments, and test names as general as possible (for example "Improve input validation"); do not mention the GHSA ID, CVE, exploit steps, or attack details
+   - Commit, push, and open the PR
+9. Update the advisory:
+   - Accept the advisory if it is still in triage: `gh api -X PATCH repos/{owner}/{repo}/security-advisories/{ghsa_id} -f state=draft`
+   - Check the summary, description, affected package (ecosystem and name), vulnerable version range, patched versions, CWE IDs, and severity or CVSS vector against what you found; fix all values that are wrong or missing with `gh api -X PATCH repos/{owner}/{repo}/security-advisories/{ghsa_id} --input <json-file>` (the `vulnerabilities` field replaces the full list, so send all entries)
+   - Add a comment with the PR number and link: `gh api -X POST repos/{owner}/{repo}/security-advisories/{ghsa_id}/comments -f body=...`
+   - If the advisory has no CVE ID, request one: `gh api -X POST repos/{owner}/{repo}/security-advisories/{ghsa_id}/cve`
+10. Report:
+   - Summarize the vulnerability, the fix, the PR, and every advisory field you changed
    - Note any affected versions and migration steps
 
 </instructions>
@@ -2480,6 +2526,8 @@ Investigate the loaded security {advisoryWord} ({advisoryRefs})
 - Check for the same vulnerability pattern across the entire codebase, not just the reported location
 - Reference specific file paths and line numbers
 - If multiple advisories are loaded, address each one separately
+- Do not publish the advisory and do not merge the PR; the maintainer does that after review
+- If a `gh api` call fails (for example, missing permission), report the exact command and error and continue with the next step
 - Present found issues, gaps, risks, and recommended fixes in Markdown tables (for example: | # | Finding | Location | Impact | Recommended fix |), not long prose lists
 
 </guidelines>"#
@@ -6075,6 +6123,22 @@ async fn wait_for_shutdown_signal() -> Result<(), String> {
         .map_err(|error| format!("Failed to listen for Ctrl-C: {error}"))
 }
 
+/// Headless mode has no Tauri log plugin, so `log::*!` calls go nowhere
+/// without this (issue #980). Same defaults as the desktop app; `RUST_LOG`
+/// overrides them. Write errors are ignored, so a closed stderr is safe.
+fn init_headless_logger() {
+    let default_level = if cfg!(debug_assertions) {
+        log::LevelFilter::Debug
+    } else {
+        log::LevelFilter::Info
+    };
+    let _ = env_logger::Builder::new()
+        .filter_level(default_level)
+        .filter_module("reqwest", log::LevelFilter::Warn)
+        .parse_default_env()
+        .try_init();
+}
+
 /// Run the standalone Axum adapter until it receives a shutdown signal.
 pub async fn run_server() -> Result<(), String> {
     // Host modes (MCP stdio, PI RPC, Grok/Kimi ACP, Muse MSP) return before the rest of
@@ -6105,6 +6169,7 @@ pub async fn run_server() -> Result<(), String> {
         chat::muse::run_muse_msp_host_from_args()?;
         return Ok(());
     }
+    init_headless_logger();
     async_runtime::set(tokio::runtime::Handle::current());
     #[cfg(target_os = "linux")]
     platform::fix_linux_path();

@@ -317,6 +317,11 @@ pub fn spawn_terminal(
     apply_terminal_locale_env(&mut cmd);
     cmd.env("JEAN_WORKTREE_PATH", &worktree_path);
     apply_mcp_session_env(&mut cmd, session_id.as_deref());
+    // Upstream (v1.0.20): the global Jean MCP config carries only a manual label,
+    // so also expose the real session id for the stdio proxy fallback.
+    if let Some(session_id) = &session_id {
+        cmd.env(crate::jean_mcp_core::JEAN_SESSION_ID_ENV, session_id);
+    }
 
     // Spawn the shell
     let child = pair.slave.spawn_command(cmd).map_err(|e| {

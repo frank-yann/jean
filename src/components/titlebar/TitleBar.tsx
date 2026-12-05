@@ -121,8 +121,10 @@ export function TitleBar({
         </div>
       )}
       {/* Left side - Window Controls + Left Actions (hidden in zen mode) */}
+      {/* Stop before the centered unread bell: a long title truncates instead
+          of running under it */}
       <div
-        className="flex items-center"
+        className="flex min-w-0 max-w-[calc(50%-4rem)] items-center"
         style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
       >
         {/* macOS traffic-light inset even when action buttons are hidden */}
@@ -133,7 +135,7 @@ export function TitleBar({
         {!zenMode && (
           <div
             className={cn(
-              'relative z-10 flex items-center gap-1',
+              'relative z-10 flex min-w-0 items-center gap-1',
               native && isClientMacOS
                 ? 'mac-titlebar-actions'
                 : isMobile
@@ -190,7 +192,7 @@ export function TitleBar({
             {!isMobile && (
               <div
                 ref={titleBarSlotRef(TITLEBAR_PROJECT_MENU_SLOT_ID)}
-                className="flex items-center"
+                className="flex shrink-0 items-center"
               />
             )}
             {/* The session header is too narrow on mobile for the sync badge */}

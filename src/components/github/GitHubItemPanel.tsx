@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { labelPillStyle } from '@/lib/label-colors'
 import {
   AlertCircle,
   Check,
   CheckCircle2,
   ChevronDown,
-  CircleDashed,
   CircleDot,
   Clock,
   ExternalLink,
@@ -15,6 +15,7 @@ import {
   Loader2,
   MessageSquare,
   MinusCircle,
+  RefreshCw,
   ShieldAlert,
   Tag,
   Users,
@@ -131,11 +132,7 @@ function LabelChips({ labels }: { labels: GitHubLabel[] }) {
         <span
           key={label.name}
           className="rounded-full px-2 py-0.5 text-xs font-medium"
-          style={{
-            backgroundColor: `#${label.color}20`,
-            color: `#${label.color}`,
-            border: `1px solid #${label.color}40`,
-          }}
+          style={labelPillStyle(label.color)}
         >
           {label.name}
         </span>
@@ -365,7 +362,11 @@ const CHECK_ICON: Record<
   { icon: typeof Check; color: string; label: string }
 > = {
   failure: { icon: X, color: 'text-destructive', label: 'Failed' },
-  pending: { icon: CircleDashed, color: 'text-warning', label: 'Pending' },
+  pending: {
+    icon: Loader2,
+    color: 'animate-spin text-warning',
+    label: 'Pending',
+  },
   success: { icon: Check, color: 'text-success', label: 'Passed' },
   skipped: {
     icon: MinusCircle,
@@ -375,7 +376,7 @@ const CHECK_ICON: Record<
 }
 
 const PR_STATUS: Record<PrStatus, { label: string; color: string }> = {
-  merged: { label: 'Merged', color: 'text-purple-600 dark:text-purple-400' },
+  merged: { label: 'Merged', color: 'text-merged' },
   closed: { label: 'Closed', color: 'text-destructive' },
   draft: { label: 'Draft', color: 'text-muted-foreground' },
   approved: { label: 'Approved', color: 'text-success' },
@@ -478,7 +479,7 @@ function PRContent({
               {failing ? (
                 <X className="size-3.5" />
               ) : pending ? (
-                <CircleDashed className="size-3.5" />
+                <Loader2 className="size-3.5 animate-spin" />
               ) : (
                 <Check className="size-3.5" />
               )}
@@ -620,7 +621,7 @@ function IssueContent({
           <span
             className={cn(
               'flex items-center gap-1.5',
-              isOpen ? 'text-success' : 'text-purple-600 dark:text-purple-400'
+              isOpen ? 'text-success' : 'text-merged'
             )}
           >
             <CircleDot className="size-3.5" />
@@ -780,7 +781,7 @@ export function GitHubItemView({
         : type === 'advisory'
           ? advisoryQuery
           : securityQuery
-  const { isLoading, error } = activeQuery
+  const { isLoading, isFetching, error, refetch } = activeQuery
 
   const typeLabel = type === 'pr' ? forgeLabels.pullRequest : TYPE_LABELS[type]
 
@@ -817,7 +818,7 @@ export function GitHubItemView({
       : type === 'issue'
         ? issueQuery.data?.state === 'OPEN'
           ? 'text-success'
-          : 'text-purple-600 dark:text-purple-400'
+          : 'text-merged'
         : 'text-warning'
 
   const Title = inSheet ? SheetTitle : 'h2'
@@ -844,6 +845,22 @@ export function GitHubItemView({
             {typeLabel} details
           </SheetDescription>
         )}
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-60"
+              aria-label="Refresh"
+            >
+              <RefreshCw
+                className={cn('size-4', isFetching && 'animate-spin')}
+              />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>Refresh</TooltipContent>
+        </Tooltip>
         {headerUrl && (
           <Tooltip>
             <TooltipTrigger asChild>

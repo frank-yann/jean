@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from 'react'
 import { invoke } from '@/lib/transport'
+import { toast } from 'sonner'
+import { openMagicPromptInTerminal } from '@/lib/magic-prompt-session'
 import {
   Loader2,
   MessageSquare,
@@ -37,10 +39,13 @@ import { useProjectsStore } from '@/store/projects-store'
 import { useChatStore } from '@/store/chat-store'
 import { useProjects, useWorktrees } from '@/services/projects'
 import { usePreferences } from '@/services/preferences'
+import { useCreateSession, useSendMessage } from '@/services/chat'
+import { resolveMcpConfigForSend } from '@/services/mcp'
 import { parseServerResourceKey } from '@/lib/server-resource'
 import {
   DEFAULT_MAGIC_PROMPT_MODELS,
   DEFAULT_MAGIC_PROMPT_MODES,
+  DEFAULT_PARALLEL_EXECUTION_PROMPT,
   DEFAULT_REVIEW_COMMENTS_PROMPT,
   resolveMagicPromptBackend,
   resolveMagicPromptProvider,
@@ -335,6 +340,8 @@ export function ReviewCommentsDialog() {
   const { data: preferences } = usePreferences(serverId)
   const { data: projects } = useProjects()
   const { installedBackends } = useInstalledBackends({ serverId })
+  const createSession = useCreateSession()
+  const sendMessage = useSendMessage()
   const worktree = worktrees?.find(w => w.id === selectedWorktreeId) ?? null
   const project = projects?.find(p => p.id === worktree?.project_id)
 
@@ -661,6 +668,110 @@ export function ReviewCommentsDialog() {
       ? settingsProvider
       : null
 
+  const startSessionsInBackground = useCallback(
+    async (
+      worktreeId: string,
+      worktreePath: string,
+      prompts: string[],
+      executionMode: 'plan' | 'build' | 'yolo'
+    ) => {
+      const backend = pickerBackend
+      const model = pickerModel
+      const provider = pickerProvider
+      let started = 0
+
+      // Sequential on purpose: parallel createSession calls race (see
+      // sendPromptsInNewSessions in useInvestigateHandlers).
+      for (const prompt of prompts.filter(p => p.trim().length > 0)) {
+        try {
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- sessions must be created in order
+          const terminalSession = await openMagicPromptInTerminal({
+            newSessionKind: preferences?.default_new_session_kind,
+            worktreeId,
+            worktreePath,
+            name: 'Investigate',
+            prompt,
+            promptBackend: backend,
+            executionMode,
+          })
+          if (terminalSession) {
+            started++
+            continue
+          }
+
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- sessions must be created in order
+          const session = await createSession.mutateAsync({
+            worktreeId,
+            worktreePath,
+          })
+          const store = useChatStore.getState()
+          store.registerWorktreePath(worktreeId, worktreePath)
+          store.setSelectedBackend(session.id, backend)
+          store.setSelectedModel(session.id, model)
+          store.setSelectedProvider(session.id, provider)
+          store.setExecutionMode(session.id, executionMode)
+          store.setExecutingMode(session.id, executionMode)
+          store.setLastSentMessage(session.id, prompt)
+          store.setError(session.id, null)
+
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop -- sessions must be created in order
+          const { mcpConfig, enabledServers } = await resolveMcpConfigForSend({
+            worktreeId,
+            worktreePath,
+            backend,
+            projectEnabled: project?.enabled_mcp_servers,
+            globalEnabled: preferences?.default_enabled_mcp_servers,
+            knownServers:
+              project?.known_mcp_servers ?? preferences?.known_mcp_servers,
+          })
+          store.setEnabledMcpServers(session.id, enabledServers)
+
+          sendMessage.mutate({
+            sessionId: session.id,
+            worktreeId,
+            worktreePath,
+            message: prompt,
+            executionMode,
+            backend,
+            model,
+            customProfileName: provider ?? undefined,
+            effortLevel:
+              preferences?.magic_prompt_efforts?.review_comments_effort ??
+              undefined,
+            mcpConfig,
+            parallelExecutionPrompt:
+              preferences?.magic_prompts?.parallel_execution ??
+              DEFAULT_PARALLEL_EXECUTION_PROMPT,
+            chromeEnabled: preferences?.chrome_enabled ?? false,
+            aiLanguage: preferences?.ai_language,
+          })
+          started++
+        } catch (cause) {
+          console.error('[REVIEW-COMMENTS] Failed to start session:', cause)
+          toast.error(`Failed to start review comments session: ${cause}`)
+        }
+      }
+
+      if (started > 0) {
+        toast.success(
+          started === 1
+            ? 'Started 1 review comments session'
+            : `Started ${started} review comments sessions`
+        )
+      }
+    },
+    [
+      pickerBackend,
+      pickerModel,
+      pickerProvider,
+      preferences,
+      project?.enabled_mcp_servers,
+      project?.known_mcp_servers,
+      createSession,
+      sendMessage,
+    ]
+  )
+
   const dispatchReviewCommentsPrompts = useCallback(
     (detail: {
       prompt?: string
@@ -681,19 +792,14 @@ export function ReviewCommentsDialog() {
         return
       }
 
-      const worktreeId = selectedWorktreeId
-      if (worktreeId && worktree?.path) {
-        useChatStore
-          .getState()
-          .setPendingMagicCommand({ command: 'review-comments', ...fullDetail })
-        window.dispatchEvent(
-          new CustomEvent('open-session-modal', {
-            detail: {
-              worktreeId,
-              worktreePath: worktree.path,
-              sessionId: '',
-            },
-          })
+      // Worktree list (no chat open): start the sessions in the background
+      // instead of opening the worktree.
+      if (selectedWorktreeId && worktree?.path) {
+        void startSessionsInBackground(
+          selectedWorktreeId,
+          worktree.path,
+          detail.prompts ?? (detail.prompt ? [detail.prompt] : []),
+          detail.executionMode ?? reviewCommentsExecutionMode
         )
       }
     },
@@ -702,6 +808,8 @@ export function ReviewCommentsDialog() {
       setReviewCommentsModalOpen,
       worktree?.path,
       modelOverride,
+      startSessionsInBackground,
+      reviewCommentsExecutionMode,
     ]
   )
 
@@ -1010,7 +1118,7 @@ export function ReviewCommentsDialog() {
                                 <span className="text-muted-foreground/70 shrink-0">
                                   @{comment.author.login}
                                 </span>
-                                <span className="inline-flex items-center gap-1 text-muted-foreground/60 shrink-0">
+                                <span className="inline-flex items-center gap-1 text-muted-foreground shrink-0">
                                   <CalendarClock className="size-3" />
                                   {date}
                                 </span>
@@ -1156,7 +1264,7 @@ export function ReviewCommentsDialog() {
                                 {item.kind === 'review' && (
                                   <ReviewStateBadge state={item.data.state} />
                                 )}
-                                <span className="inline-flex items-center gap-1 text-muted-foreground/60 text-2xs">
+                                <span className="inline-flex items-center gap-1 text-muted-foreground text-2xs">
                                   <CalendarClock className="size-3" />
                                   {date}
                                 </span>

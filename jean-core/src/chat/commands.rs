@@ -2458,6 +2458,9 @@ pub async fn close_session(
         if session.archived_at.is_some() {
             return Err("Session is already deleted".to_string());
         }
+        sessions.deleted_session_activity_at = sessions
+            .deleted_session_activity_at
+            .max(session.activity_at());
 
         if should_delete {
             log::trace!("Session has 0 messages, removing it outright: {session_id}");
@@ -8362,6 +8365,7 @@ fn execute_summarization_claude(
             model_str,
             Some(CONTEXT_SUMMARY_SCHEMA),
             working_dir,
+            reasoning_effort,
         )?;
         return serde_json::from_str(&json_str)
             .map_err(|e| format!("Failed to parse Antigravity summarization response: {e}"));
