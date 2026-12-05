@@ -83,7 +83,8 @@ const TerminalTabContent = memo(function TerminalTabContent({
     rootRef,
     showExtraKeys && isActive
   )
-  const { isDraggingImage, dropHandlers } = useTerminalImageDrop(terminal.id)
+  const { isDraggingImage, dropHandlers, onPasteCapture } =
+    useTerminalImageDrop(terminal.id)
   const { initTerminal, fit, focus } = useTerminal({
     terminalId: terminal.id,
     worktreeId,
@@ -175,6 +176,7 @@ const TerminalTabContent = memo(function TerminalTabContent({
       onDragOver={dropHandlers.onDragOver}
       onDragLeave={dropHandlers.onDragLeave}
       onDrop={dropHandlers.onDrop}
+      onPasteCapture={onPasteCapture}
     >
       {/* Pad chrome sits above the emulator so long-press arrows never cover text. */}
       {showExtraKeys && isActive && (

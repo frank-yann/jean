@@ -1,40 +1,20 @@
 import { useCallback, useState } from 'react'
-import type { DragEvent as ReactDragEvent } from 'react'
-import { invoke } from '@/lib/transport'
+import type { ClipboardEvent, DragEvent as ReactDragEvent } from 'react'
 import { toast } from 'sonner'
 import { dragHasFiles } from '@/lib/drag-drop-utils'
 import {
   classifyAttachmentFile,
   saveImageFileToDisk,
 } from '../attachment-processing'
+import { writePathsToTerminal } from './terminal-image-paths'
 
-/**
- * Quote a path the way a native terminal does on file-drop, so Claude Code's
- * path detection still receives a single token. Bare path when it has no
- * whitespace (what Claude Code expects); POSIX single-quoted otherwise
- * (e.g. macOS "Application Support"). Always trailed by a space so multiple
- * dropped images stay separated.
- */
-export function formatPathForPty(path: string): string {
-  if (!/\s/.test(path)) return `${path} `
-  return `'${path.replace(/'/g, `'\\''`)}' `
-}
+export { formatPathForPty, writePathsToTerminal } from './terminal-image-paths'
 
-/** Write dropped file paths into a terminal's pty (Claude Code attaches them). */
-export async function writePathsToTerminal(
-  terminalId: string,
-  paths: string[]
-): Promise<void> {
-  if (paths.length === 0) return
-  const data = paths.map(formatPathForPty).join('')
-  try {
-    await invoke('terminal_write', { terminalId, data })
-  } catch (error) {
-    console.error('Failed to write image path to terminal:', error)
-    toast.error('Failed to insert image into terminal', {
-      description: String(error),
-    })
-  }
+function isTerminalImage(file: File): boolean {
+  return (
+    classifyAttachmentFile(file) === 'raster' ||
+    file.name.toLowerCase().endsWith('.svg')
+  )
 }
 
 interface TerminalImageDropHandlers {
@@ -47,10 +27,11 @@ interface UseTerminalImageDropResult {
   /** True while image files are dragged over the terminal area */
   isDraggingImage: boolean
   dropHandlers: TerminalImageDropHandlers
+  onPasteCapture: (event: ClipboardEvent<HTMLElement>) => void
 }
 
 /**
- * Handle image files dropped onto a terminal: save each to disk and write its
+ * Handle image files dropped or pasted onto a terminal: save each to disk and write its
  * absolute path into the pty (stdin), mirroring how a native terminal inserts a
  * dropped file's path. Claude Code CLI then attaches the image automatically.
  *
@@ -77,6 +58,16 @@ export function useTerminalImageDrop(
     setIsDraggingImage(false)
   }, [])
 
+  const insertImages = useCallback(
+    async (imageFiles: File[]) => {
+      const saved = await Promise.all(
+        imageFiles.map(file => saveImageFileToDisk(file, terminalId))
+      )
+      await writePathsToTerminal(terminalId, saved.filter(Boolean) as string[])
+    },
+    [terminalId]
+  )
+
   const onDrop = useCallback(
     async (event: ReactDragEvent<HTMLElement>) => {
       if (!dragHasFiles(event.dataTransfer)) return
@@ -87,11 +78,7 @@ export function useTerminalImageDrop(
       const files = Array.from(event.dataTransfer.files)
       if (files.length === 0) return
 
-      const imageFiles = files.filter(
-        file =>
-          classifyAttachmentFile(file) === 'raster' ||
-          file.name.toLowerCase().endsWith('.svg')
-      )
+      const imageFiles = files.filter(isTerminalImage)
       if (imageFiles.length === 0) {
         toast.error('No image detected', {
           description: 'Only PNG, JPEG, GIF, WebP, SVG files are accepted',
@@ -99,16 +86,34 @@ export function useTerminalImageDrop(
         return
       }
 
-      const saved = await Promise.all(
-        imageFiles.map(file => saveImageFileToDisk(file, terminalId))
-      )
-      await writePathsToTerminal(terminalId, saved.filter(Boolean) as string[])
+      await insertImages(imageFiles)
     },
-    [terminalId]
+    [insertImages]
+  )
+
+  const onPasteCapture = useCallback(
+    async (event: ClipboardEvent<HTMLElement>) => {
+      const { files, items } = event.clipboardData
+      let imageFiles = Array.from(files ?? []).filter(isTerminalImage)
+      if (imageFiles.length === 0) {
+        imageFiles = Array.from(items ?? [])
+          .filter(item => item.kind === 'file')
+          .map(item => item.getAsFile())
+          .filter((file): file is File => file !== null && isTerminalImage(file))
+      }
+      if (imageFiles.length === 0) return
+
+      // When the clipboard contains both text and images, insert only images.
+      event.preventDefault()
+      event.stopPropagation()
+      await insertImages(imageFiles)
+    },
+    [insertImages]
   )
 
   return {
     isDraggingImage,
     dropHandlers: { onDragOver, onDragLeave, onDrop },
+    onPasteCapture,
   }
 }
