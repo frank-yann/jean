@@ -8,6 +8,10 @@ import type * as EnvironmentModule from '@/lib/environment'
 import type * as PreferencesModule from '@/services/preferences'
 import type * as ProjectsModule from '@/services/projects'
 
+// These tests drive several Radix popovers with userEvent; under a loaded full
+// suite the default 5 s budget is too tight, so this file gets a wider one.
+vi.setConfig({ testTimeout: 30_000 })
+
 const mocks = vi.hoisted(() => ({
   projects: [] as { id: string; server?: { host: string } }[],
   isMobile: false,

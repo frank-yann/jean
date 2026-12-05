@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@/test/test-utils'
+import { setLocale } from '@/i18n'
 import { SendCancelButton } from './SendCancelButton'
 
 const runtime = vi.hoisted(() => ({ isMobile: false, isNative: true }))
@@ -19,6 +20,15 @@ vi.mock('@/lib/environment', () => ({
 }))
 
 describe('SendCancelButton', () => {
+  afterEach(() => setLocale('en'))
+
+  it('renders French labels once the locale is switched', () => {
+    setLocale('fr')
+    render(<SendCancelButton isSending={false} canSend onCancel={vi.fn()} />)
+    expect(screen.getByRole('button', { name: /envoyer/i })).toBeInTheDocument()
+    expect(screen.queryByText('Send')).not.toBeInTheDocument()
+  })
+
   beforeEach(() => {
     runtime.isMobile = false
     runtime.isNative = true
@@ -190,6 +200,50 @@ describe('SendCancelButton', () => {
     expect(screen.getByRole('button', { name: /^queue$/i })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /^steer$/i }))
     expect(onSteer).toHaveBeenCalledOnce()
+  })
+
+  it('shows Rediriger and File d’attente in French while sending with canSteer', () => {
+    setLocale('fr')
+    runtime.isNative = false
+    const onSteer = vi.fn()
+
+    render(
+      <SendCancelButton
+        isSending
+        canSend
+        canSteer
+        onCancel={vi.fn()}
+        onSteer={onSteer}
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'File d’attente' })).toBeVisible()
+    const steer = screen.getByRole('button', { name: 'Rediriger' })
+    expect(steer).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^queue$/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^steer$/i })).toBeNull()
+    fireEvent.click(steer)
+    expect(onSteer).toHaveBeenCalledOnce()
+  })
+
+  it('shows both French actions on mobile with canSteer and auto-steer on', () => {
+    setLocale('fr')
+    runtime.isMobile = true
+
+    render(
+      <SendCancelButton
+        isSending
+        canSend
+        canSteer
+        willSteer
+        onCancel={vi.fn()}
+        onSteer={vi.fn()}
+        onQueue={vi.fn()}
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'Rediriger' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'File d’attente' })).toBeVisible()
   })
 
   it('offers a separate Queue action when auto-steer is on in mobile view', () => {

@@ -1,3 +1,4 @@
+import { useT, type MessageKey } from '@/i18n'
 import { cn } from '@/lib/utils'
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import {
@@ -109,9 +110,13 @@ function navigationIdForPane(pane: PreferencePane): NavigationId {
   return isBackendPane(pane) ? 'backends' : pane
 }
 
-function navigationName(pane: PreferencePane): string {
+function navigationName(
+  pane: PreferencePane,
+  t: (key: MessageKey) => string
+): string {
   const id = navigationIdForPane(pane)
-  return navigationItems.find(item => item.id === id)?.name ?? 'General'
+  const item = navigationItems.find(item => item.id === id)
+  return item ? t(`nav.${item.id}` as MessageKey) : t('nav.general')
 }
 
 const paneIconMap: Record<PreferencePane, LucideIcon> = {
@@ -179,6 +184,7 @@ function isEditableTarget(target: EventTarget | null) {
 }
 
 export function PreferencesDialog() {
+  const t = useT()
   const [activePane, setActivePane] = useState<PreferencePane>('general')
   const [searchValue, setSearchValue] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
@@ -661,7 +667,7 @@ export function PreferencesDialog() {
                               className="w-full"
                             >
                               <item.icon />
-                              <span>{item.name}</span>
+                              <span>{t(`nav.${item.id}` as MessageKey)}</span>
                             </button>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -720,7 +726,7 @@ export function PreferencesDialog() {
                         }
                       >
                         <SelectTrigger
-                          aria-label="Settings page"
+                          aria-label={t('settings.page')}
                           className="md:hidden h-9 w-auto min-w-0 gap-1.5 border-0 bg-transparent px-1 text-lg font-medium shadow-none dark:bg-transparent"
                         >
                           <SelectValue />
@@ -728,7 +734,7 @@ export function PreferencesDialog() {
                         <SelectContent>
                           {mobileNavigationItems.map(item => (
                             <SelectItem key={item.id} value={item.id}>
-                              {item.name}
+                              {t(`nav.${item.id}` as MessageKey)}
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -775,7 +781,7 @@ export function PreferencesDialog() {
                   )}
                 >
                   <h1 className="hidden text-[30px] leading-9 font-medium tracking-tight text-foreground md:block">
-                    {navigationName(activePane)}
+                    {navigationName(activePane, t)}
                   </h1>
 
                   {activePane === 'general' && (

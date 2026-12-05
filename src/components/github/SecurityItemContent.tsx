@@ -1,3 +1,4 @@
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import { FileCode, Package, ShieldAlert } from '@/components/icons/reicon'
 import { Markdown } from '@/components/ui/markdown'
 import { MessageThreadContextMenu } from '@/components/chat/message-thread-context-menu'
@@ -26,6 +27,7 @@ export const ADVISORY_STATE_COLORS: Record<string, string> = {
 }
 
 export function SecurityAlertContent({ alert }: { alert: DependabotAlert }) {
+  useLocaleTag()
   const severityClass =
     SEVERITY_COLORS[alert.severity] ??
     'bg-muted text-muted-foreground border-border'
@@ -119,6 +121,7 @@ export function AdvisoryContent({
 }: {
   advisory: RepositoryAdvisory
 }) {
+  useLocaleTag()
   const severityClass =
     SEVERITY_COLORS[advisory.severity] ??
     'bg-muted text-muted-foreground border-border'
@@ -248,7 +251,7 @@ export function AdvisoryContent({
 function formatDateShort(dateStr: string): string {
   const date = new Date(dateStr)
   if (isNaN(date.getTime())) return dateStr
-  return date.toLocaleDateString('en-US', {
+  return date.toLocaleDateString(getLocaleTag(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',

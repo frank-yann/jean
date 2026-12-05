@@ -1,3 +1,4 @@
+import { getLocaleTag } from '@/i18n'
 import type { ChatMessage } from '@/types/chat'
 
 /**
@@ -51,7 +52,7 @@ export function getAssistantDurationMs(
  * other callers that pass `timestamp * 1000` into `Date`.
  */
 export function formatLocalTime(unixSeconds: number): string {
-  return new Date(unixSeconds * 1000).toLocaleTimeString([], {
+  return new Date(unixSeconds * 1000).toLocaleTimeString(getLocaleTag(), {
     hour: '2-digit',
     minute: '2-digit',
   })

@@ -1,3 +1,4 @@
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import {
   useCallback,
   useEffect,
@@ -100,7 +101,7 @@ function getDateMs(dateStr: string): number {
 function formatCommentDate(dateStr: string): string {
   const date = new Date(dateStr)
   if (isNaN(date.getTime())) return dateStr
-  return date.toLocaleString('en-US', {
+  return date.toLocaleString(getLocaleTag(), {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -323,6 +324,7 @@ function EmptyState({
 }
 
 export function ReviewCommentsDialog() {
+  useLocaleTag()
   const { reviewCommentsModalOpen, setReviewCommentsModalOpen } = useUIStore()
   const selectedProjectId = useProjectsStore(state => state.selectedProjectId)
   const { data: worktrees } = useWorktrees(selectedProjectId)

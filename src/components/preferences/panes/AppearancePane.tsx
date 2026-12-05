@@ -50,6 +50,14 @@ import { useClientPreferences } from '@/hooks/useClientPreferences'
 import { useClientZoom } from '@/lib/client-zoom'
 import { SettingsSection } from '../SettingsSection'
 import { InlineField } from '../InlineField'
+import {
+  LOCALES,
+  translate,
+  useLocale,
+  useT,
+  type LocalePreference,
+  type MessageKey,
+} from '@/i18n'
 
 const ScalingField: React.FC<{
   label: string
@@ -72,11 +80,34 @@ function getErrorMessage(error: unknown): string {
 }
 
 const modKey = getModifierSymbol()
+const TERMINAL_BACKGROUND_LABELS: Record<string, MessageKey> = {
+  auto: 'appearance.terminalAuto',
+  light: 'appearance.light',
+  dark: 'appearance.dark',
+  custom: 'appearance.customColor',
+}
+const FONT_WEIGHT_LABELS: Record<string, MessageKey> = {
+  light: 'appearance.weightLight',
+  normal: 'appearance.weightNormal',
+  medium: 'appearance.weightMedium',
+}
+const UI_FONT_LABELS: Record<string, MessageKey> = {
+  system: 'appearance.systemDefault',
+}
 const NO_CUSTOM_THEME = 'none'
 const PRESET_PREFIX = 'preset:'
 
 export const AppearancePane: React.FC = () => {
   const { theme, setTheme } = useTheme()
+  const t = useT()
+  const [locale, setLocale] = useLocale()
+  const optionLabel = (
+    labels: Record<string, MessageKey>,
+    option: { value: string; label: string }
+  ) => {
+    const key = labels[option.value]
+    return key ? t(key) : option.label
+  }
   const { data: preferences } = usePreferences()
   const patchPreferences = usePatchPreferences()
   const [isVibrancyPending, setIsVibrancyPending] = useState(false)
@@ -152,12 +183,14 @@ export const AppearancePane: React.FC = () => {
         updateClientPreferences({ custom_themes, custom_theme: selected })
         toast.success(
           themes.length === 1
-            ? `Imported theme "${themes[0]?.name}"`
-            : `Imported ${themes.length} themes`
+            ? translate('appearance.importedTheme', {
+                name: themes[0]?.name ?? '',
+              })
+            : translate('appearance.importedThemes', { count: themes.length })
         )
       }
       if (errors.length > 0) {
-        toast.error('Could not import theme', {
+        toast.error(translate('appearance.couldNotImportTheme'), {
           description: errors.join('\n'),
         })
       }
@@ -201,14 +234,14 @@ export const AppearancePane: React.FC = () => {
     try {
       text = await readFromClipboard()
     } catch (error) {
-      toast.error('Could not read clipboard', {
+      toast.error(translate('appearance.couldNotReadClipboard'), {
         description: getErrorMessage(error),
       })
       return
     }
     if (!text.trim()) {
-      toast.error('Clipboard is empty', {
-        description: 'Copy the theme JSON, then click Paste.',
+      toast.error(translate('appearance.clipboardIsEmpty'), {
+        description: translate('appearance.copyTheThemeJsonThen'),
       })
       return
     }
@@ -221,9 +254,9 @@ export const AppearancePane: React.FC = () => {
     if (!theme) return
     try {
       await copyToClipboard(serializeCustomTheme(theme))
-      toast.success(`Copied theme "${theme.name}" as JSON`)
+      toast.success(translate('appearance.copiedTheme', { name: theme.name }))
     } catch (error) {
-      toast.error('Could not copy theme', {
+      toast.error(translate('appearance.couldNotCopyTheme'), {
         description: getErrorMessage(error),
       })
     }
@@ -395,13 +428,13 @@ export const AppearancePane: React.FC = () => {
           await invoke('set_window_vibrancy', { enabled: previous })
           await patchPreferences.mutateAsync({ window_vibrancy: previous })
         } catch (rollbackError) {
-          toast.error('Window transparency was not applied or rolled back', {
+          toast.error(translate('appearance.windowTransparencyWasNotApplied'), {
             description: getErrorMessage(rollbackError),
           })
           return
         }
 
-        toast.error('Window transparency was not applied', {
+        toast.error(translate('appearance.windowTransparencyWasNotApplied2'), {
           description: getErrorMessage(error),
         })
       } finally {
@@ -413,10 +446,35 @@ export const AppearancePane: React.FC = () => {
 
   return (
     <div className="space-y-10">
-      <SettingsSection title="Theme" anchorId="pref-appearance-section-theme">
+      <SettingsSection
+        title={t('appearance.theme')}
+        anchorId="pref-appearance-section-theme"
+      >
         <InlineField
-          label="Color theme"
-          description="Choose your preferred color scheme"
+          label={t('language.label')}
+          description={t('language.description')}
+        >
+          <Select
+            value={locale}
+            onValueChange={value => setLocale(value as LocalePreference)}
+          >
+            <SelectTrigger aria-label={t('language.label')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="system">{t('language.system')}</SelectItem>
+              {LOCALES.map(option => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </InlineField>
+
+        <InlineField
+          label={t('appearance.colorTheme')}
+          description={t('appearance.chooseYourPreferredColorScheme')}
         >
           <Select
             value={theme}
@@ -424,20 +482,20 @@ export const AppearancePane: React.FC = () => {
             disabled={patchPreferences.isPending}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select theme" />
+              <SelectValue placeholder={t('appearance.selectTheme')} />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="light">Light</SelectItem>
-              <SelectItem value="dark">Dark</SelectItem>
-              <SelectItem value="system">System</SelectItem>
+              <SelectItem value="light">{t('appearance.light')}</SelectItem>
+              <SelectItem value="dark">{t('appearance.dark')}</SelectItem>
+              <SelectItem value="system">{t('appearance.system')}</SelectItem>
             </SelectContent>
           </Select>
         </InlineField>
 
         <InlineField
           layout="stacked"
-          label="Custom theme"
-          description="Preset, or imported Jean, VS Code or T3 Code theme, that recolours light and dark mode"
+          label={t('appearance.customTheme')}
+          description={t('appearance.presetOrImportedJeanVs')}
         >
           <div className="flex flex-wrap items-center gap-2">
             <Select
@@ -445,10 +503,12 @@ export const AppearancePane: React.FC = () => {
               onValueChange={handleCustomThemeSelect}
             >
               <SelectTrigger className="w-full sm:w-80">
-                <SelectValue placeholder="None" />
+                <SelectValue placeholder={t('appearance.none')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_CUSTOM_THEME}>None</SelectItem>
+                <SelectItem value={NO_CUSTOM_THEME}>
+                  {t('appearance.none')}
+                </SelectItem>
                 {clientPreferences.custom_themes.map(custom => (
                   <SelectItem key={custom.id} value={custom.id}>
                     {custom.name}
@@ -458,7 +518,7 @@ export const AppearancePane: React.FC = () => {
                   <>
                     <SelectSeparator />
                     <SelectGroup>
-                      <SelectLabel>Presets</SelectLabel>
+                      <SelectLabel>{t('appearance.presets')}</SelectLabel>
                       {availablePresets.map(preset => (
                         <SelectItem
                           key={preset.name}
@@ -502,14 +562,14 @@ export const AppearancePane: React.FC = () => {
               size="sm"
               onClick={() => themeFileInputRef.current?.click()}
             >
-              Import
+              {t('appearance.import')}
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => void handleCustomThemePaste()}
             >
-              Paste
+              {t('appearance.paste')}
             </Button>
             {clientPreferences.custom_theme && (
               <>
@@ -518,14 +578,14 @@ export const AppearancePane: React.FC = () => {
                   size="sm"
                   onClick={() => void handleCustomThemeExport()}
                 >
-                  Export
+                  {t('appearance.export')}
                 </Button>
                 <Button
                   variant="outline"
                   size="sm"
                   onClick={handleCustomThemeRemove}
                 >
-                  Remove
+                  {t('appearance.remove')}
                 </Button>
               </>
             )}
@@ -533,8 +593,8 @@ export const AppearancePane: React.FC = () => {
         </InlineField>
 
         <InlineField
-          label="Syntax theme (dark)"
-          description="Highlighting theme for code in dark mode"
+          label={t('appearance.syntaxThemeDark')}
+          description={t('appearance.highlightingThemeForCodeIn')}
         >
           <Select
             value={preferences?.syntax_theme_dark ?? 'vitesse-black'}
@@ -544,7 +604,7 @@ export const AppearancePane: React.FC = () => {
             disabled={patchPreferences.isPending}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select theme" />
+              <SelectValue placeholder={t('appearance.selectTheme')} />
             </SelectTrigger>
             <SelectContent>
               {syntaxThemeDarkOptions.map(option => (
@@ -557,8 +617,8 @@ export const AppearancePane: React.FC = () => {
         </InlineField>
 
         <InlineField
-          label="Syntax theme (light)"
-          description="Highlighting theme for code in light mode"
+          label={t('appearance.syntaxThemeLight')}
+          description={t('appearance.highlightingThemeForCodeIn2')}
         >
           <Select
             value={preferences?.syntax_theme_light ?? 'github-light'}
@@ -571,7 +631,7 @@ export const AppearancePane: React.FC = () => {
             disabled={patchPreferences.isPending}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select theme" />
+              <SelectValue placeholder={t('appearance.selectTheme')} />
             </SelectTrigger>
             <SelectContent>
               {syntaxThemeLightOptions.map(option => (
@@ -585,12 +645,12 @@ export const AppearancePane: React.FC = () => {
 
         {isClientMacOS && (
           <InlineField
-            label="Window transparency"
-            description="Translucent window with desktop blur"
-            help="Uses significant GPU and can soften text on external monitors."
+            label={t('appearance.windowTransparency')}
+            description={t('appearance.translucentWindowWithDesktopBlur')}
+            help={t('appearance.usesSignificantGpuAndCan')}
           >
             <Switch
-              aria-label="Window transparency"
+              aria-label={t('appearance.windowTransparency')}
               checked={preferences?.window_vibrancy ?? false}
               onCheckedChange={handleVibrancyChange}
               disabled={patchPreferences.isPending || isVibrancyPending}
@@ -599,11 +659,11 @@ export const AppearancePane: React.FC = () => {
         )}
 
         <InlineField
-          label="Finished session animation"
-          description="Bell animation on the finished-sessions badge in the title bar"
+          label={t('appearance.finishedSessionAnimation')}
+          description={t('appearance.bellAnimationOnTheFinished')}
         >
           <Switch
-            aria-label="Finished session animation"
+            aria-label={t('appearance.finishedSessionAnimation')}
             checked={preferences?.finished_session_animation_enabled ?? true}
             onCheckedChange={checked =>
               patchPreferences.mutate({
@@ -615,8 +675,8 @@ export const AppearancePane: React.FC = () => {
         </InlineField>
 
         <InlineField
-          label="Terminal background"
-          description="Pick a background color for the terminal panel"
+          label={t('appearance.terminalBackground')}
+          description={t('appearance.pickABackgroundColorFor')}
         >
           <Select
             value={terminalMode}
@@ -628,12 +688,12 @@ export const AppearancePane: React.FC = () => {
             disabled={patchPreferences.isPending}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select" />
+              <SelectValue placeholder={t('appearance.select')} />
             </SelectTrigger>
             <SelectContent>
               {terminalBackgroundOptions.map(option => (
                 <SelectItem key={option.value} value={option.value}>
-                  {option.label}
+                  {optionLabel(TERMINAL_BACKGROUND_LABELS, option)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -642,8 +702,8 @@ export const AppearancePane: React.FC = () => {
 
         {terminalMode === 'custom' && (
           <InlineField
-            label="Custom terminal color"
-            description="Choose any color you like for the terminal background"
+            label={t('appearance.customTerminalColor')}
+            description={t('appearance.chooseAnyColorYouLike')}
           >
             <div className="flex items-center gap-2">
               <input
@@ -653,7 +713,7 @@ export const AppearancePane: React.FC = () => {
                 }
                 onChange={e => handleCustomColorPick(e.target.value)}
                 className="h-9 w-12 cursor-pointer rounded border"
-                aria-label="Pick terminal background color"
+                aria-label={t('appearance.pickTerminalBackgroundColor')}
               />
               <Input
                 value={customColorValue}
@@ -668,8 +728,14 @@ export const AppearancePane: React.FC = () => {
         )}
       </SettingsSection>
 
-      <SettingsSection title="Fonts" anchorId="pref-appearance-section-fonts">
-        <InlineField label="UI font" description="Font for interface text">
+      <SettingsSection
+        title={t('appearance.fonts')}
+        anchorId="pref-appearance-section-fonts"
+      >
+        <InlineField
+          label={t('appearance.uiFont')}
+          description={t('appearance.fontForInterfaceText')}
+        >
           <Select
             value={preferences?.ui_font ?? 'geist'}
             onValueChange={value =>
@@ -678,19 +744,22 @@ export const AppearancePane: React.FC = () => {
             disabled={patchPreferences.isPending}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select font" />
+              <SelectValue placeholder={t('appearance.selectFont')} />
             </SelectTrigger>
             <SelectContent>
               {uiFontOptions.map(option => (
                 <SelectItem key={option.value} value={option.value}>
-                  {option.label}
+                  {optionLabel(UI_FONT_LABELS, option)}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </InlineField>
 
-        <InlineField label="Chat font" description="Font for chat messages">
+        <InlineField
+          label={t('appearance.chatFont')}
+          description={t('appearance.fontForChatMessages')}
+        >
           <Select
             value={preferences?.chat_font ?? 'jetbrains-mono'}
             onValueChange={value =>
@@ -699,7 +768,7 @@ export const AppearancePane: React.FC = () => {
             disabled={patchPreferences.isPending}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select font" />
+              <SelectValue placeholder={t('appearance.selectFont')} />
             </SelectTrigger>
             <SelectContent>
               {chatFontOptions.map(option => (
@@ -712,9 +781,9 @@ export const AppearancePane: React.FC = () => {
         </InlineField>
 
         <InlineField
-          label="Font weight"
-          description="Text weight for UI and chat"
-          help="Light softens emphasis for long reading, especially in dark mode."
+          label={t('appearance.fontWeight')}
+          description={t('appearance.textWeightForUiAnd')}
+          help={t('appearance.lightSoftensEmphasisForLong')}
         >
           <Select
             value={preferences?.font_weight ?? FONT_WEIGHT_DEFAULT}
@@ -722,12 +791,12 @@ export const AppearancePane: React.FC = () => {
             disabled={patchPreferences.isPending}
           >
             <SelectTrigger>
-              <SelectValue placeholder="Select weight" />
+              <SelectValue placeholder={t('appearance.selectWeight')} />
             </SelectTrigger>
             <SelectContent>
               {fontWeightOptions.map(option => (
                 <SelectItem key={option.value} value={option.value}>
-                  {option.label}
+                  {optionLabel(FONT_WEIGHT_LABELS, option)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -736,12 +805,12 @@ export const AppearancePane: React.FC = () => {
       </SettingsSection>
 
       <SettingsSection
-        title="Scaling"
+        title={t('appearance.scaling')}
         anchorId="pref-appearance-section-scaling"
       >
         <ScalingField
-          label="UI font scaling"
-          description="Increase or decrease the size of the interface font"
+          label={t('appearance.uiFontScaling')}
+          description={t('appearance.increaseOrDecreaseTheSize')}
         >
           <Slider
             ticks={uiFontScaleTicks}
@@ -752,8 +821,8 @@ export const AppearancePane: React.FC = () => {
         </ScalingField>
 
         <ScalingField
-          label="Chat font scaling"
-          description="Increase or decrease the size of the chat font"
+          label={t('appearance.chatFontScaling')}
+          description={t('appearance.increaseOrDecreaseTheSize2')}
         >
           <Slider
             ticks={chatFontScaleTicks}
@@ -772,13 +841,13 @@ export const AppearancePane: React.FC = () => {
             onCheckedChange={handleSyncZoomLevelsChange}
           />
           <Label htmlFor="sync-zoom-levels" className="cursor-pointer text-sm">
-            Sync desktop and mobile scaling
+            {t('appearance.syncDesktopAndMobileScaling')}
           </Label>
         </div>
 
         <ScalingField
-          label="Desktop zoom level"
-          description="Interface size on this device only"
+          label={t('appearance.desktopZoomLevel')}
+          description={t('appearance.interfaceSizeOnThisDevice')}
         >
           <Slider
             ticks={zoomLevelTicks}
@@ -787,18 +856,16 @@ export const AppearancePane: React.FC = () => {
             onValueCommit={value => handleZoomCommit('desktop', value)}
           />
           <p className="text-xs text-muted-foreground">
-            You can change the zoom level with {modKey} +/- and reset to the
-            default zoom with {modKey}+0. On external monitors, prefer 100% for
-            the sharpest text; non-100% zoom can look soft on 1× displays.
+            {t('appearance.zoomHelp', { mod: modKey })}
           </p>
         </ScalingField>
 
         <ScalingField
-          label="Mobile zoom level"
+          label={t('appearance.mobileZoomLevel')}
           description={
             syncZoomLevels
-              ? 'Synced with the desktop zoom level'
-              : 'Adjust the interface size on this device (not shared with remote clients)'
+              ? t('appearance.syncedWithTheDesktopZoom')
+              : t('appearance.adjustTheInterfaceSizeOn')
           }
         >
           <Slider

@@ -123,8 +123,8 @@ describe('GeneralPane settings structure', () => {
       'utf8'
     )
     const executionOverrides = source.slice(
-      source.indexOf('label="Plan approval"'),
-      source.indexOf('label="Auto-update AI backends"')
+      source.indexOf("label={t('general.planApproval')}"),
+      source.indexOf("label={t('general.autoUpdateAiBackends')}")
     )
 
     expect(executionOverrides).toContain('buildReasoning.levels.map')
@@ -138,8 +138,8 @@ describe('GeneralPane settings structure', () => {
       'utf8'
     )
     const executionOverrides = source.slice(
-      source.indexOf('label="Plan approval"'),
-      source.indexOf('label="Auto-update AI backends"')
+      source.indexOf("label={t('general.planApproval')}"),
+      source.indexOf("label={t('general.autoUpdateAiBackends')}")
     )
 
     expect(
@@ -181,7 +181,7 @@ describe('GeneralPane settings structure', () => {
       'src/components/preferences/panes/BrowserDefaultHostField.tsx',
       'utf8'
     )
-    expect(source).toContain('title="Browser"')
+    expect(source).toContain("title={t('general.browser')}")
     expect(source).toContain('anchorId="pref-general-section-browser"')
     expect(source).toContain(
       '<BrowserDefaultHostField preferences={preferences} />'
@@ -196,7 +196,9 @@ describe('GeneralPane settings structure', () => {
       'utf8'
     )
     const chatIndex = source.indexOf('title="Chat"')
-    const autoGenerateIndex = source.indexOf('title="Auto-generate"')
+    const autoGenerateIndex = source.indexOf(
+      "title={t('general.autoGenerate')}"
+    )
     const section = source.slice(chatIndex, autoGenerateIndex)
 
     expect(chatIndex).toBeGreaterThan(-1)
@@ -204,8 +206,8 @@ describe('GeneralPane settings structure', () => {
     expect(section).toContain('anchorId="pref-general-section-chat"')
     expect(section).toContain('show_full_file_path')
     expect(section).toContain('spellcheck_enabled')
-    expect(section).toContain('Show full file paths')
-    expect(section).toContain('Spellcheck')
+    expect(section).toContain("t('general.showFullFilePaths')")
+    expect(section).toContain("t('general.spellcheck')")
   })
 
   it('renders a compact version line after the Advanced section', () => {
@@ -213,7 +215,7 @@ describe('GeneralPane settings structure', () => {
       'src/components/preferences/panes/GeneralPane.tsx',
       'utf8'
     )
-    const advancedIndex = source.indexOf('title="Advanced"')
+    const advancedIndex = source.indexOf("title={t('general.advanced')}")
     const versionIndex = source.indexOf('id="pref-general-section-version"')
     const advancedEnd = source.indexOf('</SettingsSection>', advancedIndex)
     const versionLine = source.slice(
@@ -228,7 +230,7 @@ describe('GeneralPane settings structure', () => {
     expect(versionIndex).toBeGreaterThan(advancedEnd)
     for (const expected of [
       'CLIENT_BUILD_INFO.appVersion',
-      "activeRemoteConnection ? 'Jean Client' : 'Jean'",
+      "activeRemoteConnection ? t('general.jeanClient') : 'Jean'",
       'remoteServerVersion',
       '`https://github.com/coollabsio/jean/commit/${CLIENT_BUILD_INFO.gitSha}`',
       'CLIENT_BUILD_INFO.builtAt',
@@ -242,7 +244,7 @@ describe('GeneralPane settings structure', () => {
       'src/components/preferences/panes/GeneralPane.tsx',
       'utf8'
     )
-    const advancedIndex = source.indexOf('title="Advanced"')
+    const advancedIndex = source.indexOf("title={t('general.advanced')}")
     const advanced = source.slice(
       advancedIndex,
       source.indexOf('</SettingsSection>', advancedIndex)
@@ -250,10 +252,10 @@ describe('GeneralPane settings structure', () => {
 
     expect(advanced).toContain('defaultOpen={false}')
     for (const expected of [
-      'label="Keep AI servers warm"',
-      'label="Plan approval"',
-      'label="Full-access plan approval"',
-      'label="Auto-update AI backends"',
+      "label={t('general.keepAiServersWarm')}",
+      "label={t('general.planApproval')}",
+      "label={t('general.fullAccessPlanApproval')}",
+      "label={t('general.autoUpdateAiBackends')}",
       '<WslSettingsFields',
       'debug_mode_enabled',
       "invoke('open_log_directory')",

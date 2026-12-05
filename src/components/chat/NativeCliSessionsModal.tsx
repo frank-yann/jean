@@ -1,3 +1,4 @@
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -112,7 +113,7 @@ function getSessionUpdatedAt(session: Session): number {
 }
 
 function formatUpdatedAt(timestampSeconds: number): string {
-  return new Date(timestampSeconds * 1000).toLocaleString(undefined, {
+  return new Date(timestampSeconds * 1000).toLocaleString(getLocaleTag(), {
     dateStyle: 'short',
     timeStyle: 'short',
   })
@@ -130,6 +131,7 @@ export function NativeCliSessionsModal({
   onOpenSessionModal,
   autoStartNew = false,
 }: NativeCliSessionsModalProps) {
+  useLocaleTag()
   const [openingSessionId, setOpeningSessionId] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const newSessionButtonRef = useRef<HTMLButtonElement>(null)

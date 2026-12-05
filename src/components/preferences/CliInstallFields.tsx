@@ -10,6 +10,7 @@ import {
 import { copyToClipboard } from '@/lib/clipboard'
 import { BackendCliSourceSelect } from './BackendCliSourceSelect'
 import { InlineField } from './InlineField'
+import { translate, useT } from '@/i18n'
 
 interface PathDetection {
   found: boolean
@@ -58,24 +59,28 @@ export function CliInstallFields({
   /** Removes the Jean-managed binary. */
   onUninstall?: () => void
 }) {
+  const t = useT()
   const pathFound = !!pathDetection?.found
   const hint =
     !installed && !pathFound && binary ? (
       <>
-        Install with Jean or add <code>{binary}</code> to your PATH.
+        {t('cli.installHintBefore')} <code>{binary}</code>{' '}
+        {t('cli.installHintAfter')}
       </>
     ) : undefined
 
   return (
     <>
       <InlineField
-        label="Source"
+        label={t('cli.source')}
         description={
           activePath ? (
             <CopyablePath path={activePath} />
           ) : (
             <span>
-              {installed || pathFound ? 'System PATH' : 'Not installed'}
+              {installed || pathFound
+                ? t('cli.systemPath')
+                : t('cli.notInstalled')}
             </span>
           )
         }
@@ -90,11 +95,11 @@ export function CliInstallFields({
             pathFound={pathFound}
           />
         ) : (
-          <span className="text-sm">System PATH</span>
+          <span className="text-sm">{t('cli.systemPath')}</span>
         )}
       </InlineField>
       <InlineField
-        label={installed ? 'Version' : 'Status'}
+        label={installed ? t('cli.version') : t('cli.status')}
         description={description ?? hint}
       >
         <div className="flex flex-wrap items-center gap-2">
@@ -103,18 +108,18 @@ export function CliInstallFields({
           ) : installed ? (
             <>
               <span className="text-sm tabular-nums">
-                {version ?? 'Installed'}
+                {version ?? t('cli.installed')}
               </span>
               {actions}
               {source === 'jean' && onUninstall && (
                 <Button variant="ghost" size="sm" onClick={onUninstall}>
-                  Uninstall
+                  {t('cli.uninstall')}
                 </Button>
               )}
             </>
           ) : (
             <Button size="sm" disabled={installing} onClick={onInstall}>
-              {installing ? 'Installing…' : 'Install'}
+              {installing ? t('cli.installing') : t('cli.install')}
             </Button>
           )}
         </div>
@@ -131,7 +136,7 @@ function CopyablePath({ path }: { path: string }) {
           type="button"
           onClick={() => {
             copyToClipboard(path)
-            toast.success('Path copied to clipboard')
+            toast.success(translate('cli.pathCopied'))
           }}
           className="block max-w-full cursor-pointer truncate text-left hover:underline"
         >
@@ -157,6 +162,7 @@ export function CliUpdateButton({
   pending?: boolean
   onUpdate: () => void
 }) {
+  const t = useT()
   if (checking) {
     return <Loader2 className="size-4 animate-spin text-muted-foreground" />
   }
@@ -168,19 +174,20 @@ export function CliUpdateButton({
       onClick={onUpdate}
     >
       {pending
-        ? 'Updating…'
+        ? t('cli.updating')
         : hasUpdate
-          ? `Update to ${latestVersion}`
-          : 'Up to date'}
+          ? t('cli.updateTo', { version: latestVersion ?? '' })
+          : t('cli.upToDate')}
     </Button>
   )
 }
 
 /** Opens the version picker for a Jean-managed CLI. */
 export function CliChangeVersionButton({ onClick }: { onClick: () => void }) {
+  const t = useT()
   return (
     <Button variant="outline" size="sm" onClick={onClick}>
-      Change version
+      {t('cli.changeVersion')}
     </Button>
   )
 }

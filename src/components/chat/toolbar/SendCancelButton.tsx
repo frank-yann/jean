@@ -9,6 +9,7 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { useT } from '@/i18n'
 
 interface SendCancelButtonProps {
   isSending: boolean
@@ -37,6 +38,7 @@ export function SendCancelButton({
   onQueue,
 }: SendCancelButtonProps) {
   const isMobile = useIsMobile()
+  const t = useT()
 
   if (isSending) {
     const cancelButton = (
@@ -50,13 +52,22 @@ export function SendCancelButton({
               raised
             )}
           >
-            <span>{queuedMessageCount ? 'Skip to Next' : 'Cancel'}</span>
+            <span>
+              {queuedMessageCount ? t('send.skipToNext') : t('send.cancel')}
+            </span>
           </button>
         </TooltipTrigger>
         <TooltipContent>
-          {queuedMessageCount
-            ? `Skip to next queued message (${isClientMacOS ? `${getModifierSymbol()}+Option+Backspace` : 'Ctrl+Alt+Backspace'})`
-            : `Cancel (${isClientMacOS ? `${getModifierSymbol()}+Option+Backspace` : 'Ctrl+Alt+Backspace'})`}
+          {t(
+            queuedMessageCount
+              ? 'send.skipToNextTooltip'
+              : 'send.cancelTooltip',
+            {
+              shortcut: isClientMacOS
+                ? `${getModifierSymbol()}+Option+Backspace`
+                : 'Ctrl+Alt+Backspace',
+            }
+          )}
         </TooltipContent>
       </Tooltip>
     )
@@ -65,8 +76,8 @@ export function SendCancelButton({
       // Without a held modifier (mobile, web), offer the opposite of the
       // main action as a separate button.
       const showAlternate = canSteer && (isMobile || !isNativeApp())
-      const alternateLabel = willSteer ? 'Queue' : 'Steer'
-      const actionLabel = willSteer ? 'Steer' : 'Queue'
+      const alternateLabel = willSteer ? t('send.queue') : t('send.steer')
+      const actionLabel = willSteer ? t('send.steer') : t('send.queue')
       const actionShortcut = actionWithModifier
         ? isClientMacOS
           ? `${getModifierSymbol()}↵`
@@ -74,11 +85,11 @@ export function SendCancelButton({
         : 'Enter'
       const actionTooltip = willSteer
         ? isMobile
-          ? 'Steer into running turn'
-          : `Steer into running turn (${actionShortcut})`
+          ? t('send.steerTooltip')
+          : t('send.steerTooltipShortcut', { shortcut: actionShortcut })
         : isMobile
-          ? 'Queue message'
-          : `Queue message (${actionShortcut})`
+          ? t('send.queueTooltip')
+          : t('send.queueTooltipShortcut', { shortcut: actionShortcut })
 
       return (
         <div className="flex items-center gap-1.5">
@@ -120,7 +131,7 @@ export function SendCancelButton({
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  {willSteer ? 'Queue message' : 'Steer into running turn'}
+                  {willSteer ? t('send.queueTooltip') : t('send.steerTooltip')}
                 </TooltipContent>
               </Tooltip>
             </>
@@ -157,13 +168,13 @@ export function SendCancelButton({
             backgroundArmable && 'send-background-armable'
           )}
         >
-          <span className="send-label">Send</span>
+          <span className="send-label">{t('send.send')}</span>
           {backgroundArmable && (
             <span
               aria-hidden
               className="send-background-label items-center gap-1.5"
             >
-              <span>Send in background</span>
+              <span>{t('send.sendInBackground')}</span>
               <Kbd>{backgroundShortcut}</Kbd>
             </span>
           )}
@@ -171,8 +182,8 @@ export function SendCancelButton({
       </TooltipTrigger>
       <TooltipContent>
         {isMobile
-          ? 'Send message'
-          : `Send message (Enter) · Send in background (${backgroundShortcut})`}
+          ? t('send.sendMessage')
+          : t('send.sendMessageTooltip', { shortcut: backgroundShortcut })}
       </TooltipContent>
     </Tooltip>
   )

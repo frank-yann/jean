@@ -1,3 +1,4 @@
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SettingsSection } from '@/components/preferences/SettingsSection'
 import { InlineField } from '@/components/preferences/InlineField'
@@ -497,7 +498,7 @@ export function formatAutoFixRelativeTime(
 }
 
 function formatClockTime(unixSeconds: number): string {
-  return new Date(unixSeconds * 1000).toLocaleTimeString([], {
+  return new Date(unixSeconds * 1000).toLocaleTimeString(getLocaleTag(), {
     hour: '2-digit',
     minute: '2-digit',
   })
@@ -519,6 +520,7 @@ function StatusRow({
 }
 
 function AutoFixStatusSection({ projectId }: { projectId: string }) {
+  useLocaleTag()
   const {
     data: status,
     dataUpdatedAt,
