@@ -66,6 +66,27 @@ describe('useServerUpdateCheck', () => {
     })
   })
 
+  it('shows nothing when the administrator disabled updates', async () => {
+    invokeMock.mockResolvedValue({
+      updateAvailable: true,
+      currentVersion: '1.0.20',
+      latestVersion: '9.9.9',
+      canUpdate: true,
+      reason: "mises à jour désactivées par l'administrateur",
+      channel: 'server',
+      updatesDisabled: true,
+    })
+
+    renderHook(() => useServerUpdateCheck())
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(8_000)
+    })
+
+    expect(useUIStore.getState().pendingServerUpdate).toBeNull()
+    expect(useUIStore.getState().updateModalVersion).toBeNull()
+  })
+
   it('opens the desktop update modal for desktop host channel (issue #509)', async () => {
     invokeMock.mockResolvedValue({
       updateAvailable: true,

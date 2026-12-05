@@ -30,6 +30,8 @@ export interface ServerUpdateStatus {
   canUpdate: boolean
   reason?: string | null
   channel?: HostUpdateChannel | null
+  /** True when the host administrator disabled updates (JEAN_DISABLE_SERVER_UPDATE). */
+  updatesDisabled?: boolean
 }
 
 interface ServerUpdateApplyResult {
@@ -55,6 +57,7 @@ function normalizeStatus(raw: Record<string, unknown>): ServerUpdateStatus {
     canUpdate: Boolean(raw.canUpdate ?? raw.can_update),
     reason: (raw.reason ?? null) as string | null,
     channel: normalizeChannel(raw.channel),
+    updatesDisabled: Boolean(raw.updatesDisabled ?? raw.updates_disabled),
   }
 }
 
@@ -91,7 +94,12 @@ export function useServerUpdateCheck() {
   const toastShownForVersionRef = useRef<string | null>(null)
 
   const presentUpdate = useCallback((status: ServerUpdateStatus) => {
-    if (!status.updateAvailable || !status.latestVersion) {
+    // Updates disabled by the host administrator: show nothing at all.
+    if (
+      status.updatesDisabled ||
+      !status.updateAvailable ||
+      !status.latestVersion
+    ) {
       useUIStore.getState().setPendingServerUpdate(null)
       return
     }

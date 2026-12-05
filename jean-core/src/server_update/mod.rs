@@ -72,6 +72,9 @@ pub struct ServerUpdateStatus {
     pub reason: Option<String>,
     #[serde(default)]
     pub channel: HostUpdateChannel,
+    /// True when the administrator disabled updates (`JEAN_DISABLE_SERVER_UPDATE`).
+    #[serde(default)]
+    pub updates_disabled: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -92,12 +95,50 @@ struct DesktopUpdateManifest {
     pub notes: Option<String>,
 }
 
+/// Environment variable: when truthy (`1`, `true`, `yes`, `on`), the host never
+/// proposes nor applies a self-update (custom builds, managed deployments).
+pub const DISABLE_UPDATE_ENV: &str = "JEAN_DISABLE_SERVER_UPDATE";
+const UPDATES_DISABLED_MESSAGE: &str = "mises à jour désactivées par l'administrateur";
+
+fn is_truthy(value: &str) -> bool {
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "1" | "true" | "yes" | "on"
+    )
+}
+
+fn updates_disabled() -> bool {
+    std::env::var(DISABLE_UPDATE_ENV)
+        .map(|v| is_truthy(&v))
+        .unwrap_or(false)
+}
+
+fn disabled_status() -> ServerUpdateStatus {
+    ServerUpdateStatus {
+        update_available: false,
+        current_version: crate::app_version().to_string(),
+        latest_version: None,
+        notes: None,
+        can_update: false,
+        reason: Some(UPDATES_DISABLED_MESSAGE.to_string()),
+        channel: if is_headless_host() {
+            HostUpdateChannel::Server
+        } else {
+            HostUpdateChannel::Desktop
+        },
+        updates_disabled: true,
+    }
+}
+
 /// Check GitHub for a newer host release. Does not install anything.
 ///
 /// Headless hosts use `server-latest.json`. Desktop hosts (Web Access on the
 /// native app, including macOS/Windows) use desktop `latest.json` so web
 /// clients can show the same update badge/modal as the native shell.
 pub async fn check_server_update(_app: &AppHandle) -> Result<ServerUpdateStatus, String> {
+    if updates_disabled() {
+        return Ok(disabled_status());
+    }
     if is_headless_host() {
         check_headless_server_update().await
     } else {
@@ -119,6 +160,7 @@ async fn check_headless_server_update() -> Result<ServerUpdateStatus, String> {
                 can_update: false,
                 reason: Some(reason.clone()),
                 channel: HostUpdateChannel::Server,
+                updates_disabled: false,
             });
         }
     }
@@ -147,6 +189,7 @@ async fn check_headless_server_update() -> Result<ServerUpdateStatus, String> {
         can_update,
         reason,
         channel: HostUpdateChannel::Server,
+        updates_disabled: false,
     })
 }
 
@@ -169,6 +212,7 @@ async fn check_desktop_host_update() -> Result<ServerUpdateStatus, String> {
             None
         },
         channel: HostUpdateChannel::Desktop,
+        updates_disabled: false,
     })
 }
 
@@ -177,6 +221,9 @@ async fn check_desktop_host_update() -> Result<ServerUpdateStatus, String> {
 /// On desktop hosts, asks the native shell to run Tauri's updater instead of
 /// replacing the binary in-process.
 pub async fn apply_server_update(app: AppHandle) -> Result<ServerUpdateApplyResult, String> {
+    if updates_disabled() {
+        return Err(UPDATES_DISABLED_MESSAGE.to_string());
+    }
     if !is_headless_host() {
         return apply_desktop_host_update(app).await;
     }
@@ -686,6 +733,29 @@ mod tests {
     use flate2::write::GzEncoder;
     use flate2::Compression;
     use tar::Builder;
+
+    #[test]
+    fn disable_env_values_are_parsed() {
+        assert!(is_truthy("1"));
+        assert!(is_truthy(" TRUE "));
+        assert!(is_truthy("yes"));
+        assert!(!is_truthy("0"));
+        assert!(!is_truthy(""));
+        assert!(!is_truthy("no"));
+    }
+
+    #[test]
+    fn disabled_status_proposes_nothing() {
+        let s = disabled_status();
+        assert!(!s.update_available);
+        assert!(!s.can_update);
+        assert!(s.updates_disabled);
+        assert!(s.latest_version.is_none());
+        assert_eq!(
+            s.reason.as_deref(),
+            Some("mises à jour désactivées par l'administrateur")
+        );
+    }
 
     #[test]
     fn compares_semver_versions() {
