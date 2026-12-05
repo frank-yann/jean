@@ -2132,18 +2132,28 @@ mod tests {
             &app,
             temp.path(),
             &format!(
-                "perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' sleep 60 &\necho $! > '{}'",
-                tool_pid_file.display()
+                "perl -MPOSIX -e 'POSIX::setsid() != -1 or die \"setsid: $!\"; \
+                 open my $pid, \">\", $ARGV[0] or die \"open: $!\"; \
+                 print $pid \"$$\\n\"; close $pid or die \"close: $!\"; \
+                 exec \"sleep\", \"60\" or die \"exec: $!\"' {} &",
+                crate::platform::shell_escape(&tool_pid_file.to_string_lossy())
             ),
         );
         IDLE_TIMEOUT_MS.store(300, Ordering::SeqCst);
         let ms = std::time::Duration::from_millis;
-        std::thread::sleep(ms(200));
-        let tool_pid: u32 = std::fs::read_to_string(&tool_pid_file)
-            .unwrap()
-            .trim()
-            .parse()
-            .unwrap();
+        let deadline = std::time::Instant::now() + ms(10_000);
+        let tool_pid: u32 = loop {
+            if let Ok(contents) = std::fs::read_to_string(&tool_pid_file) {
+                if let Ok(pid) = contents.trim().parse() {
+                    break pid;
+                }
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "tool PID was not ready"
+            );
+            std::thread::sleep(ms(20));
+        };
 
         ensure_running(&app).unwrap();
         release_usage();
