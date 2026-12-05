@@ -7339,6 +7339,14 @@ fn mime_type_from_path(path: &std::path::Path) -> &'static str {
         Some("webm") => "video/webm",
         Some("mov") => "video/quicktime",
         Some("ogv") => "video/ogg",
+        Some("pdf") => "application/pdf",
+        Some("html" | "htm") => "text/html",
+        Some("xlsx") => {
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        }
+        Some("docx") => {
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        }
         _ => "application/octet-stream",
     }
 }
@@ -12133,6 +12141,14 @@ mod tests {
         assert_eq!(
             mime_type_from_path(std::path::Path::new("x.webp")),
             "image/webp"
+        );
+        assert_eq!(
+            mime_type_from_path(std::path::Path::new("report.PDF")),
+            "application/pdf"
+        );
+        assert_eq!(
+            mime_type_from_path(std::path::Path::new("page.html")),
+            "text/html"
         );
         assert_eq!(
             mime_type_from_path(std::path::Path::new("notes.txt")),
