@@ -47,6 +47,9 @@ vi.mock('@/hooks/useInstalledBackends', () => ({
 vi.mock('@/components/chat/ChatWindow', () => ({
   ChatWindow: () => <div data-testid="chat-window">Chat</div>,
 }))
+vi.mock('@/components/task-buttons/TaskButtonsBar', () => ({
+  TaskButtonsBar: () => null,
+}))
 vi.mock('@/components/dashboard/ProjectCanvasView', () => ({
   ProjectCanvasView: () => <div data-testid="project-canvas">Canvas</div>,
 }))

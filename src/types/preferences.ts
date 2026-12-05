@@ -5,6 +5,24 @@ import type { CustomTheme } from '../lib/custom-themes'
 
 export type CodexGoalExecutionMode = Extract<ExecutionMode, 'build' | 'yolo'>
 
+/** User-defined quick action: one click = (worktree) + session + prompt. */
+export interface TaskButton {
+  id: string
+  label: string
+  /** Emoji or icon name shown before the label. */
+  icon?: string
+  prompt: string
+  /** Empty/omitted = inferred from the model / default backend. */
+  backend?: string
+  /** Empty/omitted = the user's selected model. */
+  model?: string
+  effort?: string | null
+  /** Permission mode for the session; omitted = plan (current default). */
+  execution_mode?: 'plan' | 'build' | 'yolo' | 'supervised' | 'auto' | null
+  /** Create a fresh worktree for the task (otherwise the base session is used). */
+  create_worktree: boolean
+}
+
 export interface MagicCodeReviewConfig {
   backend: string
   model: MagicPromptModel
@@ -1358,6 +1376,7 @@ export interface AppPreferences {
   magic_prompts: MagicPrompts // Customizable prompts for AI-powered features
   magic_prompt_models: MagicPromptModels // Per-prompt model overrides
   magic_code_review_configs?: MagicCodeReviewConfig[] // Up to five backend/model/reasoning review runners
+  task_buttons?: TaskButton[] // Quick-action buttons above the project view
   magic_prompt_providers: MagicPromptProviders // Per-prompt provider overrides (null = use default_provider)
   magic_prompt_backends: MagicPromptBackends // Per-prompt backend overrides (null = use project/global default_backend)
   magic_prompt_efforts: MagicPromptReasoningEfforts // Per-prompt reasoning effort overrides (null = model default)
@@ -2834,6 +2853,7 @@ export const defaultPreferences: AppPreferences = {
   magic_prompts: DEFAULT_MAGIC_PROMPTS,
   magic_prompt_models: DEFAULT_MAGIC_PROMPT_MODELS,
   magic_code_review_configs: [],
+  task_buttons: [],
   magic_prompt_providers: DEFAULT_MAGIC_PROMPT_PROVIDERS,
   magic_prompt_backends: DEFAULT_MAGIC_PROMPT_BACKENDS,
   magic_prompt_efforts: DEFAULT_MAGIC_PROMPT_EFFORTS,
