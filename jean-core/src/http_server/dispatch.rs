@@ -1611,6 +1611,33 @@ pub async fn dispatch_command(
                 field_opt(&args, "terminalLabel", "terminal_label")?;
             let native_session_id: Option<String> =
                 field_opt(&args, "nativeSessionId", "native_session_id")?;
+            let parent_session_id: Option<String> =
+                field_opt(&args, "parentSessionId", "parent_session_id")?;
+            let parent = match parent_session_id {
+                Some(id) => {
+                    let parent = crate::chat::storage::load_mcp_session_metadata(app, &id)?
+                        .ok_or_else(|| format!("Parent session {id} not found"))?;
+                    if parent.archived_at.is_some()
+                        || parent.primary_surface.as_deref() == Some("terminal")
+                    {
+                        return Err("Parent must be an active chat session".to_string());
+                    }
+                    crate::chat::ensure_worktree_not_archived(
+                        &parent.worktree_id,
+                        crate::chat::worktree_archived_at(app, &parent.worktree_id),
+                    )?;
+                    if parent.delegated_by.as_ref().is_some_and(|link| {
+                        link.armed && link.hop >= crate::chat::delegation::MAX_HOPS
+                    }) {
+                        return Err("Delegation depth limit reached".to_string());
+                    }
+                    Some(parent)
+                }
+                None => None,
+            };
+            if parent.is_some() && primary_surface.as_deref() == Some("terminal") {
+                return Err("A delegated session must be a chat session".to_string());
+            }
             let result = crate::chat::create_session(
                 app.clone(),
                 worktree_id,
@@ -1624,6 +1651,12 @@ pub async fn dispatch_command(
                 native_session_id,
             )
             .await?;
+            if let Some(parent) = parent {
+                crate::chat::delegation::arm_passive(app, &parent, &result.id)?;
+                let metadata = crate::chat::storage::load_metadata(app, &result.id)?
+                    .ok_or_else(|| "Created session metadata missing".to_string())?;
+                return to_value(crate::chat::storage::client_session(app, &metadata));
+            }
             to_value(result)
         }
         "rename_session" => {
