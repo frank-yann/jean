@@ -13,6 +13,7 @@ const { invokeMock, toastSuccessMock, sendMessageMutateMock } = vi.hoisted(
 )
 
 vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
   invoke: invokeMock,
 }))
 

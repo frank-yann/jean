@@ -12,6 +12,9 @@ const mockListen = vi.fn()
 const mockUpdateWorktreeCachedStatus = vi.fn()
 
 vi.mock('@/lib/transport', () => ({
+  invoke: vi.fn(),
+  invokeForServer: vi.fn(),
+  setAppDataDir: vi.fn(),
   listen: (...args: unknown[]) => mockListen(...args),
   useWsConnectionStatus: () => true,
 }))
@@ -41,7 +44,9 @@ describe('PR status events', () => {
       project_id: 'project-1',
       base_branch: 'next',
     } as Worktree
-    queryClient.setQueryData(projectsQueryKeys.worktrees('project-1'), [worktree])
+    queryClient.setQueryData(projectsQueryKeys.worktrees('project-1'), [
+      worktree,
+    ])
 
     renderHook(() => usePrStatusEvents(), {
       wrapper: ({ children }) =>

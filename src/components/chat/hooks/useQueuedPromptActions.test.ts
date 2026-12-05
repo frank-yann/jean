@@ -37,7 +37,8 @@ vi.mock('sonner', () => ({
   toast: { error: vi.fn() },
 }))
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async importOriginal => ({
+  ...(await importOriginal<object>()),
   logger: { debug: vi.fn(), error: vi.fn() },
 }))
 

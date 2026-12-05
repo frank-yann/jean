@@ -9,6 +9,7 @@ vi.mock('@/lib/environment', () => ({
 }))
 
 vi.mock('@/lib/transport', () => ({
+  listen: vi.fn(),
   invoke: vi.fn(async () => ({
     installed: true,
     version: 'local',

@@ -12,7 +12,13 @@ import {
   useBackgroundInvestigation,
 } from './useBackgroundInvestigation'
 
-vi.mock('@/lib/transport', () => ({ invoke: vi.fn() }))
+vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
+  useWsConnectionStatus: vi.fn(),
+  setAppDataDir: vi.fn(),
+  listen: vi.fn(),
+  invoke: vi.fn(),
+}))
 
 let preferencesData: Record<string, unknown> = {}
 
@@ -21,7 +27,8 @@ vi.mock('@/services/preferences', async importOriginal => ({
   usePreferences: () => ({ data: preferencesData }),
 }))
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async importOriginal => ({
+  ...(await importOriginal<object>()),
   logger: {
     info: vi.fn(),
     error: vi.fn(),

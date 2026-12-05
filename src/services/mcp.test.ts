@@ -11,6 +11,7 @@ import type { McpServerInfo } from '@/types/chat'
 const invokeMock = vi.fn()
 
 vi.mock('@/lib/transport', () => ({
+  invokeForOptionalServer: vi.fn(),
   invoke: (...args: unknown[]) => invokeMock(...args),
 }))
 

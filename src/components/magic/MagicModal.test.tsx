@@ -265,6 +265,7 @@ vi.mock('@/hooks/useRemotePicker', () => ({
 }))
 
 vi.mock('@/services/git-status', () => ({
+  triggerImmediateRemotePoll: vi.fn(),
   triggerImmediateGitPoll: mocks.triggerImmediateGitPoll,
   fetchWorktreesStatus: mocks.fetchWorktreesStatus,
   gitPush: mocks.gitPush,
@@ -276,7 +277,10 @@ vi.mock('@/services/commit-jobs', () => ({
   startCommitJob: mocks.startCommitJob,
 }))
 
-vi.mock('@/lib/transport', () => ({ invoke: mocks.invokeMock }))
+vi.mock('@/lib/transport', () => ({
+  listen: vi.fn(),
+  invoke: mocks.invokeMock,
+}))
 vi.mock('@/lib/platform', () => ({
   openExternal: mocks.openExternal,
   isMacOS: false,

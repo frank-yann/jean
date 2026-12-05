@@ -43,6 +43,7 @@ const {
 }))
 
 vi.mock('@/lib/remote-connections', () => ({
+  updateSshRemoteConnection: vi.fn(),
   LOCAL_CONNECTION_ID: 'local',
   addRemoteConnection,
   addSshRemoteConnection,

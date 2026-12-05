@@ -9,6 +9,7 @@ import type { Session } from '@/types/chat'
 import { useToolbarHandlers } from './useToolbarHandlers'
 
 vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
   invoke: vi.fn().mockResolvedValue(undefined),
 }))
 

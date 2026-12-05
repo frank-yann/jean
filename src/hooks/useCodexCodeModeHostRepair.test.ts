@@ -4,11 +4,13 @@ import { useCodexCodeModeHostRepair } from './useCodexCodeModeHostRepair'
 
 const invokeMock = vi.fn()
 
-vi.mock('@/lib/transport', () => ({
+vi.mock('@/lib/transport', async importOriginal => ({
+  ...(await importOriginal<object>()),
   invoke: (...args: unknown[]) => invokeMock(...args),
 }))
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async importOriginal => ({
+  ...(await importOriginal<object>()),
   logger: { warn: vi.fn() },
 }))
 

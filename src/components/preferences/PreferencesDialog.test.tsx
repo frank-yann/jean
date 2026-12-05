@@ -28,6 +28,10 @@ vi.mock('@/hooks/use-window-maximized', () => ({
 }))
 
 vi.mock('@/lib/remote-connections', () => ({
+  getActiveConnectionId: vi.fn(),
+  getActiveRemoteConnection: vi.fn(),
+  getRemoteConnections: vi.fn(),
+  LOCAL_CONNECTION_ID: vi.fn(),
   useRemoteConnections: () => settingsServerMocks.connections,
 }))
 
@@ -253,7 +257,8 @@ describe('PreferencesDialog', () => {
       within(desktopHeaderActions).getByPlaceholderText('Search settings...')
     await user.type(desktopSearchInput, 'provider')
 
-    const headerActions = dialog.querySelector<HTMLElement>('header div.ml-auto')
+    const headerActions =
+      dialog.querySelector<HTMLElement>('header div.ml-auto')
     if (!headerActions) {
       throw new Error('Expected header actions to be rendered')
     }

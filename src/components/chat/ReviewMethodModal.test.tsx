@@ -12,11 +12,13 @@ vi.mock('@/services/coderabbit-cli', () => ({
 
 const environment = vi.hoisted(() => ({ native: false, mobile: false }))
 
-vi.mock('@/lib/environment', () => ({
+vi.mock('@/lib/environment', async importOriginal => ({
+  ...(await importOriginal<object>()),
   isNativeApp: () => environment.native,
 }))
 
-vi.mock('@/hooks/use-mobile', () => ({
+vi.mock('@/hooks/use-mobile', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useIsMobile: () => environment.mobile,
 }))
 

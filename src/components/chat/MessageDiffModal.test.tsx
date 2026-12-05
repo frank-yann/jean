@@ -19,11 +19,13 @@ let mobile = false
 let mockFileContent: string | undefined = undefined
 let mockCheckpointRawPatch = ''
 
-vi.mock('@/hooks/use-theme', () => ({
+vi.mock('@/hooks/use-theme', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useTheme: () => ({ theme: 'light' }),
 }))
 
-vi.mock('@/hooks/use-mobile', () => ({
+vi.mock('@/hooks/use-mobile', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useIsMobile: () => mobile,
 }))
 
@@ -44,7 +46,7 @@ vi.mock('@/lib/environment', async importOriginal => ({
   canOpenInEditor: () => editorAvailable,
 }))
 
-vi.mock('@/lib/transport', () => {
+vi.mock('@/lib/transport', async importOriginal => {
   const invoke = vi.fn(async (cmd: string, _args?: unknown) => {
     if (cmd === 'read_file_content') {
       if (mockFileContent === undefined) {
@@ -59,6 +61,7 @@ vi.mock('@/lib/transport', () => {
     throw new Error(`unexpected invoke: ${cmd}`)
   })
   return {
+    ...(await importOriginal<object>()),
     invoke,
     invokeForOptionalServer: vi.fn(
       (_serverId: string | undefined, cmd: string, args?: unknown) =>

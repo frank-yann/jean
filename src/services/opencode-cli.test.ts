@@ -2,7 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useAvailableOpencodeModels, useRefreshOpencodeModels } from './opencode-cli'
+import {
+  useAvailableOpencodeModels,
+  useRefreshOpencodeModels,
+} from './opencode-cli'
 import { SettingsTargetProvider } from '@/lib/settings-target'
 
 const { invokeMock, invokeForOptionalServerMock } = vi.hoisted(() => ({
@@ -10,18 +13,21 @@ const { invokeMock, invokeForOptionalServerMock } = vi.hoisted(() => ({
   invokeForOptionalServerMock: vi.fn(),
 }))
 
-vi.mock('@/lib/transport', () => ({
+vi.mock('@/lib/transport', async importOriginal => ({
+  ...(await importOriginal<object>()),
   invoke: (...args: unknown[]) => invokeMock(...args),
   invokeForOptionalServer: (...args: unknown[]) =>
     invokeForOptionalServerMock(...args),
   listen: vi.fn(),
 }))
 
-vi.mock('@/lib/environment', () => ({
+vi.mock('@/lib/environment', async importOriginal => ({
+  ...(await importOriginal<object>()),
   hasBackendTransport: () => true,
 }))
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async importOriginal => ({
+  ...(await importOriginal<object>()),
   logger: {
     error: vi.fn(),
   },
@@ -42,7 +48,11 @@ describe('OpenCode model refresh', () => {
       createElement(
         QueryClientProvider,
         { client: queryClient },
-        createElement(SettingsTargetProvider, { serverId: 'remote-1' }, children)
+        createElement(
+          SettingsTargetProvider,
+          { serverId: 'remote-1' },
+          children
+        )
       )
 
     const { result } = renderHook(() => useAvailableOpencodeModels(), {

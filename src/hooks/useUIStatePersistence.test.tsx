@@ -32,6 +32,7 @@ const {
 }))
 
 vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
   invoke: mockInvoke,
 }))
 

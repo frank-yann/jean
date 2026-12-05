@@ -19,6 +19,7 @@ vi.mock('@/components/layout/SidebarWidthContext', () => ({
   useSidebarWidth: () => 320,
 }))
 vi.mock('@/services/git-status', () => ({
+  performGitSync: vi.fn(),
   useGitStatus: () => ({ data: null }),
 }))
 vi.mock('@/services/chat', async importOriginal => ({

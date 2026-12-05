@@ -67,6 +67,7 @@ vi.mock('@/services/github', () => ({
 }))
 
 vi.mock('@/lib/clipboard', () => ({
+  copyImageToClipboard: vi.fn(),
   copyToClipboard: mocks.copyToClipboard,
 }))
 

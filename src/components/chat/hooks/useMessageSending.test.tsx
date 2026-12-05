@@ -53,6 +53,7 @@ const { mockInvoke, mockInstalledBackends, mockBackendAuthStatuses } =
   }))
 
 vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
   invoke: mockInvoke,
 }))
 

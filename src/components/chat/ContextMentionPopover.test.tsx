@@ -26,7 +26,8 @@ vi.mock('sonner', () => ({
   toast: { error: vi.fn(), info: vi.fn() },
 }))
 
-vi.mock('@/hooks/use-mobile', () => ({
+vi.mock('@/hooks/use-mobile', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useIsMobile: () => platform.mobile,
 }))
 
@@ -57,6 +58,7 @@ vi.mock('@/hooks/useContextLinkUsage', async importOriginal => ({
 }))
 
 vi.mock('@/components/github/GitHubItemPanel', () => ({
+  ADVISORY_STATE_COLORS: vi.fn(),
   GitHubItemPanel: ({ type, number }: { type: string; number: number }) => (
     <div role="dialog">
       Preview {type} {number}

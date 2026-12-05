@@ -59,15 +59,18 @@ vi.mock('@/services/chat', async importOriginal => ({
   }),
 }))
 
-vi.mock('@/lib/transport', () => ({
+vi.mock('@/lib/transport', async importOriginal => ({
+  ...(await importOriginal<object>()),
   invoke: (...args: unknown[]) => invoke(...args),
 }))
 
-vi.mock('@/hooks/use-mobile', () => ({
+vi.mock('@/hooks/use-mobile', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useIsMobile: () => isMobile,
 }))
 
-vi.mock('@/services/claude-cli', () => ({
+vi.mock('@/services/claude-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useClaudeCliStatus: (options?: { serverId?: string }) => {
     cliStatusTargets.set('claude', options?.serverId)
     return {
@@ -77,7 +80,8 @@ vi.mock('@/services/claude-cli', () => ({
   },
 }))
 
-vi.mock('@/services/codex-cli', () => ({
+vi.mock('@/services/codex-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useCodexCliStatus: (options?: { serverId?: string }) => {
     cliStatusTargets.set('codex', options?.serverId)
     return {
@@ -87,7 +91,8 @@ vi.mock('@/services/codex-cli', () => ({
   },
 }))
 
-vi.mock('@/services/opencode-cli', () => ({
+vi.mock('@/services/opencode-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useOpencodeCliStatus: () => ({
     data: {
       installed: opencodeInstalled,
@@ -97,7 +102,8 @@ vi.mock('@/services/opencode-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/cursor-cli', () => ({
+vi.mock('@/services/cursor-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useCursorCliStatus: () => ({
     data: {
       installed: cursorInstalled,
@@ -107,7 +113,8 @@ vi.mock('@/services/cursor-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/pi-cli', () => ({
+vi.mock('@/services/pi-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   usePiCliStatus: () => ({
     data: {
       installed: piInstalled,
@@ -117,7 +124,8 @@ vi.mock('@/services/pi-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/commandcode-cli', () => ({
+vi.mock('@/services/commandcode-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useCommandCodeCliStatus: () => ({
     data: {
       installed: commandCodeInstalled,
@@ -127,7 +135,8 @@ vi.mock('@/services/commandcode-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/grok-cli', () => ({
+vi.mock('@/services/grok-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useGrokCliStatus: () => ({
     data: {
       installed: grokInstalled,
@@ -137,7 +146,8 @@ vi.mock('@/services/grok-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/kimi-cli', () => ({
+vi.mock('@/services/kimi-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useKimiCliStatus: () => ({
     data: {
       installed: kimiInstalled,
@@ -147,7 +157,8 @@ vi.mock('@/services/kimi-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/devin-cli', () => ({
+vi.mock('@/services/devin-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useDevinCliStatus: (options?: { serverId?: string }) => {
     cliStatusTargets.set('devin', options?.serverId)
     return {
@@ -160,7 +171,8 @@ vi.mock('@/services/devin-cli', () => ({
   },
 }))
 
-vi.mock('@/services/antigravity-cli', () => ({
+vi.mock('@/services/antigravity-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useAntigravityCliStatus: () => ({
     data: { installed: false, path: null },
     isLoading: false,

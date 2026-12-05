@@ -3,7 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import ErrorBoundary from './ErrorBoundary'
 
 vi.mock('@/lib/recovery', () => ({ saveCrashState: vi.fn() }))
-vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn() } }))
+vi.mock('@/lib/logger', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  logger: { error: vi.fn() },
+}))
 
 function BrokenChild(): never {
   throw new Error('Visible crash details')

@@ -18,6 +18,7 @@ import type {
 import { useInvestigateHandlers } from './useInvestigateHandlers'
 
 vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
   invoke: vi.fn().mockResolvedValue(undefined),
 }))
 

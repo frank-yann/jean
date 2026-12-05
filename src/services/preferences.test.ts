@@ -51,12 +51,14 @@ import {
 import { LOCAL_SERVER_ID } from '@/types/server-resource'
 import { SettingsTargetProvider } from '@/lib/settings-target'
 
-vi.mock('@/lib/transport', () => ({
+vi.mock('@/lib/transport', async importOriginal => ({
+  ...(await importOriginal<object>()),
   invoke: vi.fn(),
   invokeForServer: vi.fn(),
 }))
 
-vi.mock('@/lib/platform', () => ({
+vi.mock('@/lib/platform', async importOriginal => ({
+  ...(await importOriginal<object>()),
   isClientMacOS: true,
   isMacOS: true,
   isWindows: false,
@@ -69,7 +71,8 @@ vi.mock('@/lib/platform', () => ({
   preOpenWindow: vi.fn(() => null),
 }))
 
-vi.mock('@/hooks/use-theme', () => ({
+vi.mock('@/hooks/use-theme', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useTheme: () => ({
     theme: 'system',
     setTheme: vi.fn(),
@@ -83,7 +86,8 @@ vi.mock('sonner', () => ({
   },
 }))
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async importOriginal => ({
+  ...(await importOriginal<object>()),
   logger: {
     debug: vi.fn(),
     info: vi.fn(),

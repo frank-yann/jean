@@ -34,6 +34,7 @@ vi.mock('@/services/projects', async importOriginal => ({
 }))
 
 vi.mock('@/services/git-status', () => ({
+  performGitSync: vi.fn(),
   useFetchWorktreesStatus: () => undefined,
   useGitStatus: () => ({ data: null }),
   gitPush: vi.fn(),
