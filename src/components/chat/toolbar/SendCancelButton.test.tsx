@@ -202,6 +202,50 @@ describe('SendCancelButton', () => {
     expect(onSteer).toHaveBeenCalledOnce()
   })
 
+  it('shows Rediriger and File d’attente in French while sending with canSteer', () => {
+    setLocale('fr')
+    runtime.isNative = false
+    const onSteer = vi.fn()
+
+    render(
+      <SendCancelButton
+        isSending
+        canSend
+        canSteer
+        onCancel={vi.fn()}
+        onSteer={onSteer}
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'File d’attente' })).toBeVisible()
+    const steer = screen.getByRole('button', { name: 'Rediriger' })
+    expect(steer).toBeVisible()
+    expect(screen.queryByRole('button', { name: /^queue$/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^steer$/i })).toBeNull()
+    fireEvent.click(steer)
+    expect(onSteer).toHaveBeenCalledOnce()
+  })
+
+  it('shows both French actions on mobile with canSteer and auto-steer on', () => {
+    setLocale('fr')
+    runtime.isMobile = true
+
+    render(
+      <SendCancelButton
+        isSending
+        canSend
+        canSteer
+        willSteer
+        onCancel={vi.fn()}
+        onSteer={vi.fn()}
+        onQueue={vi.fn()}
+      />
+    )
+
+    expect(screen.getByRole('button', { name: 'Rediriger' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'File d’attente' })).toBeVisible()
+  })
+
   it('offers a separate Queue action when auto-steer is on in mobile view', () => {
     runtime.isMobile = true
     const onQueue = vi.fn()
