@@ -4,6 +4,8 @@ import { useAutoResize } from '@/hooks/use-auto-resize'
 import { invoke } from '@/lib/transport'
 import { generateId } from '@/lib/uuid'
 import { toast } from 'sonner'
+import { Camera, Mic, MicOff } from '@/components/icons/reicon'
+import { useSpeechDictation } from '@/hooks/use-speech-dictation'
 import { Textarea } from '@/components/ui/textarea'
 import { Kbd } from '@/components/ui/kbd'
 import { useChatStore } from '@/store/chat-store'
@@ -136,6 +138,7 @@ export const ChatInput = memo(function ChatInput({
   const zenMode = useUIStore(state => state.zenMode)
   const resizeTextarea = useAutoResize(inputRef)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const photoInputRef = useRef<HTMLInputElement | null>(null)
 
   // PERFORMANCE: Use uncontrolled input pattern - track value in ref, not state
   // This avoids React re-renders on every keystroke
@@ -293,6 +296,35 @@ export const ChatInput = memo(function ChatInput({
     onRegisterAttachHandler?.(handleAttachClick)
     return () => onRegisterAttachHandler?.(null)
   }, [handleAttachClick, onRegisterAttachHandler])
+
+  const handlePhotoClick = useCallback(() => {
+    photoInputRef.current?.click()
+  }, [])
+
+  const getDictationBase = useCallback(() => valueRef.current, [])
+
+  // Dictation writes straight into the uncontrolled textarea, like paste does.
+  const handleDictationText = useCallback(
+    (text: string) => {
+      const el = inputRef.current
+      if (!el) return
+      el.value = text
+      valueRef.current = text
+      if (activeSessionId) {
+        useChatStore.getState().setInputDraft(activeSessionId, text)
+      }
+      setShowHint(!text.trim())
+      onHasValueChangeRef.current?.(Boolean(text.trim()))
+      resizeTextarea()
+    },
+    [activeSessionId, inputRef, resizeTextarea]
+  )
+
+  const dictation = useSpeechDictation({
+    onText: handleDictationText,
+    getCurrentText: getDictationBase,
+    onError: message => toast.error(message),
+  })
 
   // Handle textarea value changes
   const handleChange = useCallback(
@@ -1516,6 +1548,17 @@ export const ChatInput = memo(function ChatInput({
         aria-label="Attach files"
         onChange={handleFileInputChange}
       />
+      <input
+        ref={photoInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        tabIndex={-1}
+        className="sr-only"
+        aria-label="Take or attach a photo"
+        data-testid="photo-input"
+        onChange={handleFileInputChange}
+      />
       <Textarea
         ref={inputRef}
         data-chat-input
@@ -1543,6 +1586,49 @@ export const ChatInput = memo(function ChatInput({
         rows={1}
         autoFocus={!isMobile}
       />
+      <div className="flex items-center justify-end gap-1 pt-1">
+        <button
+          type="button"
+          aria-label="Attach a photo"
+          title="Attach a photo"
+          disabled={!activeSessionId}
+          className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
+          onClick={handlePhotoClick}
+        >
+          <Camera className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          aria-label={
+            !dictation.supported
+              ? 'Voice dictation not available'
+              : dictation.listening
+                ? 'Stop voice dictation'
+                : 'Start voice dictation'
+          }
+          title={
+            dictation.supported
+              ? dictation.listening
+                ? 'Stop voice dictation'
+                : 'Voice dictation'
+              : 'Voice dictation not available in this browser (on iOS, use the keyboard microphone key)'
+          }
+          aria-pressed={dictation.listening}
+          disabled={!dictation.supported || !activeSessionId}
+          data-listening={dictation.listening ? 'true' : undefined}
+          className={cn(
+            'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground disabled:pointer-events-none disabled:opacity-50',
+            dictation.listening && 'bg-red-500/15 text-red-500 animate-pulse'
+          )}
+          onClick={dictation.toggle}
+        >
+          {dictation.supported ? (
+            <Mic className="h-4 w-4" />
+          ) : (
+            <MicOff className="h-4 w-4" />
+          )}
+        </button>
+      </div>
       {showHint && !zenMode && (
         <span className="absolute top-0 right-0 hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground opacity-40">
           <Kbd>{focusChatShortcut}</Kbd>
