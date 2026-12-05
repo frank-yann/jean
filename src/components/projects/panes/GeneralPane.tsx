@@ -412,6 +412,24 @@ export function GeneralPane({
           </InlineField>
 
           <InlineField
+            label="Protect Base Branch"
+            description="Block agent sessions and regular commits on the default branch. Create a worktree; Git hooks can be bypassed with --no-verify."
+          >
+            <input
+              type="checkbox"
+              aria-label="Protect Base Branch"
+              checked={project?.protect_base_branch ?? false}
+              disabled={updateSettings.isPending}
+              onChange={event =>
+                updateSettings.mutate({
+                  projectId,
+                  protectBaseBranch: event.target.checked,
+                })
+              }
+            />
+          </InlineField>
+
+          <InlineField
             label="Worktrees Location"
             description="Where new worktrees are created"
             htmlFor="project-worktrees-dir"

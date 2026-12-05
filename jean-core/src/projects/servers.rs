@@ -209,6 +209,7 @@ async fn create_server_project(
         default_provider: None,
         default_backend: None,
         worktrees_dir: None,
+        protect_base_branch: false,
         linear_api_key: None,
         linear_team_id: None,
         plane: None,

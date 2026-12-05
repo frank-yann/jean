@@ -2956,6 +2956,7 @@ export function useUpdateProjectSettings() {
       projectId,
       name,
       defaultBranch,
+      protectBaseBranch,
       enabledMcpServers,
       knownMcpServers,
       linkedProjectIds,
@@ -2974,6 +2975,7 @@ export function useUpdateProjectSettings() {
       projectId: string
       name?: string
       defaultBranch?: string
+      protectBaseBranch?: boolean
       enabledMcpServers?: string[]
       knownMcpServers?: string[]
       customSystemPrompt?: string
@@ -3016,6 +3018,7 @@ export function useUpdateProjectSettings() {
           projectId: projectRef?.resourceId ?? projectId,
           name,
           defaultBranch,
+          protectBaseBranch,
           enabledMcpServers,
           knownMcpServers,
           customSystemPrompt,

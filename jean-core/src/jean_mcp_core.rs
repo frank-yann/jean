@@ -1007,6 +1007,15 @@ async fn run_tool(
                 normalize_backend_name(&value)?;
             }
             validate_optional_enum(&args, "executionMode", EXECUTION_MODES)?;
+            crate::chat::commands::ensure_send_project_allowed(
+                app,
+                &worktree_id,
+                &worktree_path,
+                &session_id,
+                optional_str(&args, "executionMode"),
+            )
+            .await
+            .map_err(ToolError::invalid_params)?;
             validate_optional_enum(
                 &args,
                 "thinkingLevel",
@@ -2527,6 +2536,15 @@ pub async fn start_background_investigation_impl(
     force_new_session: bool,
     target_session_id: Option<String>,
 ) -> Result<BackgroundInvestigationResult, String> {
+    let execution_mode = execution_mode
+        .filter(|mode| matches!(mode.as_str(), "plan" | "yolo"))
+        .unwrap_or_else(|| "plan".to_string());
+    crate::chat::commands::ensure_project_session_allowed(
+        app,
+        &worktree_id,
+        &worktree_path,
+        Some(&execution_mode),
+    )?;
     let sessions = crate::chat::get_sessions(
         app.clone(),
         worktree_id.clone(),
@@ -2601,9 +2619,6 @@ pub async fn start_background_investigation_impl(
     .await?;
 
     let source = source.unwrap_or_else(|| "ui".to_string());
-    let execution_mode = execution_mode
-        .filter(|mode| EXECUTION_MODES.contains(&mode.as_str()))
-        .unwrap_or_else(|| "plan".to_string());
     // Persist the magic prompt mode on the session; otherwise the toolbar and
     // follow-up turns fall back to the session's default policy.
     crate::chat::set_session_execution_mode(

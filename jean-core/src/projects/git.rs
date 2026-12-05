@@ -1628,6 +1628,114 @@ pub fn plan_existing_branch_checkout(repo_path: &str, requested: &str) -> Existi
     }
 }
 
+const JEAN_BASE_HOOK: &str = "#!/bin/sh\n# jean-protect-base-v1\nbase=$(git config --local --get jean.protectedBaseBranch)\nbranch=$(git symbolic-ref --quiet --short HEAD)\nif [ -n \"$base\" ] && [ \"$branch\" = \"$base\" ]; then\n  echo \"Jean: branch $base is protected; create a worktree.\" >&2\n  exit 1\nfi\nhook_dir=$(dirname \"$0\")\nif [ -x \"$hook_dir/pre-commit.jean-original\" ]; then\n  exec \"$hook_dir/pre-commit.jean-original\" \"$@\"\nfi\nexit 0\n";
+
+/// Configure the shared repository hook without discarding an existing hook.
+/// Custom hook directories require explicit integration and are rejected.
+pub fn configure_base_branch_protection(repo_path: &str, base: Option<&str>) -> Result<(), String> {
+    let git = |args: &[&str]| {
+        crate::platform::silent_command("git")
+            .current_dir(repo_path)
+            .args(args)
+            .output()
+            .map_err(|e| format!("Failed to run git: {e}"))
+    };
+    if base.is_some() {
+        if git(&["config", "--get", "core.hooksPath"])?
+            .status
+            .success()
+        {
+            return Err("Cannot install base protection with a custom core.hooksPath; integrate the existing hooks first.".into());
+        }
+        let output = git(&["rev-parse", "--git-common-dir"])?;
+        if !output.status.success() {
+            return Err("Cannot locate the repository hooks directory".into());
+        }
+        let common = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        let hooks = Path::new(repo_path).join(common).join("hooks");
+        std::fs::create_dir_all(&hooks).map_err(|e| e.to_string())?;
+        let hook = hooks.join("pre-commit");
+        let original = hooks.join("pre-commit.jean-original");
+        if let Ok(metadata) = std::fs::symlink_metadata(&hook) {
+            if !metadata.file_type().is_file() {
+                return Err("Cannot replace a non-file pre-commit hook".into());
+            }
+        }
+        let ours = std::fs::read_to_string(&hook)
+            .map(|s| s.starts_with("#!/bin/sh\n# jean-protect-base-v1\n"))
+            .unwrap_or(false);
+        if !ours {
+            let had_original = hook.exists();
+            if !had_original && std::fs::symlink_metadata(&original).is_ok() {
+                return Err(
+                    "Cannot install pre-commit: Jean backup exists without its wrapper".into(),
+                );
+            }
+            if had_original {
+                if std::fs::symlink_metadata(&original).is_ok() {
+                    return Err(
+                        "Cannot preserve existing pre-commit: Jean backup already exists".into(),
+                    );
+                }
+                std::fs::rename(&hook, &original).map_err(|e| e.to_string())?;
+            }
+            let install = (|| -> Result<(), String> {
+                std::fs::write(&hook, JEAN_BASE_HOOK).map_err(|e| e.to_string())?;
+                #[cfg(unix)]
+                {
+                    use std::os::unix::fs::PermissionsExt;
+                    std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755))
+                        .map_err(|e| e.to_string())?;
+                }
+                Ok(())
+            })();
+            if let Err(error) = install {
+                let _ = std::fs::remove_file(&hook);
+                if had_original {
+                    let _ = std::fs::rename(&original, &hook);
+                }
+                return Err(error);
+            }
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755))
+                .map_err(|e| format!("Cannot make base protection executable: {e}"))?;
+        }
+    }
+    let value = base.unwrap_or("");
+    let output = git(&["config", "--local", "jean.protectedBaseBranch", value])?;
+    if !output.status.success() {
+        return Err(format!(
+            "Cannot configure base protection: {}",
+            String::from_utf8_lossy(&output.stderr)
+        ));
+    }
+    Ok(())
+}
+
+fn refresh_base_branch_protection(repo_path: &str) -> Result<(), String> {
+    let output = crate::platform::silent_command("git")
+        .current_dir(repo_path)
+        .args(["config", "--local", "--get", "jean.protectedBaseBranch"])
+        .output()
+        .map_err(|e| format!("Failed to read base protection: {e}"))?;
+    if !output.status.success() && output.status.code() != Some(1) {
+        return Err(format!(
+            "Failed to read base protection: {}",
+            String::from_utf8_lossy(&output.stderr)
+        ));
+    }
+    if output.status.success() {
+        let value = String::from_utf8_lossy(&output.stdout).trim().to_string();
+        if !value.is_empty() {
+            configure_base_branch_protection(repo_path, Some(&value))?;
+        }
+    }
+    Ok(())
+}
+
 /// Create a new git worktree
 ///
 /// # Arguments
@@ -1641,6 +1749,7 @@ pub fn create_worktree(
     new_branch_name: &str,
     base_branch: &str,
 ) -> Result<(), String> {
+    refresh_base_branch_protection(repo_path)?;
     log::trace!(
         "Creating worktree at {worktree_path} with branch {new_branch_name} from {base_branch}"
     );
@@ -1679,6 +1788,7 @@ pub fn create_worktree_from_existing_branch(
     worktree_path: &str,
     checkout: &ExistingBranchCheckout,
 ) -> Result<(), String> {
+    refresh_base_branch_protection(repo_path)?;
     let existing_branch = checkout.local_branch();
     log::trace!("Creating worktree at {worktree_path} using existing branch {existing_branch}");
 
@@ -3213,6 +3323,65 @@ fn handle_merge_failure(repo_path: &str, stdout: &[u8], stderr: &[u8]) -> MergeR
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    #[cfg(unix)]
+    fn protected_base_rejects_real_commit_and_preserves_existing_hook() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path();
+        run_git(repo, &["init", "-b", "main"]);
+        run_git(repo, &["config", "user.name", "Jean Test"]);
+        run_git(repo, &["config", "user.email", "jean-test@example.invalid"]);
+        run_git(repo, &["commit", "--allow-empty", "-m", "initial"]);
+        let hook = repo.join(".git/hooks/pre-commit");
+        std::fs::write(&hook, "#!/bin/sh\necho ran > hook-ran\n").unwrap();
+        std::fs::set_permissions(&hook, std::fs::Permissions::from_mode(0o755)).unwrap();
+        configure_base_branch_protection(repo.to_str().unwrap(), Some("main")).unwrap();
+        let worktree = repo.join("worktree");
+        create_worktree(
+            repo.to_str().unwrap(),
+            worktree.to_str().unwrap(),
+            "feature",
+            "main",
+        )
+        .unwrap();
+        let denied = std::process::Command::new("git")
+            .current_dir(repo)
+            .args(["commit", "--allow-empty", "-m", "denied"])
+            .output()
+            .unwrap();
+        assert!(!denied.status.success());
+        assert!(String::from_utf8_lossy(&denied.stderr).contains("is protected"));
+        run_git(&worktree, &["commit", "--allow-empty", "-m", "allowed"]);
+        assert!(worktree.join("hook-ran").exists());
+        configure_base_branch_protection(repo.to_str().unwrap(), None).unwrap();
+        run_git(repo, &["commit", "--allow-empty", "-m", "unprotected"]);
+    }
+
+    #[test]
+    fn protected_base_rejects_custom_hooks_directory_without_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path();
+        run_git(repo, &["init", "-b", "main"]);
+        run_git(repo, &["config", "core.hooksPath", "custom-hooks"]);
+        std::fs::create_dir(repo.join("custom-hooks")).unwrap();
+        let hook = repo.join("custom-hooks/pre-commit");
+        std::fs::write(&hook, "existing hook\n").unwrap();
+        let error =
+            configure_base_branch_protection(repo.to_str().unwrap(), Some("main")).unwrap_err();
+        assert!(error.contains("core.hooksPath"));
+        assert_eq!(std::fs::read_to_string(hook).unwrap(), "existing hook\n");
+        assert!(!repo.join("custom-hooks/pre-commit.jean-original").exists());
+        assert!(!std::process::Command::new("git")
+            .current_dir(repo)
+            .args(["config", "--local", "--get", "jean.protectedBaseBranch"])
+            .output()
+            .unwrap()
+            .status
+            .success());
+        assert!(!repo.join(".git/hooks/pre-commit").exists());
+    }
 
     // ========================================================================
     // remove_dir_all_with_retry tests

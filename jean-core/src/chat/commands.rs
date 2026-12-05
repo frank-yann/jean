@@ -858,6 +858,7 @@ pub async fn get_sessions(
 ) -> Result<WorktreeSessions, String> {
     log::trace!("Getting sessions for worktree: {worktree_id}");
     let mut sessions = load_sessions(&app, &worktree_path, &worktree_id)?;
+
     sessions.sessions.retain(|s| s.archived_at.is_none());
 
     // Optionally populate message counts from metadata (efficient alternative to loading full messages)
@@ -2776,6 +2777,9 @@ pub async fn trigger_terminal_session_naming(
         return;
     };
     let worktree_path = worktree.path.clone();
+    if ensure_project_session_allowed(&app, &worktree_id, &worktree_path, None).is_err() {
+        return;
+    }
     let Ok(sessions) = load_sessions(&app, &worktree_path, &worktree_id) else {
         return;
     };
@@ -3010,6 +3014,85 @@ pub(crate) async fn send_chat_message_checked(
     result
 }
 
+fn ensure_base_branch_session_allowed(
+    branch: &str,
+    base: &str,
+    mode: Option<&str>,
+) -> Result<(), String> {
+    if branch == base && mode != Some("plan") {
+        return Err(format!(
+            "Branch '{base}' is protected. Create a worktree before starting an agent session."
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn ensure_project_session_allowed(
+    app: &AppHandle,
+    worktree_id: &str,
+    worktree_path: &str,
+    mode: Option<&str>,
+) -> Result<(), String> {
+    let projects = crate::projects::storage::load_projects_data(app)?;
+    if let Some(project) = projects.project_for_worktree(worktree_id) {
+        if project.protect_base_branch {
+            let branch = crate::projects::git::get_current_branch(worktree_path)?;
+            ensure_base_branch_session_allowed(&branch, &project.default_branch, mode)?;
+        }
+    }
+    Ok(())
+}
+
+pub(crate) async fn ensure_send_project_allowed(
+    app: &AppHandle,
+    worktree_id: &str,
+    worktree_path: &str,
+    session_id: &str,
+    explicit: Option<String>,
+) -> Result<(), String> {
+    let sessions = load_sessions(app, worktree_path, worktree_id)?;
+    let session = sessions
+        .find_session(session_id)
+        .ok_or_else(|| format!("Session not found: {session_id}"))?;
+    let prefs = crate::load_preferences(app.clone()).await.ok();
+    let mode = resolve_send_execution_mode(
+        explicit,
+        session.selected_execution_mode.clone(),
+        default_execution_mode_for_worktree(
+            app,
+            worktree_id,
+            prefs.map(|p| p.default_execution_mode),
+        ),
+    );
+    ensure_project_session_allowed(app, worktree_id, worktree_path, mode.as_deref())
+}
+
+/// Guard write-capable one-shot agents and direct background operations.
+pub(crate) fn ensure_project_path_write_allowed(
+    app: &AppHandle,
+    path: &std::path::Path,
+) -> Result<(), String> {
+    let data = crate::projects::storage::load_projects_data(app)?;
+    let path = std::fs::canonicalize(path)
+        .map_err(|e| format!("Cannot resolve agent working directory: {e}"))?;
+    for project in data.projects.iter().filter(|p| p.protect_base_branch) {
+        let matches = std::iter::once(project.path.as_str())
+            .chain(
+                data.worktrees
+                    .iter()
+                    .filter(|w| w.project_id == project.id)
+                    .map(|w| w.path.as_str()),
+            )
+            .filter_map(|p| std::fs::canonicalize(p).ok())
+            .any(|root| path.starts_with(root));
+        if matches {
+            let branch = crate::projects::git::get_current_branch(&path.to_string_lossy())?;
+            ensure_base_branch_session_allowed(&branch, &project.default_branch, None)?;
+        }
+    }
+    Ok(())
+}
+
 /// Every exit before `run_log::start_run` returns `NotAccepted`; every exit
 /// after it emits `chat:user-turn` from the run's final state.
 #[allow(clippy::too_many_arguments)]
@@ -3068,6 +3151,24 @@ async fn send_chat_message_inner(
 
     // Load sessions
     let mut sessions = load_sessions(&app, &worktree_path, &worktree_id)?;
+
+    // Resolve the same effective policy used for the turn before naming can
+    // launch another agent. Missing or unknown policies remain write-capable.
+    let guard_prefs = crate::load_preferences(app.clone()).await.ok();
+    let guard_mode = resolve_send_execution_mode(
+        execution_mode.clone(),
+        sessions
+            .find_session(&session_id)
+            .and_then(|s| s.selected_execution_mode.clone()),
+        default_execution_mode_for_worktree(
+            &app,
+            &worktree_id,
+            guard_prefs
+                .as_ref()
+                .map(|p| p.default_execution_mode.clone()),
+        ),
+    );
+    ensure_project_session_allowed(&app, &worktree_id, &worktree_path, guard_mode.as_deref())?;
 
     log::trace!(
         "Loaded {} sessions, looking for session_id: {session_id}",
@@ -3129,7 +3230,9 @@ async fn send_chat_message_inner(
                     .and_then(|data| data.find_worktree(&worktree_id).cloned());
                 let generate_branch = is_first_worktree_message
                     && prefs.auto_branch_naming
-                    && should_auto_name_branch(worktree_record.as_ref());
+                    && should_auto_name_branch(worktree_record.as_ref())
+                    && ensure_project_session_allowed(&app, &worktree_id, &worktree_path, None)
+                        .is_ok();
                 let generate_session = is_first_session_message && prefs.auto_session_naming;
 
                 if generate_branch || generate_session {
@@ -3240,7 +3343,6 @@ async fn send_chat_message_inner(
     let session_order = session.order;
     let session_backend = session.backend.clone();
     let session_selected_model = session.selected_model.clone();
-    let session_selected_execution_mode = session.selected_execution_mode.clone();
     let session_selected_thinking_level = session.selected_thinking_level.clone();
     let session_selected_effort_level = session.selected_effort_level.clone();
     let session_selected_provider = session.selected_provider.clone();
@@ -3254,15 +3356,7 @@ async fn send_chat_message_inner(
     // Explicit non-empty values remain one-shot overrides.
     let prefs = crate::load_preferences(app.clone()).await.ok();
     let mut model = resolve_send_model(model, session_selected_model, None);
-    let execution_mode = resolve_send_execution_mode(
-        execution_mode,
-        session_selected_execution_mode,
-        default_execution_mode_for_worktree(
-            &app,
-            &worktree_id,
-            prefs.as_ref().map(|p| p.default_execution_mode.clone()),
-        ),
-    );
+    let execution_mode = guard_mode;
 
     // Determine backend from session (or explicit param, or default to claude)
     let effective_backend = match backend.as_deref() {
@@ -11573,6 +11667,25 @@ pub async fn respond_opencode_permission(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn protected_base_branch_blocks_session() {
+        assert!(super::ensure_base_branch_session_allowed("main", "main", Some("plan")).is_ok());
+        for mode in [Some("build"), Some("yolo"), None, Some("unknown")] {
+            assert!(super::ensure_base_branch_session_allowed("main", "main", mode).is_err());
+            assert!(super::ensure_base_branch_session_allowed("feature", "main", mode).is_ok());
+        }
+        let inherited =
+            super::resolve_send_execution_mode(None, Some("plan".into()), Some("build".into()));
+        assert!(
+            super::ensure_base_branch_session_allowed("main", "main", inherited.as_deref()).is_ok()
+        );
+        let overridden =
+            super::resolve_send_execution_mode(Some("build".into()), Some("plan".into()), None);
+        assert!(
+            super::ensure_base_branch_session_allowed("main", "main", overridden.as_deref())
+                .is_err()
+        );
+    }
     use super::*;
 
     #[test]

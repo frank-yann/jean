@@ -1410,6 +1410,10 @@ pub fn execute_pi(
     pi_agent_owns_policy: bool,
     pid_callback: Option<Box<dyn FnOnce(u32) + Send>>,
 ) -> Result<PiResponse, String> {
+    // A PI-owned policy does not apply Jean's read-only Plan tool list.
+    if pi_agent_owns_policy {
+        super::commands::ensure_project_path_write_allowed(app, working_dir)?;
+    }
     let cli_path = crate::pi_cli::resolve_cli_binary(app);
     if !crate::platform::resolved_cli_exists(&cli_path) {
         return Err("PI CLI not installed".to_string());
@@ -1635,6 +1639,10 @@ pub fn execute_one_shot_pi(
     working_dir: Option<&Path>,
     effort_level: Option<&str>,
 ) -> Result<String, String> {
+    super::commands::ensure_project_path_write_allowed(
+        app,
+        working_dir.unwrap_or_else(|| Path::new(".")),
+    )?;
     let cli_path = crate::pi_cli::resolve_cli_binary(app);
     if !crate::platform::resolved_cli_exists(&cli_path) {
         return Err("PI CLI not installed".to_string());

@@ -32,6 +32,22 @@ describe('linked project settings', () => {
     isNativeApp.mockReset()
   })
 
+  it('sends the base branch protection preference', async () => {
+    isNativeApp.mockReturnValue(false)
+    const { result } = renderHook(() => useUpdateProjectSettings(), { wrapper })
+    await act(async () => {
+      await result.current.mutateAsync({
+        projectId: 'server-a:project',
+        protectBaseBranch: true,
+      })
+    })
+    expect(invokeForServer).toHaveBeenCalledWith(
+      'server-a',
+      'update_project_settings',
+      expect.objectContaining({ projectId: 'project', protectBaseBranch: true })
+    )
+  })
+
   it('sends resource IDs to the serving instance in Web Access', async () => {
     isNativeApp.mockReturnValue(false)
     const { result } = renderHook(() => useUpdateProjectSettings(), {

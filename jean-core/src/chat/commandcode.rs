@@ -657,6 +657,12 @@ pub fn execute_one_shot_commandcode(
     execution_mode: Option<&str>,
     model: Option<&str>,
 ) -> Result<String, String> {
+    if execution_mode != Some("plan") {
+        super::commands::ensure_project_path_write_allowed(
+            app,
+            working_dir.map(Path::new).unwrap_or_else(|| Path::new(".")),
+        )?;
+    }
     let binary_path = crate::commandcode_cli::resolve_cli_binary(app);
     if !binary_path.exists() {
         log::warn!(

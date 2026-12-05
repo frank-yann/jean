@@ -800,6 +800,7 @@ pub async fn add_project(
         default_provider: None,
         default_backend: None,
         worktrees_dir: None,
+        protect_base_branch: false,
         linear_api_key: None,
         linear_team_id: None,
         plane: None,
@@ -964,6 +965,7 @@ pub async fn init_project(
         default_provider: None,
         default_backend: None,
         worktrees_dir: None,
+        protect_base_branch: false,
         linear_api_key: None,
         linear_team_id: None,
         plane: None,
@@ -1026,6 +1028,7 @@ pub async fn clone_project(
         default_provider: None,
         default_backend: None,
         worktrees_dir: None,
+        protect_base_branch: false,
         linear_api_key: None,
         linear_team_id: None,
         plane: None,
@@ -5854,6 +5857,7 @@ pub async fn update_project_settings(
     project_id: String,
     name: Option<String>,
     default_branch: Option<String>,
+    protect_base_branch: Option<bool>,
     enabled_mcp_servers: Option<Vec<String>>,
     known_mcp_servers: Option<Vec<String>>,
     custom_system_prompt: Option<String>,
@@ -5886,6 +5890,8 @@ pub async fn update_project_settings(
         project.name = new_name;
     }
 
+    let update_protection =
+        protect_base_branch.is_some() || (default_branch.is_some() && project.protect_base_branch);
     if let Some(branch) = default_branch {
         log::trace!(
             "Updating default branch from '{}' to '{}'",
@@ -5896,6 +5902,18 @@ pub async fn update_project_settings(
             checkout_project_default_branch(&project.path, &branch)?;
             project.default_branch = branch;
         }
+    }
+
+    if update_protection {
+        let enabled = protect_base_branch.unwrap_or(project.protect_base_branch);
+        git::configure_base_branch_protection(
+            &project.path,
+            enabled.then_some(project.default_branch.as_str()),
+        )?;
+    }
+
+    if let Some(protect) = protect_base_branch {
+        project.protect_base_branch = protect;
     }
 
     if let Some(servers) = enabled_mcp_servers {
@@ -9857,6 +9875,10 @@ pub async fn create_commit_with_ai(
     reasoning_effort: Option<String>,
     specific_files: Option<Vec<String>>,
 ) -> Result<CreateCommitResponse, String> {
+    crate::chat::commands::ensure_project_path_write_allowed(
+        &app,
+        std::path::Path::new(&worktree_path),
+    )?;
     log::trace!("Creating commit for: {worktree_path}");
 
     let preferences = crate::load_preferences_sync(&app).unwrap_or_default();
@@ -9983,6 +10005,7 @@ pub async fn start_commit_job(
     specific_files: Option<Vec<String>>,
     job_id: Option<String>,
 ) -> Result<StartCommitJobResponse, String> {
+    crate::chat::commands::ensure_project_path_write_allowed(&app, Path::new(&worktree_path))?;
     let job_id = job_id.unwrap_or_else(|| Uuid::new_v4().to_string());
     let (job, is_new) =
         COMMIT_JOB_REGISTRY.try_insert_running(job_id.clone(), worktree_path.clone())?;
@@ -12860,6 +12883,7 @@ pub async fn fetch_and_merge_base(
         .unwrap_or(project.default_branch.as_str());
     let remote = worktree.base_remote.as_deref().unwrap_or("origin");
     let worktree_path = &worktree.path;
+    crate::chat::commands::ensure_project_path_write_allowed(&app, Path::new(worktree_path))?;
     let qualified_base = super::git_status::base_ref(Some(remote), base_branch);
 
     // Fetch the latest base branch from the remote it belongs to
@@ -13137,6 +13161,7 @@ pub async fn create_folder(
         default_provider: None,
         default_backend: None,
         worktrees_dir: None,
+        protect_base_branch: false,
         linear_api_key: None,
         linear_team_id: None,
         plane: None,
@@ -15890,6 +15915,7 @@ mod tests {
             default_provider: None,
             default_backend: None,
             worktrees_dir: None,
+            protect_base_branch: false,
             linear_api_key: None,
             linear_team_id: None,
             plane: None,
@@ -16075,6 +16101,7 @@ mod tests {
             default_provider: None,
             default_backend: None,
             worktrees_dir: None,
+            protect_base_branch: false,
             linear_api_key: None,
             linear_team_id: None,
             plane: None,

@@ -484,6 +484,8 @@ pub async fn dispatch_command(
             let name: Option<String> = from_field_opt(&args, "name")?;
             let default_branch: Option<String> =
                 field_opt(&args, "defaultBranch", "default_branch")?;
+            let protect_base_branch: Option<bool> =
+                field_opt(&args, "protectBaseBranch", "protect_base_branch")?;
             let enabled_mcp_servers: Option<Vec<String>> =
                 field_opt(&args, "enabledMcpServers", "enabled_mcp_servers")?;
             let known_mcp_servers: Option<Vec<String>> =
@@ -516,6 +518,7 @@ pub async fn dispatch_command(
                 project_id,
                 name,
                 default_branch,
+                protect_base_branch,
                 enabled_mcp_servers,
                 known_mcp_servers,
                 custom_system_prompt,
