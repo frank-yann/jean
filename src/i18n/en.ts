@@ -271,6 +271,90 @@ export const en = {
   'cli.notAuthenticated': 'Not authenticated',
   'settings.about': 'About {label}',
   'settings.thisSetting': 'this setting',
+  'appearance.couldNotImportTheme': 'Could not import theme',
+  'appearance.couldNotReadClipboard': 'Could not read clipboard',
+  'appearance.clipboardIsEmpty': 'Clipboard is empty',
+  'appearance.copyTheThemeJsonThen': 'Copy the theme JSON, then click Paste.',
+  'appearance.couldNotCopyTheme': 'Could not copy theme',
+  'appearance.windowTransparencyWasNotApplied':
+    'Window transparency was not applied or rolled back',
+  'appearance.windowTransparencyWasNotApplied2':
+    'Window transparency was not applied',
+  'appearance.theme': 'Theme',
+  'appearance.colorTheme': 'Color theme',
+  'appearance.chooseYourPreferredColorScheme':
+    'Choose your preferred color scheme',
+  'appearance.selectTheme': 'Select theme',
+  'appearance.light': 'Light',
+  'appearance.dark': 'Dark',
+  'appearance.system': 'System',
+  'appearance.customTheme': 'Custom theme',
+  'appearance.presetOrImportedJeanVs':
+    'Preset, or imported Jean, VS Code or T3 Code theme, that recolours light and dark mode',
+  'appearance.none': 'None',
+  'appearance.presets': 'Presets',
+  'appearance.import': 'Import',
+  'appearance.paste': 'Paste',
+  'appearance.export': 'Export',
+  'appearance.remove': 'Remove',
+  'appearance.syntaxThemeDark': 'Syntax theme (dark)',
+  'appearance.highlightingThemeForCodeIn':
+    'Highlighting theme for code in dark mode',
+  'appearance.syntaxThemeLight': 'Syntax theme (light)',
+  'appearance.highlightingThemeForCodeIn2':
+    'Highlighting theme for code in light mode',
+  'appearance.windowTransparency': 'Window transparency',
+  'appearance.translucentWindowWithDesktopBlur':
+    'Translucent window with desktop blur',
+  'appearance.usesSignificantGpuAndCan':
+    'Uses significant GPU and can soften text on external monitors.',
+  'appearance.finishedSessionAnimation': 'Finished session animation',
+  'appearance.bellAnimationOnTheFinished':
+    'Bell animation on the finished-sessions badge in the title bar',
+  'appearance.terminalBackground': 'Terminal background',
+  'appearance.pickABackgroundColorFor':
+    'Pick a background color for the terminal panel',
+  'appearance.select': 'Select',
+  'appearance.customTerminalColor': 'Custom terminal color',
+  'appearance.chooseAnyColorYouLike':
+    'Choose any color you like for the terminal background',
+  'appearance.pickTerminalBackgroundColor': 'Pick terminal background color',
+  'appearance.fonts': 'Fonts',
+  'appearance.uiFont': 'UI font',
+  'appearance.fontForInterfaceText': 'Font for interface text',
+  'appearance.selectFont': 'Select font',
+  'appearance.chatFont': 'Chat font',
+  'appearance.fontForChatMessages': 'Font for chat messages',
+  'appearance.fontWeight': 'Font weight',
+  'appearance.textWeightForUiAnd': 'Text weight for UI and chat',
+  'appearance.lightSoftensEmphasisForLong':
+    'Light softens emphasis for long reading, especially in dark mode.',
+  'appearance.selectWeight': 'Select weight',
+  'appearance.scaling': 'Scaling',
+  'appearance.uiFontScaling': 'UI font scaling',
+  'appearance.increaseOrDecreaseTheSize':
+    'Increase or decrease the size of the interface font',
+  'appearance.chatFontScaling': 'Chat font scaling',
+  'appearance.increaseOrDecreaseTheSize2':
+    'Increase or decrease the size of the chat font',
+  'appearance.syncDesktopAndMobileScaling': 'Sync desktop and mobile scaling',
+  'appearance.desktopZoomLevel': 'Desktop zoom level',
+  'appearance.interfaceSizeOnThisDevice': 'Interface size on this device only',
+  'appearance.mobileZoomLevel': 'Mobile zoom level',
+  'appearance.syncedWithTheDesktopZoom': 'Synced with the desktop zoom level',
+  'appearance.adjustTheInterfaceSizeOn':
+    'Adjust the interface size on this device (not shared with remote clients)',
+  'appearance.importedTheme': 'Imported theme "{name}"',
+  'appearance.importedThemes': 'Imported {count} themes',
+  'appearance.copiedTheme': 'Copied theme "{name}" as JSON',
+  'appearance.zoomHelp':
+    'You can change the zoom level with {mod} +/- and reset to the default zoom with {mod}+0. On external monitors, prefer 100% for the sharpest text; non-100% zoom can look soft on 1× displays.',
+  'appearance.terminalAuto': 'Auto',
+  'appearance.customColor': 'Custom color',
+  'appearance.weightLight': 'Light',
+  'appearance.weightNormal': 'Normal',
+  'appearance.weightMedium': 'Medium',
+  'appearance.systemDefault': 'System Default',
 } as const
 
 export type MessageKey = keyof typeof en

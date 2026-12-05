@@ -295,4 +295,93 @@ export const fr: Record<MessageKey, string> = {
   'cli.notAuthenticated': 'Non authentifié',
   'settings.about': 'À propos de « {label} »',
   'settings.thisSetting': 'ce réglage',
+  'appearance.couldNotImportTheme': 'Impossible d’importer le thème',
+  'appearance.couldNotReadClipboard': 'Impossible de lire le presse-papiers',
+  'appearance.clipboardIsEmpty': 'Le presse-papiers est vide',
+  'appearance.copyTheThemeJsonThen':
+    'Copiez le JSON du thème, puis cliquez sur Coller.',
+  'appearance.couldNotCopyTheme': 'Impossible de copier le thème',
+  'appearance.windowTransparencyWasNotApplied':
+    'La transparence de la fenêtre n’a pas été appliquée ni annulée',
+  'appearance.windowTransparencyWasNotApplied2':
+    'La transparence de la fenêtre n’a pas été appliquée',
+  'appearance.theme': 'Thème',
+  'appearance.colorTheme': 'Thème de couleurs',
+  'appearance.chooseYourPreferredColorScheme':
+    'Choisissez votre jeu de couleurs préféré',
+  'appearance.selectTheme': 'Sélectionner un thème',
+  'appearance.light': 'Clair',
+  'appearance.dark': 'Sombre',
+  'appearance.system': 'Système',
+  'appearance.customTheme': 'Thème personnalisé',
+  'appearance.presetOrImportedJeanVs':
+    'Thème prédéfini, ou thème Jean, VS Code ou T3 Code importé, qui recolore les modes clair et sombre',
+  'appearance.none': 'Aucun',
+  'appearance.presets': 'Thèmes prédéfinis',
+  'appearance.import': 'Importer',
+  'appearance.paste': 'Coller',
+  'appearance.export': 'Exporter',
+  'appearance.remove': 'Retirer',
+  'appearance.syntaxThemeDark': 'Thème de syntaxe (sombre)',
+  'appearance.highlightingThemeForCodeIn':
+    'Thème de coloration du code en mode sombre',
+  'appearance.syntaxThemeLight': 'Thème de syntaxe (clair)',
+  'appearance.highlightingThemeForCodeIn2':
+    'Thème de coloration du code en mode clair',
+  'appearance.windowTransparency': 'Transparence de la fenêtre',
+  'appearance.translucentWindowWithDesktopBlur':
+    'Fenêtre translucide avec flou du bureau',
+  'appearance.usesSignificantGpuAndCan':
+    'Sollicite beaucoup le GPU et peut adoucir le texte sur les écrans externes.',
+  'appearance.finishedSessionAnimation': 'Animation de session terminée',
+  'appearance.bellAnimationOnTheFinished':
+    'Animation de cloche sur le badge des sessions terminées dans la barre de titre',
+  'appearance.terminalBackground': 'Fond du terminal',
+  'appearance.pickABackgroundColorFor':
+    'Choisissez une couleur de fond pour le panneau du terminal',
+  'appearance.select': 'Sélectionner',
+  'appearance.customTerminalColor': 'Couleur de terminal personnalisée',
+  'appearance.chooseAnyColorYouLike':
+    'Choisissez la couleur de votre choix pour le fond du terminal',
+  'appearance.pickTerminalBackgroundColor':
+    'Choisir la couleur de fond du terminal',
+  'appearance.fonts': 'Polices',
+  'appearance.uiFont': 'Police de l’interface',
+  'appearance.fontForInterfaceText': 'Police du texte de l’interface',
+  'appearance.selectFont': 'Sélectionner une police',
+  'appearance.chatFont': 'Police du chat',
+  'appearance.fontForChatMessages': 'Police des messages du chat',
+  'appearance.fontWeight': 'Graisse de la police',
+  'appearance.textWeightForUiAnd': 'Graisse du texte de l’interface et du chat',
+  'appearance.lightSoftensEmphasisForLong':
+    '« Léger » adoucit l’emphase pour une lecture longue, surtout en mode sombre.',
+  'appearance.selectWeight': 'Sélectionner une graisse',
+  'appearance.scaling': 'Mise à l’échelle',
+  'appearance.uiFontScaling': 'Taille de la police de l’interface',
+  'appearance.increaseOrDecreaseTheSize':
+    'Augmenter ou réduire la taille de la police de l’interface',
+  'appearance.chatFontScaling': 'Taille de la police du chat',
+  'appearance.increaseOrDecreaseTheSize2':
+    'Augmenter ou réduire la taille de la police du chat',
+  'appearance.syncDesktopAndMobileScaling':
+    'Synchroniser l’échelle du bureau et du mobile',
+  'appearance.desktopZoomLevel': 'Niveau de zoom du bureau',
+  'appearance.interfaceSizeOnThisDevice':
+    'Taille de l’interface sur cet appareil uniquement',
+  'appearance.mobileZoomLevel': 'Niveau de zoom mobile',
+  'appearance.syncedWithTheDesktopZoom':
+    'Synchronisé avec le niveau de zoom du bureau',
+  'appearance.adjustTheInterfaceSizeOn':
+    'Ajuster la taille de l’interface sur cet appareil (non partagé avec les clients distants)',
+  'appearance.importedTheme': 'Thème « {name} » importé',
+  'appearance.importedThemes': '{count} thèmes importés',
+  'appearance.copiedTheme': 'Thème « {name} » copié en JSON',
+  'appearance.zoomHelp':
+    'Vous pouvez changer le niveau de zoom avec {mod} +/- et rétablir le zoom par défaut avec {mod}+0. Sur les écrans externes, privilégiez 100 % pour un texte plus net ; un zoom différent de 100 % peut paraître flou sur les écrans 1×.',
+  'appearance.terminalAuto': 'Auto',
+  'appearance.customColor': 'Couleur personnalisée',
+  'appearance.weightLight': 'Léger',
+  'appearance.weightNormal': 'Normal',
+  'appearance.weightMedium': 'Moyen',
+  'appearance.systemDefault': 'Par défaut du système',
 }
