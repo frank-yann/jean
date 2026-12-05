@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { translate } from '@/i18n'
 
 /** Minimal typings for the (webkit-prefixed) Web Speech API. */
 interface SpeechAlternativeLike {
@@ -74,7 +75,7 @@ export function useSpeechDictation({
   const start = useCallback(() => {
     const Ctor = getSpeechRecognitionCtor()
     if (!Ctor) {
-      onErrorRef.current?.('Voice dictation is not available in this browser')
+      onErrorRef.current?.(translate('chat.dictationUnavailableBrowser'))
       return
     }
     const recognition = new Ctor()
@@ -102,8 +103,8 @@ export function useSpeechDictation({
       if (e.error === 'no-speech' || e.error === 'aborted') return
       const message =
         e.error === 'not-allowed' || e.error === 'service-not-allowed'
-          ? 'Microphone access was denied'
-          : `Voice dictation error: ${e.error}`
+          ? translate('chat.microphoneAccessDenied')
+          : translate('chat.dictationError', { error: e.error })
       onErrorRef.current?.(message)
     }
     recognition.onend = () => {
@@ -118,7 +119,7 @@ export function useSpeechDictation({
     } catch {
       recognitionRef.current = null
       setListening(false)
-      onErrorRef.current?.('Could not start voice dictation')
+      onErrorRef.current?.(translate('chat.dictationStartFailed'))
     }
   }, [getCurrentText])
 

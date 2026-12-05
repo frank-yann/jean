@@ -9,15 +9,17 @@ import { useInstalledBackends } from '@/hooks/useInstalledBackends'
 import { usePreferences } from '@/services/preferences'
 import { useCreateWorktree } from '@/services/projects'
 import { createSimpleTaskDeps, runSimpleTask } from '@/lib/simple-task'
+import { useT } from '@/i18n'
 import { logger } from '@/lib/logger'
 import type { CliBackend } from '@/types/preferences'
 
 /**
- * "Nouvelle tâche" entry of the simple mode: a text and an engine. The
+ * Entry of the simple mode: a text and an engine. The
  * worktree and its branch are created behind the scenes; nothing about Git is
  * shown. Rendered only when `preferences.simple_task_mode` is on.
  */
 export function NewTaskBar({ projectId }: { projectId: string }) {
+  const t = useT()
   const { data: preferences } = usePreferences()
   const createWorktree = useCreateWorktree()
   const { installedBackends } = useInstalledBackends()
@@ -44,7 +46,7 @@ export function NewTaskBar({ projectId }: { projectId: string }) {
       setText('')
     } catch (error) {
       logger.error('Simple task failed', { error })
-      toast.error('La tâche n’a pas pu démarrer', {
+      toast.error(t('simpleTask.startFailed'), {
         description: error instanceof Error ? error.message : String(error),
       })
     } finally {
@@ -57,6 +59,7 @@ export function NewTaskBar({ projectId }: { projectId: string }) {
     backend,
     preferences,
     createWorktree.mutateAsync,
+    t,
   ])
 
   if (!preferences?.simple_task_mode) return null
@@ -72,8 +75,8 @@ export function NewTaskBar({ projectId }: { projectId: string }) {
     >
       <Textarea
         data-testid="new-task-text"
-        aria-label="Nouvelle tâche"
-        placeholder="Décris la tâche à réaliser"
+        aria-label={t('simpleTask.label')}
+        placeholder={t('simpleTask.placeholder')}
         className="min-h-10 flex-1 basis-64"
         rows={2}
         value={text}
@@ -88,7 +91,7 @@ export function NewTaskBar({ projectId }: { projectId: string }) {
       />
       <NativeSelect
         data-testid="new-task-engine"
-        aria-label="Moteur"
+        aria-label={t('simpleTask.engine')}
         value={backend}
         disabled={running}
         onChange={event => setChosenBackend(event.target.value as CliBackend)}
@@ -105,7 +108,7 @@ export function NewTaskBar({ projectId }: { projectId: string }) {
         disabled={running || !text.trim()}
       >
         {running ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : null}
-        Lancer la tâche
+        {t('simpleTask.submit')}
       </Button>
     </form>
   )

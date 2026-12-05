@@ -64,14 +64,6 @@ interface PanelTab {
   icon: typeof Folder
 }
 
-// The menu's first-letter typeahead matches each shortcut letter.
-const TABS: (PanelTab & { shortcut: string })[] = [
-  { id: 'files', label: 'Files', icon: Folder, shortcut: 'F' },
-  { id: 'terminal', label: 'Terminal', icon: Terminal, shortcut: 'T' },
-  { id: 'browser', label: 'Browser', icon: Globe, shortcut: 'B' },
-  { id: 'tasks', label: 'Tasks', icon: ListChecks, shortcut: 'K' },
-]
-
 const GITHUB_ITEM_ICONS: Record<GitHubItemType, typeof Folder> = {
   pr: GitPullRequest,
   issue: CircleDot,
@@ -165,13 +157,18 @@ export function RightPanel() {
   ).pullRequestShort
 
   const canShowWorktreeTab = !!worktreeId && !!worktreePath
-  const available = TABS.filter(tabDef => {
+  // The menu's first-letter typeahead matches each shortcut letter.
+  const tabDefs: (PanelTab & { shortcut: string })[] = [
+    { id: 'files', label: 'Files', icon: Folder, shortcut: 'F' },
+    { id: 'terminal', label: 'Terminal', icon: Terminal, shortcut: 'T' },
+    { id: 'browser', label: 'Browser', icon: Globe, shortcut: 'B' },
+    { id: 'tasks', label: t('tasks.tab'), icon: ListChecks, shortcut: 'K' },
+  ]
+  const available = tabDefs.filter(tabDef => {
     if (tabDef.id === 'browser') return isNativeApp() && !isServer
     if (tabDef.id === 'terminal') return !isServer
     return true
-  }).map(tabDef =>
-    tabDef.id === 'tasks' ? { ...tabDef, label: t('tasks.tab') } : tabDef
-  )
+  })
   // GitHub tabs are pinned first and cannot be closed
   const tabs: PanelTab[] = withPinnedTasksTab(openTabs, hasTaskButtons).flatMap(
     id => available.filter(t => t.id === id)

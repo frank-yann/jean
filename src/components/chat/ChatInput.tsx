@@ -1557,7 +1557,7 @@ export const ChatInput = memo(function ChatInput({
         capture="environment"
         tabIndex={-1}
         className="sr-only"
-        aria-label="Take or attach a photo"
+        aria-label={t('chat.takeOrAttachPhoto')}
         data-testid="photo-input"
         onChange={handleFileInputChange}
       />
@@ -1589,8 +1589,8 @@ export const ChatInput = memo(function ChatInput({
       <div className="flex items-center justify-end gap-1 pt-1">
         <button
           type="button"
-          aria-label="Attach a photo"
-          title="Attach a photo"
+          aria-label={t('chat.attachPhoto')}
+          title={t('chat.attachPhoto')}
           disabled={!activeSessionId}
           className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/80 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
           onClick={handlePhotoClick}
@@ -1601,17 +1601,17 @@ export const ChatInput = memo(function ChatInput({
           type="button"
           aria-label={
             !dictation.supported
-              ? 'Voice dictation not available'
+              ? t('chat.dictationUnavailable')
               : dictation.listening
-                ? 'Stop voice dictation'
-                : 'Start voice dictation'
+                ? t('chat.stopDictation')
+                : t('chat.startDictation')
           }
           title={
             dictation.supported
               ? dictation.listening
-                ? 'Stop voice dictation'
-                : 'Voice dictation'
-              : 'Voice dictation not available in this browser (on iOS, use the keyboard microphone key)'
+                ? t('chat.stopDictation')
+                : t('chat.dictation')
+              : t('chat.dictationUnavailableHint')
           }
           aria-pressed={dictation.listening}
           disabled={!dictation.supported || !activeSessionId}

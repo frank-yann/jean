@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { translate } from '@/i18n'
 import { usePreferences } from '@/services/preferences'
 import { projectsQueryKeys, useCreateWorktree } from '@/services/projects'
 import {
@@ -32,9 +33,7 @@ export function useRunTaskButton(
       try {
         await runTaskButton(button, projectId, preferences, {
           ...createTaskButtonDeps(createWorktree.mutateAsync, preferences, () =>
-            toast.info(
-              'no author chat session: new session, result not returned'
-            )
+            toast.info(translate('tasks.noAuthorSession'))
           ),
           getSelectedWorktree: () => {
             const targetId = getTargetId()
@@ -47,7 +46,7 @@ export function useRunTaskButton(
         })
       } catch (error) {
         logTaskButtonError(button, error)
-        toast.error(`${button.label} failed`, {
+        toast.error(translate('tasks.runFailed', { label: button.label }), {
           description: error instanceof Error ? error.message : String(error),
         })
       } finally {
