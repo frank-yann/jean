@@ -1,6 +1,6 @@
 'use client'
 
-import { getLocaleTag } from '@/i18n'
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import * as React from 'react'
 import {
   ChevronDownIcon,
@@ -28,6 +28,7 @@ function Calendar({
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>['variant']
 }) {
+  useLocaleTag()
   const defaultClassNames = getDefaultClassNames()
 
   return (
@@ -183,6 +184,7 @@ function CalendarDayButton({
   modifiers,
   ...props
 }: React.ComponentProps<typeof DayButton>) {
+  useLocaleTag()
   const defaultClassNames = getDefaultClassNames()
 
   const ref = React.useRef<HTMLButtonElement>(null)

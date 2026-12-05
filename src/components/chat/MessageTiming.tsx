@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { useLocaleTag } from '@/i18n'
 import { formatDuration, formatLocalTime } from './time-utils'
 
 /**
@@ -18,6 +19,7 @@ export function MessageTiming({
   timestamp: number
   children?: ReactNode
 }) {
+  useLocaleTag()
   const [showTime, setShowTime] = useState(false)
   const hasTime = timestamp > 0
 

@@ -1,4 +1,4 @@
-import { getLocaleTag } from '@/i18n'
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import type React from 'react'
 import { ClaudeIcon } from '@/components/icons/ClaudeIcon'
 import { CodexIcon } from '@/components/icons/CodexIcon'
@@ -139,6 +139,7 @@ export function UsageEntryWindows({
   entry: UsageEntry
   className?: string
 }) {
+  useLocaleTag()
   const nowMs = useNow()
   const windows = [
     { label: entry.sessionLabel, usage: entry.session },

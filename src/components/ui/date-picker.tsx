@@ -1,4 +1,4 @@
-import { getLocaleTag } from '@/i18n'
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import * as React from 'react'
 import { ChevronDownIcon } from '@/components/icons/reicon'
 
@@ -23,6 +23,7 @@ function DatePicker({
   placeholder = 'Select date',
   className,
 }: DatePickerProps) {
+  useLocaleTag()
   const [open, setOpen] = React.useState(false)
 
   return (

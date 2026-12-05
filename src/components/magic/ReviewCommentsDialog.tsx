@@ -1,4 +1,4 @@
-import { getLocaleTag } from '@/i18n'
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import {
   useCallback,
   useEffect,
@@ -324,6 +324,7 @@ function EmptyState({
 }
 
 export function ReviewCommentsDialog() {
+  useLocaleTag()
   const { reviewCommentsModalOpen, setReviewCommentsModalOpen } = useUIStore()
   const selectedProjectId = useProjectsStore(state => state.selectedProjectId)
   const { data: worktrees } = useWorktrees(selectedProjectId)

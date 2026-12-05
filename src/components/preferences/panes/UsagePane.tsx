@@ -1,4 +1,4 @@
-import { getLocaleTag } from '@/i18n'
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import React, { useCallback } from 'react'
 import { Loader2, RefreshCw } from '@/components/icons/reicon'
 import { Button } from '@/components/ui/button'
@@ -269,6 +269,7 @@ function CodexUsageBody({
 }
 
 export const UsagePane: React.FC = () => {
+  useLocaleTag()
   const claudeStatus = useClaudeCliStatus()
   const claudeAuth = useClaudeCliAuth({
     enabled: !!claudeStatus.data?.installed,

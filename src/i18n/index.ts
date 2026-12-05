@@ -90,6 +90,10 @@ export function setLocale(preference: LocalePreference) {
     // Keep the in-memory choice for this run.
   }
   applyDocumentLanguage()
+  notifyListeners()
+}
+
+function notifyListeners() {
   for (const listener of listeners) listener()
 }
 
@@ -121,6 +125,14 @@ export function useT() {
     },
     [locale]
   )
+}
+
+/**
+ * Re-renders the caller when the language changes and returns the BCP 47 tag.
+ * Call it in any component that formats dates or numbers with `getLocaleTag()`.
+ */
+export function useLocaleTag(): string {
+  return useSyncExternalStore(subscribe, getLocaleTag, () => 'en-US')
 }
 
 /** The stored preference (`system` included) and its setter, for the selector. */

@@ -1,4 +1,4 @@
-import { getLocaleTag } from '@/i18n'
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { SettingsSection } from '@/components/preferences/SettingsSection'
 import { InlineField } from '@/components/preferences/InlineField'
@@ -520,6 +520,7 @@ function StatusRow({
 }
 
 function AutoFixStatusSection({ projectId }: { projectId: string }) {
+  useLocaleTag()
   const {
     data: status,
     dataUpdatedAt,

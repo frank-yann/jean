@@ -1,4 +1,4 @@
-import { getLocaleTag } from '@/i18n'
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import { useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { KeyRound, Trash2 } from '@/components/icons/reicon'
@@ -43,6 +43,7 @@ function retentionText(entry: SecretEntry): string {
  * this chat.
  */
 export function SecretListCard({ sessionId }: { sessionId: string }) {
+  useLocaleTag()
   const queryClient = useQueryClient()
   const [allOwners, setAllOwners] = useState(false)
   const { data: secrets, isLoading } = useQuery({

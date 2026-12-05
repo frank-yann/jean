@@ -1,4 +1,4 @@
-import { getLocaleTag } from '@/i18n'
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import { useState, useMemo, useCallback, memo, useTransition } from 'react'
 import {
   FileText,
@@ -99,6 +99,7 @@ export const MemoizedFileDiff = memo(
     onViewedChange,
     viewed = false,
   }: MemoizedFileDiffProps) {
+    useLocaleTag()
     const [forceShow, setForceShow] = useState(false)
     const [isLoadingDiff, startLoadingDiff] = useTransition()
 

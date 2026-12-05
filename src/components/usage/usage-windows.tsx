@@ -1,4 +1,4 @@
-import { getLocaleTag } from '@/i18n'
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import type React from 'react'
 import { AlertTriangle, CheckCircle } from '@/components/icons/reicon'
 import {
@@ -109,6 +109,7 @@ function UsagePaceChart({
   usedPercent: number
   pace: UsagePace
 }) {
+  useLocaleTag()
   const nowX = pace.elapsed * 100
   const projected = pace.projectedPercent
   // The projection stops at reset, or where it crosses the limit.
@@ -277,6 +278,7 @@ function ResetLine({
   nowMs: number
   children?: React.ReactNode
 }) {
+  useLocaleTag()
   if (!resetsAt) return null
   return (
     <Tooltip>

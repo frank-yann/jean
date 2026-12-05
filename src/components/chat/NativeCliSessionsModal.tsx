@@ -1,4 +1,4 @@
-import { getLocaleTag } from '@/i18n'
+import { getLocaleTag, useLocaleTag } from '@/i18n'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -131,6 +131,7 @@ export function NativeCliSessionsModal({
   onOpenSessionModal,
   autoStartNew = false,
 }: NativeCliSessionsModalProps) {
+  useLocaleTag()
   const [openingSessionId, setOpeningSessionId] = useState<string | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
   const newSessionButtonRef = useRef<HTMLButtonElement>(null)
