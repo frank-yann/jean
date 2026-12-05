@@ -22,6 +22,18 @@ const button: TaskButton = {
   create_worktree: true,
 }
 
+const selectedWorktree = {
+  id: 'wt-selected',
+  project_id: 'p-1',
+  name: 'selected',
+  path: '/w/selected',
+  branch: 'selected',
+  created_at: 0,
+  order: 0,
+  session_type: 'worktree',
+  status: 'ready',
+} satisfies Worktree
+
 function makeDeps(calls: string[], pendingPolls = 0): TaskButtonDeps {
   let polls = 0
   const worktree = (status: Worktree['status']) =>
@@ -58,9 +70,11 @@ describe('runTaskButton', () => {
   it('creates worktree, then session, then sends the prompt, then opens', async () => {
     const calls: string[] = []
     const deps = makeDeps(calls)
+    deps.getSelectedWorktree = vi.fn(() => selectedWorktree)
     const result = await runTaskButton(button, 'p-1', undefined, deps)
 
     expect(calls).toEqual(['worktree', 'session', 'message', 'open'])
+    expect(deps.getSelectedWorktree).not.toHaveBeenCalled()
     expect(result).toEqual({ worktreeId: 'wt-1', sessionId: 's-1' })
     expect(deps.createWorktree).toHaveBeenCalledWith({
       projectId: 'p-1',
@@ -107,11 +121,59 @@ describe('runTaskButton', () => {
       deps
     )
     expect(calls).toEqual(['base', 'session', 'message', 'open'])
+    expect(deps.openBaseWorktree).toHaveBeenCalledWith('p-1')
     expect(deps.createWorktree).not.toHaveBeenCalled()
     expect(deps.sendPrompt).toHaveBeenCalledWith(
       expect.objectContaining({ model: 'sonnet', backend: 'claude' })
     )
   })
+
+  it('runs the task in the selected ready worktree of the project', async () => {
+    const calls: string[] = []
+    const deps = makeDeps(calls)
+    deps.getSelectedWorktree = () => selectedWorktree
+    const result = await runTaskButton(
+      { ...button, create_worktree: false },
+      'p-1',
+      undefined,
+      deps
+    )
+
+    expect(calls).toEqual(['session', 'message', 'open'])
+    expect(result).toEqual({
+      worktreeId: selectedWorktree.id,
+      sessionId: 's-1',
+    })
+    expect(deps.prepareSession).toHaveBeenCalledWith(
+      expect.objectContaining({
+        worktreeId: selectedWorktree.id,
+        worktreePath: selectedWorktree.path,
+      })
+    )
+  })
+
+  it.each([
+    ['from another project', { project_id: 'p-2' }],
+    ['a base session', { session_type: 'base' }],
+    ['still pending', { status: 'pending' }],
+  ] satisfies [string, Partial<Worktree>][])(
+    'uses the base worktree when the selection is %s',
+    async (_, overrides) => {
+      const calls: string[] = []
+      const deps = makeDeps(calls)
+      deps.getSelectedWorktree = () => ({ ...selectedWorktree, ...overrides })
+
+      await runTaskButton(
+        { ...button, create_worktree: false },
+        'p-1',
+        undefined,
+        deps
+      )
+
+      expect(calls).toEqual(['base', 'session', 'message', 'open'])
+      expect(deps.openBaseWorktree).toHaveBeenCalledWith('p-1')
+    }
+  )
 
   it('does not send anything when the worktree fails', async () => {
     const calls: string[] = []

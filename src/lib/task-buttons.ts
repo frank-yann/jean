@@ -20,6 +20,8 @@ export interface TaskButtonDeps {
   }) => Promise<Worktree>
   /** Base session worktree of the project (created when missing). */
   openBaseWorktree: (projectId: string) => Promise<Worktree>
+  /** Worktree selected in the UI when the button is clicked. */
+  getSelectedWorktree?: () => Worktree | undefined
   /** Current state of a worktree, used to wait for `ready`. */
   getWorktree: (worktreeId: string) => Promise<Worktree>
   /**
@@ -142,12 +144,21 @@ export async function runTaskButton(
   const backend = button.backend?.trim() || resolveBackend(model)
   const name = taskButtonSessionName(button)
 
-  let worktree = button.create_worktree
-    ? await deps.createWorktree({
-        projectId,
-        customName: taskButtonWorktreeName(button),
-      })
-    : await deps.openBaseWorktree(projectId)
+  let worktree: Worktree
+  if (button.create_worktree) {
+    worktree = await deps.createWorktree({
+      projectId,
+      customName: taskButtonWorktreeName(button),
+    })
+  } else {
+    const selected = deps.getSelectedWorktree?.()
+    worktree =
+      selected?.project_id === projectId &&
+      selected.session_type !== 'base' &&
+      selected.status === 'ready'
+        ? selected
+        : await deps.openBaseWorktree(projectId)
+  }
   worktree = await waitForWorktreeReady(worktree, deps)
 
   const session = await deps.prepareSession({

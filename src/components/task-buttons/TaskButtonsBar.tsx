@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from '@/components/icons/reicon'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { usePreferences } from '@/services/preferences'
-import { useCreateWorktree } from '@/services/projects'
+import { projectsQueryKeys, useCreateWorktree } from '@/services/projects'
+import { useProjectsStore } from '@/store/projects-store'
 import {
   createTaskButtonDeps,
   logTaskButtonError,
@@ -11,6 +13,7 @@ import {
   runTaskButton,
 } from '@/lib/task-buttons'
 import type { TaskButton } from '@/types/preferences'
+import type { Worktree } from '@/types/projects'
 
 /**
  * Quick-action buttons configured in `preferences.task_buttons`. One click
@@ -19,6 +22,7 @@ import type { TaskButton } from '@/types/preferences'
 export function TaskButtonsBar({ projectId }: { projectId: string }) {
   const { data: preferences } = usePreferences()
   const createWorktree = useCreateWorktree()
+  const queryClient = useQueryClient()
   const [runningId, setRunningId] = useState<string | null>(null)
   const buttons = normalizeTaskButtons(preferences?.task_buttons)
 
@@ -26,12 +30,19 @@ export function TaskButtonsBar({ projectId }: { projectId: string }) {
     async (button: TaskButton) => {
       setRunningId(button.id)
       try {
-        await runTaskButton(
-          button,
-          projectId,
-          preferences,
-          createTaskButtonDeps(createWorktree.mutateAsync, preferences)
-        )
+        await runTaskButton(button, projectId, preferences, {
+          ...createTaskButtonDeps(createWorktree.mutateAsync, preferences),
+          getSelectedWorktree: () => {
+            const { selectedWorktreeId } = useProjectsStore.getState()
+            const selected = queryClient
+              .getQueryData<Worktree[]>(projectsQueryKeys.worktrees(projectId))
+              ?.find(worktree => worktree.id === selectedWorktreeId)
+            // Server-backed worktrees can omit the client-side status.
+            return (
+              selected && { ...selected, status: selected.status ?? 'ready' }
+            )
+          },
+        })
       } catch (error) {
         logTaskButtonError(button, error)
         toast.error(`${button.label} failed`, {
@@ -41,7 +52,7 @@ export function TaskButtonsBar({ projectId }: { projectId: string }) {
         setRunningId(null)
       }
     },
-    [projectId, preferences, createWorktree.mutateAsync]
+    [projectId, preferences, createWorktree.mutateAsync, queryClient]
   )
 
   if (buttons.length === 0) return null
