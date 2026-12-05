@@ -15,7 +15,8 @@ use serde_json::{json, Value};
 
 use crate::jean_mcp_core::{
     handle_protocol_message, jsonrpc_error, ToolCallRequest, CLAUDE_PERMISSION_PROMPT_TOOL,
-    JEAN_MCP_DEPTH_ENV, JEAN_MCP_SESSION_ENV, JEAN_MCP_SOCKET_ENV, JEAN_MCP_TOKEN_ENV,
+    JEAN_MCP_DEPTH_ENV, JEAN_MCP_SESSION_ENV, JEAN_MCP_SESSION_OVERRIDE_ENV, JEAN_MCP_SOCKET_ENV,
+    JEAN_MCP_TOKEN_ENV,
 };
 
 /// Default wait for a parent response.
@@ -77,8 +78,18 @@ fn parent_connection() -> Result<(String, String, String), String> {
         std::env::var(JEAN_MCP_SOCKET_ENV).map_err(|_| format!("Missing {JEAN_MCP_SOCKET_ENV}"))?;
     let token =
         std::env::var(JEAN_MCP_TOKEN_ENV).map_err(|_| format!("Missing {JEAN_MCP_TOKEN_ENV}"))?;
-    let source = std::env::var(JEAN_MCP_SESSION_ENV).unwrap_or_else(|_| "anon".to_string());
+    let source = session_source(
+        std::env::var(JEAN_MCP_SESSION_OVERRIDE_ENV).ok(),
+        std::env::var(JEAN_MCP_SESSION_ENV).ok(),
+    );
     Ok((socket, token, source))
+}
+
+fn session_source(override_id: Option<String>, persistent_id: Option<String>) -> String {
+    override_id
+        .filter(|value| !value.trim().is_empty())
+        .or_else(|| persistent_id.filter(|value| !value.trim().is_empty()))
+        .unwrap_or_else(|| "anon".to_string())
 }
 
 fn proxy_tool_call(tool_call: ToolCallRequest) -> Result<Value, String> {
@@ -233,7 +244,20 @@ mod tests {
     use serde_json::json;
     use std::io::{self, Write};
 
-    use super::{block_on_isolated, parent_error_message, serve};
+    use super::{block_on_isolated, parent_error_message, serve, session_source};
+
+    #[test]
+    fn mcp_session_source_prefers_native_override_and_falls_back() {
+        let value = |s: &str| Some(s.to_string());
+        assert_eq!(
+            session_source(value("native-id"), value("manual-id")),
+            "native-id"
+        );
+        assert_eq!(session_source(None, value("manual-id")), "manual-id");
+        assert_eq!(session_source(value(" "), value("manual-id")), "manual-id");
+        assert_eq!(session_source(None, None), "anon");
+        assert_eq!(session_source(value(""), value("")), "anon");
+    }
 
     async fn sleep_then(value: u32) -> u32 {
         tokio::time::sleep(std::time::Duration::from_millis(1)).await;
@@ -290,6 +314,16 @@ mod tests {
     }
 
     const PING: &[u8] = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n";
+
+    #[test]
+    fn tools_list_exposes_create_worktree_over_stdio() {
+        let request = b"{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}\n";
+        let mut out = Vec::new();
+        serve(request.as_slice(), &mut out).unwrap();
+        let response: serde_json::Value = serde_json::from_slice(&out).unwrap();
+        let tools = response["result"]["tools"].as_array().unwrap();
+        assert!(tools.iter().any(|tool| tool["name"] == "create_worktree"));
+    }
 
     #[test]
     fn closed_stdout_ends_session_cleanly() {

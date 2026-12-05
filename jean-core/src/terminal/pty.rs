@@ -316,6 +316,7 @@ pub fn spawn_terminal(
     #[cfg(unix)]
     apply_terminal_locale_env(&mut cmd);
     cmd.env("JEAN_WORKTREE_PATH", &worktree_path);
+    apply_mcp_session_env(&mut cmd, session_id.as_deref());
 
     // Spawn the shell
     let child = pair.slave.spawn_command(cmd).map_err(|e| {
@@ -501,6 +502,14 @@ pub fn spawn_terminal(
     });
 
     Ok(())
+}
+
+fn apply_mcp_session_env(cmd: &mut CommandBuilder, session_id: Option<&str>) {
+    let key = crate::jean_mcp_core::JEAN_MCP_SESSION_OVERRIDE_ENV;
+    match session_id.filter(|id| !id.trim().is_empty()) {
+        Some(id) => cmd.env(key, id),
+        None => cmd.env_remove(key),
+    }
 }
 
 const EXIT_POLL_INTERVAL: Duration = Duration::from_millis(250);
@@ -704,6 +713,55 @@ mod tests {
     use super::{effective_pty_size, is_windows_batch_file, wsl_exec_args};
     #[cfg(unix)]
     use super::{terminal_utf8_locale_overrides, ParentLocale};
+
+    #[test]
+    fn mcp_session_env_is_scoped_to_terminal_session() {
+        let mut cmd = portable_pty::CommandBuilder::new("shell");
+        super::apply_mcp_session_env(&mut cmd, Some("session-1"));
+        assert_eq!(
+            cmd.get_env(crate::jean_mcp_core::JEAN_MCP_SESSION_OVERRIDE_ENV)
+                .unwrap(),
+            "session-1"
+        );
+        super::apply_mcp_session_env(&mut cmd, None);
+        assert!(cmd
+            .get_env(crate::jean_mcp_core::JEAN_MCP_SESSION_OVERRIDE_ENV)
+            .is_none());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn mcp_session_env_reaches_pty_descendants() {
+        use std::io::Read;
+        let pair = portable_pty::native_pty_system()
+            .openpty(portable_pty::PtySize {
+                rows: 24,
+                cols: 80,
+                pixel_width: 0,
+                pixel_height: 0,
+            })
+            .unwrap();
+        let mut cmd = portable_pty::CommandBuilder::new("/bin/sh");
+        cmd.args([
+            "-c",
+            "/bin/sh -c 'printf %s \"$JEAN_MCP_SESSION_OVERRIDE\"'; :",
+        ]);
+        super::apply_mcp_session_env(&mut cmd, Some("native-session-123"));
+        let mut child = pair.slave.spawn_command(cmd).unwrap();
+        drop(pair.slave);
+        let mut output = String::new();
+        let read_result = pair
+            .master
+            .try_clone_reader()
+            .unwrap()
+            .read_to_string(&mut output);
+        // Linux PTYs can report EIO instead of EOF when the slave closes.
+        if let Err(error) = read_result {
+            assert_eq!(error.raw_os_error(), Some(libc::EIO));
+        }
+        assert!(child.wait().unwrap().success());
+        assert_eq!(output, "native-session-123");
+    }
 
     #[test]
     fn interrupt_and_suspend_bytes_are_recognized() {

@@ -4071,9 +4071,6 @@ pub fn load_preferences_sync(app: &AppHandle) -> Result<AppPreferences, String> 
         serde_json::from_str(&contents).map_err(|e| format!("Failed to parse preferences: {e}"))?;
     let mut preferences: AppPreferences = serde_json::from_value(raw_preferences.clone())
         .map_err(|e| format!("Failed to parse preferences: {e}"))?;
-    // Jean MCP is a required runtime service. Keep the legacy field for
-    // preference-file compatibility, but never honor an old disabled value.
-    preferences.jean_mcp_enabled = true;
     preferences.magic_prompts.migrate_defaults();
     migrate_plan_default_execution_mode(&mut preferences);
     migrate_final_review_preferences(&mut preferences, &raw_preferences);
@@ -4118,10 +4115,6 @@ async fn load_preferences(app: AppHandle) -> Result<AppPreferences, String> {
     // Migrate legacy default Claude model names to the 1M variants where
     // available so hidden non-1M defaults do not render blank in settings.
     needs_resave |= migrate_final_review_preferences(&mut preferences, &raw_preferences);
-    if !preferences.jean_mcp_enabled {
-        preferences.jean_mcp_enabled = true;
-        needs_resave = true;
-    }
     match normalize_browser_default_host(preferences.browser_default_host.clone()) {
         Ok(host) if host != preferences.browser_default_host => {
             preferences.browser_default_host = host;
@@ -4265,8 +4258,6 @@ async fn save_preferences(app: AppHandle, mut preferences: AppPreferences) -> Re
     }
 
     let mut prefs_for_disk = preferences;
-    // Jean MCP is mandatory. Normalize stale clients and hand-edited files.
-    prefs_for_disk.jean_mcp_enabled = true;
 
     if prefs_for_disk.jean_mcp_enabled
         && prefs_for_disk
@@ -5704,9 +5695,11 @@ pub async fn start_runtime_services(context: RuntimeContext) -> Result<(), Strin
     // Integrations are repaired on every launch. Do this outside the startup
     // path because agent-browser can download Chromium on first use.
     let agent_browser_enabled = preferences.agent_browser_enabled;
+    let jean_mcp_enabled = preferences.jean_mcp_enabled;
     async_runtime::spawn(async move {
         if let Err(error) =
-            jean_mcp_config::install_jean_mcp_config_impl(context.clone(), None, None).await
+            jean_mcp_config::install_jean_mcp_config_on_startup(context.clone(), jean_mcp_enabled)
+                .await
         {
             log::warn!("Failed to activate required Jean MCP configs: {error}");
         }
@@ -6070,6 +6063,27 @@ pub async fn run_server() -> Result<(), String> {
     if let Err(error) = sync_jean_mcp_socket_from_preferences(context.clone(), &preferences).await {
         log::warn!("Failed to start Jean MCP proxy socket: {error}");
     }
+    let mcp_context = context.clone();
+    let jean_mcp_enabled = preferences.jean_mcp_enabled;
+    async_runtime::spawn(async move {
+        match jean_mcp_config::install_jean_mcp_config_on_startup(mcp_context, jean_mcp_enabled)
+            .await
+        {
+            Ok(results) => {
+                for result in results
+                    .into_iter()
+                    .filter(|result| result.status == "error")
+                {
+                    log::warn!(
+                        "Failed to activate Jean MCP config for {}: {}",
+                        result.backend,
+                        result.message
+                    );
+                }
+            }
+            Err(error) => log::warn!("Failed to activate required Jean MCP configs: {error}"),
+        }
+    });
     let overrides = HttpServerOverrides {
         host: cli.host,
         port: cli.port,
