@@ -4,6 +4,7 @@ import type { CliBackend } from '@/types/preferences'
 export type NativeTerminalBackend = 'claude' | 'codex' | 'opencode' | 'pi'
 
 export interface NativeTerminalLaunch {
+  backend: NativeTerminalBackend
   command: string
   args: string[]
 }
@@ -19,17 +20,33 @@ export function isNativeTerminalBackend(
   )
 }
 
-export function getNativeSessionId(session: Session): string | null {
-  if (session.backend === 'claude') {
+export function getTerminalBackend(session: Session): Session['backend'] {
+  const basename = session.terminal_command
+    ?.trim()
+    .split(/[\\/]/)
+    .pop()
+    ?.replace(/\.(exe|cmd)$/i, '')
+  const backend = (Object.keys(NATIVE_CLI_COMMANDS) as CliBackend[]).find(
+    name =>
+      isNativeTerminalBackend(name) && NATIVE_CLI_COMMANDS[name] === basename
+  )
+  return backend ?? session.backend
+}
+
+export function getNativeSessionId(
+  session: Session,
+  backend = session.backend
+): string | null {
+  if (backend === 'claude') {
     return session.claude_session_id ?? null
   }
-  if (session.backend === 'codex') {
+  if (backend === 'codex') {
     return session.codex_thread_id ?? null
   }
-  if (session.backend === 'opencode') {
+  if (backend === 'opencode') {
     return session.opencode_session_id ?? null
   }
-  if (session.backend === 'pi') {
+  if (backend === 'pi') {
     return session.pi_session_id ?? null
   }
   return null
@@ -120,22 +137,25 @@ export function buildNativeResumeArgs(
   return [...stripPiSessionArgs(persistedArgs), '--session', nativeSessionId]
 }
 
-export function hasLegacyNativeResumeArgs(session: Session): boolean {
+export function hasLegacyNativeResumeArgs(
+  session: Session,
+  backend = session.backend
+): boolean {
   const args = session.terminal_command_args ?? []
-  if (session.backend === 'claude') {
+  if (backend === 'claude') {
     return args.some(
       arg => arg === '--resume' || arg === '-r' || arg.startsWith('--resume=')
     )
   }
-  if (session.backend === 'codex') {
+  if (backend === 'codex') {
     return args.includes('resume')
   }
-  if (session.backend === 'opencode') {
+  if (backend === 'opencode') {
     return args.some(
       arg => arg === '--session' || arg === '-s' || arg.startsWith('--session=')
     )
   }
-  if (session.backend === 'pi') {
+  if (backend === 'pi') {
     return args.some(
       arg =>
         arg === '--session' ||
@@ -150,27 +170,28 @@ export function hasLegacyNativeResumeArgs(session: Session): boolean {
 export function getNativeTerminalResumeLaunch(
   session: Session
 ): NativeTerminalLaunch | null {
-  if (!isNativeTerminalBackend(session.backend)) {
-    return null
-  }
-
   const command = session.terminal_command
   if (!command) return null
 
-  const nativeSessionId = getNativeSessionId(session)
+  const backend = getTerminalBackend(session)
+  if (!isNativeTerminalBackend(backend)) return null
+
+  const nativeSessionId = getNativeSessionId(session, backend)
   if (nativeSessionId) {
     return {
+      backend,
       command,
       args: buildNativeResumeArgs(
-        session.backend,
+        backend,
         nativeSessionId,
         session.terminal_command_args ?? []
       ),
     }
   }
 
-  if (hasLegacyNativeResumeArgs(session)) {
+  if (hasLegacyNativeResumeArgs(session, backend)) {
     return {
+      backend,
       command,
       args: session.terminal_command_args ?? [],
     }

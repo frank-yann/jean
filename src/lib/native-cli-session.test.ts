@@ -99,8 +99,41 @@ describe('getNativeTerminalResumeLaunch', () => {
         })
       )
     ).toEqual({
+      backend: 'claude',
       command: '/usr/local/bin/claude',
       args: ['--resume', 'claude-session'],
+    })
+  })
+
+  it('resumes the persisted Claude terminal after a Codex chat run', () => {
+    const command = '/home/fy-harnais/.local/bin/claude'
+    const claudeSessionId = '5d86ba35-0000-4000-8000-000000000001'
+    const codexThreadId = '01a246a3-0000-4000-8000-000000000002'
+
+    expect(
+      getNativeTerminalResumeLaunch(
+        session({
+          backend: 'codex',
+          terminal_command: command,
+          terminal_command_args: [
+            '--permission-mode',
+            'bypassPermissions',
+            '--session-id',
+            claudeSessionId,
+          ],
+          claude_session_id: claudeSessionId,
+          codex_thread_id: codexThreadId,
+        })
+      )
+    ).toEqual({
+      backend: 'claude',
+      command,
+      args: [
+        '--permission-mode',
+        'bypassPermissions',
+        '--resume',
+        claudeSessionId,
+      ],
     })
   })
 
@@ -113,6 +146,7 @@ describe('getNativeTerminalResumeLaunch', () => {
 
     expect(hasLegacyNativeResumeArgs(legacy)).toBe(true)
     expect(getNativeTerminalResumeLaunch(legacy)).toEqual({
+      backend: 'codex',
       command: '/usr/local/bin/codex',
       args: ['resume', 'legacy-thread'],
     })
@@ -129,6 +163,7 @@ describe('getNativeTerminalResumeLaunch', () => {
         })
       )
     ).toEqual({
+      backend: 'pi',
       command: '/usr/local/bin/pi',
       args: ['--session', 'pi-session'],
     })

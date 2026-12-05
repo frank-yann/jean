@@ -928,7 +928,7 @@ export function getResumeArgs(
     return {
       command: preferResolvedCliCommand(
         nativeLaunch.command,
-        bareCommandForBackend(session.backend),
+        bareCommandForBackend(nativeLaunch.backend),
         resolved
       ),
       args: nativeLaunch.args,

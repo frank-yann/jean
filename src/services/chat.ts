@@ -40,7 +40,10 @@ import { useChatStore } from '@/store/chat-store'
 import { useUIStore } from '@/store/ui-store'
 import { useTerminalStore } from '@/store/terminal-store'
 import { clearSessionScrollState } from '@/components/chat/session-scroll-state'
-import { isNativeTerminalBackend } from '@/lib/native-cli-session'
+import {
+  getTerminalBackend,
+  isNativeTerminalBackend,
+} from '@/lib/native-cli-session'
 import { getResumeArgs } from '@/components/chat/session-card-utils'
 import {
   openSessions,
@@ -227,7 +230,7 @@ export async function reconnectNativeCliSession(
   } = options ?? {}
   // When terminal_command is a bare name (e.g. jean-managed grok not on PATH),
   // resolve to the absolute path from check_*_cli_installed.
-  const resolvedCommand = await resolveBackendCliPath(session.backend)
+  const resolvedCommand = await resolveBackendCliPath(getTerminalBackend(session))
   const resume = getResumeArgs(session, { resolvedCommand })
   let launch =
     resume ??
