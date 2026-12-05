@@ -272,35 +272,42 @@ export function openSessions<T extends { archived_at?: number | null }>(
   return sessions.filter(session => !session.archived_at)
 }
 
+/**
+ * True for a chat session that was never used: no message, no run, nothing
+ * pending. Terminal sessions are never "unused". Sidebar lists come from
+ * `get_sessions` without message counts, and `total_runs`/`messages` are only
+ * filled by `get_session`, so the persisted last-run/last-message markers are
+ * the reliable signal.
+ */
+export function isNeverUsedChatSession(session: Session): boolean {
+  return (
+    !session.message_count &&
+    !session.messages?.length &&
+    session.last_message_at == null &&
+    session.last_run_status == null &&
+    session.last_run_started_at == null &&
+    !session.waiting_for_input &&
+    session.waiting_for_input_type == null &&
+    session.pending_plan_message_id == null &&
+    !session.pending_codex_user_input_requests?.length &&
+    !session.pending_codex_mcp_elicitation_requests?.length &&
+    !session.queued_messages?.length &&
+    session.scheduled_wakeup == null &&
+    session.delegated_by == null &&
+    session.primary_surface !== 'terminal'
+  )
+}
+
 export function sessionsForWorktreeSidebar(
   sessions: Session[],
   isBase: boolean,
   hasLiveActivity: (sessionId: string) => boolean
 ): Session[] {
   if (!isBase) return sessions
-
-  return sessions.filter(session => {
-    // Sidebar lists come from `get_sessions` without message counts, and
-    // `total_runs`/`messages` are only filled by `get_session`. The persisted
-    // last-run/last-message markers are the reliable "never used" signal.
-    const neverUsed =
-      !session.message_count &&
-      !session.messages?.length &&
-      session.last_message_at == null &&
-      session.last_run_status == null &&
-      session.last_run_started_at == null &&
-      !session.waiting_for_input &&
-      session.waiting_for_input_type == null &&
-      session.pending_plan_message_id == null &&
-      !session.pending_codex_user_input_requests?.length &&
-      !session.pending_codex_mcp_elicitation_requests?.length &&
-      !session.queued_messages?.length &&
-      session.scheduled_wakeup == null &&
-      session.delegated_by == null &&
-      session.primary_surface !== 'terminal'
-
-    return !neverUsed || hasLiveActivity(session.id)
-  })
+  return sessions.filter(
+    session =>
+      !isNeverUsedChatSession(session) || hasLiveActivity(session.id)
+  )
 }
 
 /**

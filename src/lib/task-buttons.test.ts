@@ -311,6 +311,43 @@ describe('task button passive returns', () => {
   })
 })
 
+describe('task button session reuse (D78)', () => {
+  afterEach(() => vi.mocked(invoke).mockReset())
+
+  async function prepare(active: Partial<Session>) {
+    vi.mocked(invoke).mockImplementation(async command => {
+      if (command === 'get_sessions')
+        return { active_session_id: active.id, sessions: [active] }
+      if (command === 'create_session') return { id: 'new' }
+      if (command === 'rename_session') return undefined
+      throw new Error(`Unexpected command: ${command}`)
+    })
+    const deps = createTaskButtonDeps(vi.fn(), undefined, vi.fn())
+    return deps.prepareSession({
+      worktreeId: 'w',
+      worktreePath: '/w',
+      name: 'Bouton',
+      backend: 'claude',
+    })
+  }
+
+  it('reuses an empty chat session', async () => {
+    const session = await prepare({ id: 'empty' })
+    expect(session.id).toBe('empty')
+    expect(invoke).toHaveBeenCalledWith('rename_session', expect.anything())
+  })
+
+  it.each<[string, Partial<Session>]>([
+    ['a terminal session', { id: 't', primary_surface: 'terminal' }],
+    ['a session with a finished run', { id: 'u', last_run_status: 'completed', last_run_started_at: 1 }],
+    ['a session with messages', { id: 'm', last_message_at: 1 }],
+  ])('creates a new session instead of taking over %s', async (_, active) => {
+    const session = await prepare(active)
+    expect(session.id).toBe('new')
+    expect(invoke).not.toHaveBeenCalledWith('rename_session', expect.anything())
+  })
+})
+
 describe('taskButtonWorktreeName', () => {
   it('slugifies labels with spaces and accents', () => {
     const now = new Date(2026, 11, 1, 9, 5, 7)

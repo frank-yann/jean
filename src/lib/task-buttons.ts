@@ -1,4 +1,5 @@
 import { invoke } from '@/lib/transport'
+import { isNeverUsedChatSession } from '@/components/chat/session-lifecycle'
 import { logger } from '@/lib/logger'
 import { resolveBackend } from '@/lib/model-utils'
 import { useChatStore } from '@/store/chat-store'
@@ -287,9 +288,16 @@ export function createTaskButtonDeps(
           ...(parent ? { parentSessionId: parent.id } : {}),
         })
       }
-      const initial =
-        sessions.sessions.find(s => s.id === sessions.active_session_id) ??
-        sessions.sessions[0]
+      // Reuse only an empty chat session (e.g. the one a new worktree gets).
+      // Never take over a terminal session or a session already in use: the
+      // run would land where the user is not looking (D78).
+      const initial = [
+        sessions.sessions.find(s => s.id === sessions.active_session_id),
+        sessions.sessions[0],
+      ].find(
+        (s): s is Session =>
+          s != null && s.archived_at == null && isNeverUsedChatSession(s)
+      )
       if (!initial) {
         return invoke<Session>('create_session', {
           worktreeId,
