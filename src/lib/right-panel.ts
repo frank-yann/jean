@@ -55,3 +55,17 @@ export function syncRightPanelSurface(
     ui.setFileBrowserVisible(false)
   }
 }
+
+/**
+ * Tabs to display: `tasks` is pinned first whenever task buttons exist, even
+ * when persisted UI state does not list it. Without buttons it follows the
+ * normal open/closed state.
+ */
+export function withPinnedTasksTab(
+  openTabs: RightPanelTab[],
+  hasTaskButtons: boolean
+): RightPanelTab[] {
+  const rest = openTabs.filter(id => id !== 'tasks')
+  if (hasTaskButtons) return ['tasks', ...rest]
+  return openTabs
+}

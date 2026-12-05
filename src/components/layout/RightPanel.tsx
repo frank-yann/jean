@@ -9,6 +9,7 @@ import {
   Folder,
   GitPullRequest,
   Globe,
+  ListChecks,
   Plus,
   ShieldAlert,
   Terminal,
@@ -28,6 +29,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip'
 import { TerminalView } from '@/components/chat/TerminalView'
+import { TaskButtonsPanel } from '@/components/task-buttons/TaskButtonsPanel'
+import { useT } from '@/i18n'
 import { BrowserView } from '@/components/browser/BrowserView'
 import { FileBrowserSidebar } from '@/components/file-browser/FileBrowserSidebar'
 import { GitHubItemView } from '@/components/github/GitHubItemPanel'
@@ -35,7 +38,12 @@ import { useAttachedGitHubItems } from '@/components/github/use-attached-github-
 import { cn } from '@/lib/utils'
 import { isNativeApp } from '@/lib/environment'
 import { useIsMobile } from '@/hooks/use-mobile'
-import { resolveRightPanelWorktreeId } from '@/lib/right-panel'
+import {
+  resolveRightPanelWorktreeId,
+  withPinnedTasksTab,
+} from '@/lib/right-panel'
+import { normalizeTaskButtons } from '@/lib/task-buttons'
+import { usePreferences } from '@/services/preferences'
 import { useUIStore, type RightPanelTab } from '@/store/ui-store'
 import { useChatStore } from '@/store/chat-store'
 import { useProjectsStore } from '@/store/projects-store'
@@ -61,6 +69,7 @@ const TABS: (PanelTab & { shortcut: string })[] = [
   { id: 'files', label: 'Files', icon: Folder, shortcut: 'F' },
   { id: 'terminal', label: 'Terminal', icon: Terminal, shortcut: 'T' },
   { id: 'browser', label: 'Browser', icon: Globe, shortcut: 'B' },
+  { id: 'tasks', label: 'Tasks', icon: ListChecks, shortcut: 'K' },
 ]
 
 const GITHUB_ITEM_ICONS: Record<GitHubItemType, typeof Folder> = {
@@ -110,9 +119,13 @@ function EmptyState({ children }: { children: React.ReactNode }) {
  * Visibility is `fileBrowserVisible` in the UI store.
  */
 export function RightPanel() {
+  const t = useT()
   const tab = useUIStore(state => state.rightPanelTab)
   const openTabs = useUIStore(state => state.rightPanelOpenTabs)
   const isMobile = useIsMobile()
+  const { data: preferences } = usePreferences()
+  const hasTaskButtons =
+    !isMobile && normalizeTaskButtons(preferences?.task_buttons).length > 0
   const zenMode = useUIStore(state => state.zenMode)
   // Desktop: Add tab lives in the window title bar
   const titleBarSlot = useTitleBarSlot(
@@ -152,14 +165,16 @@ export function RightPanel() {
   ).pullRequestShort
 
   const canShowWorktreeTab = !!worktreeId && !!worktreePath
-  const available = TABS.filter(t => {
-    if (t.id === 'browser') return isNativeApp() && !isServer
-    if (t.id === 'terminal') return !isServer
+  const available = TABS.filter(tabDef => {
+    if (tabDef.id === 'browser') return isNativeApp() && !isServer
+    if (tabDef.id === 'terminal') return !isServer
     return true
-  })
+  }).map(tabDef =>
+    tabDef.id === 'tasks' ? { ...tabDef, label: t('tasks.tab') } : tabDef
+  )
   // GitHub tabs are pinned first and cannot be closed
-  const tabs: PanelTab[] = openTabs.flatMap(id =>
-    available.filter(t => t.id === id)
+  const tabs: PanelTab[] = withPinnedTasksTab(openTabs, hasTaskButtons).flatMap(
+    id => available.filter(t => t.id === id)
   )
   const hasGitHubTab = githubItems.length > 0
   const activeTab =
@@ -217,17 +232,19 @@ export function RightPanel() {
         <TooltipContent side="bottom">Add tab</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="start" className="min-w-44">
-        {available.map(({ id, label, icon: Icon, shortcut }) => (
-          <DropdownMenuItem
-            key={id}
-            disabled={id !== 'files' && !canShowWorktreeTab}
-            onSelect={() => selectTab(id, worktreeId)}
-          >
-            <Icon className="size-4" />
-            {label}
-            <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>
-          </DropdownMenuItem>
-        ))}
+        {available
+          .filter(({ id }) => !(id === 'tasks' && hasTaskButtons))
+          .map(({ id, label, icon: Icon, shortcut }) => (
+            <DropdownMenuItem
+              key={id}
+              disabled={id !== 'files' && !canShowWorktreeTab}
+              onSelect={() => selectTab(id, worktreeId)}
+            >
+              <Icon className="size-4" />
+              {label}
+              <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>
+            </DropdownMenuItem>
+          ))}
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -287,14 +304,16 @@ export function RightPanel() {
                 <Icon className="size-3.5" />
                 {label}
               </button>
-              <button
-                type="button"
-                aria-label={`Close ${label} tab`}
-                onClick={() => closeTab(id)}
-                className="ml-0.5 mr-1 flex size-4 items-center justify-center rounded opacity-60 hover:bg-accent-foreground/10 hover:opacity-100 [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-hover/tab:opacity-60 focus-visible:opacity-100"
-              >
-                <X className="size-3" />
-              </button>
+              {!(id === 'tasks' && hasTaskButtons) && (
+                <button
+                  type="button"
+                  aria-label={`Close ${label} tab`}
+                  onClick={() => closeTab(id)}
+                  className="ml-0.5 mr-1 flex size-4 items-center justify-center rounded opacity-60 hover:bg-accent-foreground/10 hover:opacity-100 [@media(pointer:fine)]:opacity-0 [@media(pointer:fine)]:group-hover/tab:opacity-60 focus-visible:opacity-100"
+                >
+                  <X className="size-3" />
+                </button>
+              )}
             </div>
           ))}
           {!titleBarSlot && addTabMenu}
@@ -317,6 +336,7 @@ export function RightPanel() {
           <EmptyState>Add a tab with the + button.</EmptyState>
         )}
         {activeTab === 'files' && <FileBrowserSidebar />}
+        {activeTab === 'tasks' && <TaskButtonsPanel />}
         {activeTab === 'github' && githubItem && (
           <GitHubItemView key={JSON.stringify(githubItem)} {...githubItem} />
         )}

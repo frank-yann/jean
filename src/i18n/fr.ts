@@ -384,4 +384,10 @@ export const fr: Record<MessageKey, string> = {
   'appearance.weightNormal': 'Normal',
   'appearance.weightMedium': 'Moyen',
   'appearance.systemDefault': 'Par défaut du système',
+  'tasks.tab': 'Tâches',
+  'tasks.target': 'Cible',
+  'tasks.targetBase': 'base (main)',
+  'tasks.other': 'Autres',
+  'tasks.empty': 'Aucun bouton de tâche configuré.',
+  'tasks.noProject': 'Sélectionne un projet pour lancer des tâches.',
 }
