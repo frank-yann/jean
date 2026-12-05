@@ -3209,6 +3209,9 @@ pub struct TaskButton {
     /// Create a fresh worktree for the task (otherwise run on the base session).
     #[serde(default)]
     pub create_worktree: bool,
+    /// Return the task result to the active chat session in the target worktree.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub return_to_parent: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -6318,7 +6321,8 @@ mod task_buttons_tests {
                     "model": "gpt-5.4",
                     "effort": "high",
                     "execution_mode": "build",
-                    "create_worktree": true
+                    "create_worktree": true,
+                    "return_to_parent": true
                 },
                 { "id": "todo", "label": "To-do", "prompt": "Update the to-do." }
             ]
@@ -6338,6 +6342,7 @@ mod task_buttons_tests {
                 effort: Some("high".into()),
                 execution_mode: Some("build".into()),
                 create_worktree: true,
+                return_to_parent: Some(true),
             }
         );
         let minimal = &prefs.task_buttons[1];
@@ -6346,8 +6351,10 @@ mod task_buttons_tests {
         assert_eq!(minimal.effort, None);
         assert_eq!(minimal.execution_mode, None);
         assert!(!minimal.create_worktree);
+        assert_eq!(minimal.return_to_parent, None);
         // Round trip keeps the field.
         let back = serde_json::to_value(&prefs).unwrap();
+        assert_eq!(back["task_buttons"][0]["return_to_parent"], true);
         assert_eq!(back["task_buttons"][1]["id"], "todo");
     }
 }

@@ -23,6 +23,8 @@ export interface TaskButton {
   execution_mode?: 'plan' | 'build' | 'yolo' | 'supervised' | 'auto' | null
   /** Create a fresh worktree for the task (otherwise the base session is used). */
   create_worktree: boolean
+  /** Return the result to the active chat session in the target worktree. */
+  return_to_parent?: boolean
 }
 
 export interface MagicCodeReviewConfig {

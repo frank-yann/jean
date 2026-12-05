@@ -37,6 +37,12 @@ returns are included in the backend input. Their IDs are associated with that ru
 so a completed recovered run is not given the same context again. Ordinary MCP
 delegation without this parameter retains its queued update behavior.
 
+A child awaiting plan approval returns its plan as a completed result. A child
+awaiting an answer stays armed. A task button with `return_to_parent: true`
+creates a fresh child of the active chat session in its target worktree. If
+there is no eligible session, Jean shows an informational toast and runs the
+task through the usual session selection.
+
 ### GitHub issue and PR context scope
 
 `load_issue_context` and `load_pr_context` attach references to a session through Inject Context or the chat `#` picker. The chat `@` picker adds files, not issues or PRs. A worktree can also have issue or PR references from its creation. For each type independently, explicit session references replace worktree references in the loaded-context lists and AI prompts. If a session has no references of that type, the worktree references are the fallback. Older sessions can contain copied worktree references; when they also contain a distinct session reference, only the distinct reference is effective. Do not copy worktree references into new sessions or merge the two scopes in a new prompt path. The shared context files remain reference-counted.

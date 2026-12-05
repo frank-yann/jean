@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
+  createTaskButtonDeps,
   groupTaskButtons,
   normalizeTaskButtons,
   resolveTaskButtonTarget,
@@ -11,6 +12,13 @@ import {
 import type { TaskButton } from '@/types/preferences'
 import type { Worktree } from '@/types/projects'
 import type { Session } from '@/types/chat'
+import { invoke } from '@/lib/transport'
+import { useChatStore } from '@/store/chat-store'
+
+vi.mock('@/lib/transport', async importOriginal => ({
+  ...(await importOriginal<typeof import('@/lib/transport')>()),
+  invoke: vi.fn(),
+}))
 
 const button: TaskButton = {
   id: 'daily-note',
@@ -188,6 +196,103 @@ describe('runTaskButton', () => {
     )
     expect(deps.prepareSession).not.toHaveBeenCalled()
     expect(deps.sendPrompt).not.toHaveBeenCalled()
+  })
+})
+
+describe('task button passive returns', () => {
+  const author = {
+    id: 'author',
+    primary_surface: 'chat',
+  } satisfies Partial<Session>
+  const initial = { id: 'initial' }
+
+  afterEach(() => {
+    useChatStore.setState({ activeSessionIds: {} })
+    vi.mocked(invoke).mockReset()
+  })
+
+  async function launch(
+    returnToParent: boolean | undefined,
+    activeSession: Partial<Session> | undefined
+  ) {
+    useChatStore.setState({
+      activeSessionIds: activeSession
+        ? { [selectedWorktree.id]: author.id }
+        : {},
+    })
+    vi.mocked(invoke).mockImplementation(async command => {
+      switch (command) {
+        case 'get_sessions':
+          return {
+            active_session_id: initial.id,
+            sessions: activeSession ? [initial, activeSession] : [initial],
+          }
+        case 'create_session':
+          return { id: 'child' }
+        case 'rename_session':
+          return undefined
+        default:
+          throw new Error(`Unexpected command: ${command}`)
+      }
+    })
+    const onNoAuthorSession = vi.fn()
+    const sendPrompt = vi.fn(async () => {})
+    const result = await runTaskButton(
+      {
+        ...button,
+        create_worktree: false,
+        ...(returnToParent === undefined
+          ? {}
+          : { return_to_parent: returnToParent }),
+      },
+      'p-1',
+      undefined,
+      {
+        ...createTaskButtonDeps(vi.fn(), undefined, onNoAuthorSession),
+        getSelectedWorktree: () => selectedWorktree,
+        sendPrompt,
+        openSession: vi.fn(),
+      }
+    )
+    expect(sendPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId: result.sessionId })
+    )
+    return { result, onNoAuthorSession }
+  }
+
+  it('creates a fresh child linked to the active chat session in the store', async () => {
+    const { result, onNoAuthorSession } = await launch(true, author)
+    expect(invoke).toHaveBeenCalledWith('create_session', {
+      worktreeId: selectedWorktree.id,
+      worktreePath: selectedWorktree.path,
+      name: button.label,
+      backend: button.backend,
+      parentSessionId: author.id,
+    })
+    expect(invoke).not.toHaveBeenCalledWith('rename_session', expect.anything())
+    expect(result.sessionId).toBe('child')
+    expect(onNoAuthorSession).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['missing', undefined],
+    ['terminal', { ...author, primary_surface: 'terminal' }],
+    ['archived', { ...author, archived_at: 123 }],
+  ] satisfies [string, Partial<Session> | undefined][])(
+    'continues with an informational notice when the author session is %s',
+    async (_, activeSession) => {
+      const { result, onNoAuthorSession } = await launch(true, activeSession)
+      expect(invoke).not.toHaveBeenCalledWith('create_session', expect.anything())
+      expect(result.sessionId).toBe(initial.id)
+      expect(onNoAuthorSession).toHaveBeenCalledOnce()
+    }
+  )
+
+  it('reuses the initial session without a notice when the field is omitted', async () => {
+    const { result, onNoAuthorSession } = await launch(undefined, author)
+    expect(invoke).not.toHaveBeenCalledWith('create_session', expect.anything())
+    expect(result.sessionId).toBe(initial.id)
+    expect(onNoAuthorSession).not.toHaveBeenCalled()
   })
 })
 

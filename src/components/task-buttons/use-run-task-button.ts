@@ -31,7 +31,9 @@ export function useRunTaskButton(
       setRunningId(button.id)
       try {
         await runTaskButton(button, projectId, preferences, {
-          ...createTaskButtonDeps(createWorktree.mutateAsync, preferences),
+          ...createTaskButtonDeps(createWorktree.mutateAsync, preferences, () =>
+            toast.info('no author session: result not returned')
+          ),
           getSelectedWorktree: () => {
             const targetId = getTargetId()
             const target = queryClient

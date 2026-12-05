@@ -25,14 +25,15 @@ export interface TaskButtonDeps {
   /** Current state of a worktree, used to wait for `ready`. */
   getWorktree: (worktreeId: string) => Promise<Worktree>
   /**
-   * Session to run the task in: the worktree's initial session (renamed to
-   * `name`), or a new one when the worktree has none.
+   * Reuse the initial session when available, or create a fresh child for
+   * a passive return to the active chat session.
    */
   prepareSession: (args: {
     worktreeId: string
     worktreePath: string
     name: string
     backend?: string
+    returnToParent?: boolean
   }) => Promise<Session>
   /** Persist selections on the session and send the prompt. */
   sendPrompt: (args: {
@@ -214,6 +215,7 @@ export async function runTaskButton(
     worktreePath: worktree.path,
     name,
     backend,
+    ...(button.return_to_parent && { returnToParent: true }),
   })
 
   await deps.sendPrompt({
@@ -245,7 +247,8 @@ export function createTaskButtonDeps(
     customName?: string
     background?: boolean
   }) => Promise<Worktree>,
-  preferences: AppPreferences | undefined
+  preferences: AppPreferences | undefined,
+  onNoAuthorSession: () => void
 ): TaskButtonDeps {
   return {
     createWorktree: ({ projectId, customName }) =>
@@ -253,12 +256,39 @@ export function createTaskButtonDeps(
     openBaseWorktree: projectId =>
       invoke<Worktree>('create_base_session', { projectId }),
     getWorktree: worktreeId => invoke<Worktree>('get_worktree', { worktreeId }),
-    prepareSession: async ({ worktreeId, worktreePath, name, backend }) => {
+    prepareSession: async ({
+      worktreeId,
+      worktreePath,
+      name,
+      backend,
+      returnToParent,
+    }) => {
+      const activeId = returnToParent
+        ? useChatStore.getState().getActiveSession(worktreeId)
+        : undefined
       const sessions = await invoke<WorktreeSessions>('get_sessions', {
         worktreeId,
         worktreePath,
         includeMessageCounts: false,
       })
+      if (returnToParent) {
+        const parent = sessions.sessions.find(
+          session =>
+            session.id === activeId &&
+            session.primary_surface !== 'terminal' &&
+            session.archived_at == null
+        )
+        if (parent) {
+          return invoke<Session>('create_session', {
+            worktreeId,
+            worktreePath,
+            name,
+            backend,
+            parentSessionId: parent.id,
+          })
+        }
+        onNoAuthorSession()
+      }
       const initial =
         sessions.sessions.find(s => s.id === sessions.active_session_id) ??
         sessions.sessions[0]

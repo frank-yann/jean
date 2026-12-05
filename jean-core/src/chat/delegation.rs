@@ -404,22 +404,23 @@ fn record_run_end(
     reply: &str,
 ) -> Option<(String, DelegationStatus)> {
     let last_run = metadata.runs.last();
-    if metadata.delegated_by.as_ref().is_some_and(|link| {
-        link.passive_return
-            && (last_run.is_none()
-                || last_run.is_some_and(|run| Some(&run.run_id) == link.after_run_id.as_ref()))
-    }) || (metadata
+    let passive = metadata
         .delegated_by
         .as_ref()
-        .is_some_and(|link| link.passive_return)
-        && (metadata.waiting_for_input || metadata.has_pending_plan_waiting()))
-    {
-        return None;
+        .filter(|link| link.passive_return);
+    let waiting = metadata.waiting_for_input || metadata.has_pending_plan_waiting();
+    if let Some(link) = passive {
+        if last_run.is_none()
+            || last_run.is_some_and(|run| Some(&run.run_id) == link.after_run_id.as_ref())
+            || (waiting && metadata.waiting_for_input_type.as_deref() != Some("plan"))
+        {
+            return None;
+        }
     }
     if last_run.is_some_and(|run| matches!(run.status, RunStatus::Running | RunStatus::Resumable)) {
         return None;
     }
-    let status = if metadata.waiting_for_input || metadata.has_pending_plan_waiting() {
+    let status = if passive.is_none() && waiting {
         match metadata.waiting_for_input_type.as_deref() {
             Some("plan") => DelegationStatus::WaitingPlan,
             _ => DelegationStatus::Question,
@@ -687,7 +688,22 @@ fn full_last_reply(app: &AppHandle, session_id: &str) -> Result<String, String> 
         .into_iter()
         .rev()
         .find(|message| message.role == MessageRole::Assistant)
-        .map(|message| message.content)
+        .map(|message| {
+            if metadata.waiting_for_input_type.as_deref() == Some("plan") {
+                if let Some(plan) = message.tool_calls.iter().rev().find_map(|tool| {
+                    if !matches!(tool.name.as_str(), "CodexPlan" | "ExitPlanMode") {
+                        return None;
+                    }
+                    tool.input
+                        .get("plan")
+                        .and_then(Value::as_str)
+                        .filter(|plan| !plan.trim().is_empty())
+                }) {
+                    return plan.to_string();
+                }
+            }
+            message.content
+        })
         .unwrap_or_default();
     if reply.trim().is_empty()
         || reply.starts_with("*Assistant response unavailable (")
@@ -778,6 +794,15 @@ mod tests {
     }
 
     fn start(app: &AppHandle, session_id: &str, prompt: &str) -> RunLogWriter {
+        start_with_mode(app, session_id, prompt, "build")
+    }
+
+    fn start_with_mode(
+        app: &AppHandle,
+        session_id: &str,
+        prompt: &str,
+        mode: &str,
+    ) -> RunLogWriter {
         let mut writer = start_run(
             app,
             session_id,
@@ -787,7 +812,7 @@ mod tests {
             "user-1",
             prompt,
             None,
-            Some("build"),
+            Some(mode),
             None,
             None,
             None,
@@ -849,20 +874,43 @@ mod tests {
 
     #[test]
     fn passive_return_is_complete_and_idempotent_after_restart() {
+        assert_passive_return_is_complete_and_idempotent("build");
+    }
+
+    #[test]
+    fn passive_return_delivers_pending_plan_once() {
+        assert_passive_return_is_complete_and_idempotent("plan");
+    }
+
+    fn assert_passive_return_is_complete_and_idempotent(mode: &str) {
         let (_temp, app) = app();
         let root = origin(&app, "root");
         child(&app, "child");
         arm_passive(&app, &root, "child").unwrap();
-        let mut writer = start(&app, "child", "review");
+        let mut writer = start_with_mode(&app, "child", "review", mode);
         let reply = "review ".repeat(500);
+        let response = if mode == "plan" {
+            json!({"type":"tool_use","id":"plan-1","name":"ExitPlanMode","input":{"plan":reply}})
+        } else {
+            json!({"type":"text","text":reply})
+        };
         writer
-            .write_line(
-                &json!({"type":"assistant","message":{"content":[{"type":"text","text":reply}]}})
-                    .to_string(),
-            )
+            .write_line(&json!({"type":"assistant","message":{"content":[response]}}).to_string())
             .unwrap();
         writer.complete("asst-1", None, None).unwrap();
+        if mode == "plan" {
+            wait_for(&app, "child", Some("plan"));
+            with_existing_metadata_mut(&app, "child", |metadata| {
+                metadata.pending_plan_message_id = Some("asst-1".to_string());
+                assert!(metadata.has_pending_plan_waiting());
+            })
+            .unwrap();
+        }
         report_run_end(&app, "child", None);
+        report_run_end(&app, "child", None);
+        let delegation = link(&app, "child").unwrap();
+        assert!(!delegation.armed);
+        assert_eq!(delegation.outcome.unwrap().status, DelegationStatus::Done);
         let parent = load_metadata(&app, "root").unwrap().unwrap();
         assert_eq!(parent.delegation_returns.len(), 1);
         assert!(parent.delegation_returns[0].content.ends_with(&reply));
@@ -899,6 +947,27 @@ mod tests {
             .unwrap()
             .reported_at
             .is_some());
+    }
+
+    #[test]
+    fn passive_return_waits_for_a_user_question() {
+        let (_temp, app) = app();
+        let root = origin(&app, "root");
+        child(&app, "child");
+        arm_passive(&app, &root, "child").unwrap();
+        let mut writer = start_with_mode(&app, "child", "review", "plan");
+        writer.complete("asst-1", None, None).unwrap();
+        wait_for(&app, "child", Some("question"));
+
+        report_run_end(&app, "child", None);
+        startup_sweep(&app);
+
+        let delegation = link(&app, "child").unwrap();
+        assert!(delegation.armed);
+        assert!(delegation.outcome.is_none());
+        let parent = load_metadata(&app, "root").unwrap().unwrap();
+        assert!(parent.delegation_returns.is_empty());
+        assert!(parent.queued_messages.is_empty());
     }
 
     #[test]
