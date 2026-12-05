@@ -270,6 +270,16 @@ pub struct AppPreferences {
     #[serde(default = "default_desktop_notifications_enabled")]
     pub desktop_notifications_enabled: bool, // Show native OS banner when a session needs input or finishes (only while backgrounded)
     #[serde(default)]
+    pub attention_webhook_url: Option<String>,
+    #[serde(default)]
+    pub attention_webhook_headers: Option<std::collections::HashMap<String, String>>,
+    #[serde(default)]
+    pub attention_webhook_title_template: Option<String>,
+    #[serde(default)]
+    pub attention_webhook_body_template: Option<String>,
+    #[serde(default)]
+    pub attention_webhook_on_done: bool,
+    #[serde(default)]
     pub http_server_enabled: bool, // Whether HTTP server is enabled
     #[serde(default)]
     pub http_server_auto_start: bool, // Auto-start HTTP server on app launch
@@ -1057,6 +1067,10 @@ mod tests {
         preferences.linear_api_key = Some("secret".to_string());
         preferences.plane_api_key = Some("plane-secret".to_string());
         preferences.http_server_token = Some("token".to_string());
+        preferences.attention_webhook_headers = Some(std::collections::HashMap::from([(
+            "Authorization".to_string(),
+            "Bearer example".to_string(),
+        )]));
 
         let value = server_preferences_value(&preferences).unwrap();
 
@@ -1068,6 +1082,8 @@ mod tests {
         assert_eq!(value["plane_api_key_configured"], json!(true));
         assert!(value.get("http_server_token").is_none());
         assert_eq!(value["http_server_token_configured"], json!(true));
+        assert!(value.get("attention_webhook_headers").is_none());
+        assert_eq!(value["attention_webhook_headers_configured"], json!(true));
     }
 
     #[test]
@@ -3641,6 +3657,11 @@ impl Default for AppPreferences {
             review_sound: default_review_sound(),
             web_access_sounds_enabled: default_web_access_sounds_enabled(),
             desktop_notifications_enabled: default_desktop_notifications_enabled(),
+            attention_webhook_url: None,
+            attention_webhook_headers: None,
+            attention_webhook_title_template: None,
+            attention_webhook_body_template: None,
+            attention_webhook_on_done: false,
             http_server_enabled: false,
             http_server_auto_start: false,
             http_server_port: default_http_server_port(),
@@ -4408,6 +4429,13 @@ fn server_preferences_value(preferences: &AppPreferences) -> Result<Value, Strin
     let object = value
         .as_object_mut()
         .ok_or("Preferences must be an object")?;
+    let webhook_headers_configured = object
+        .remove("attention_webhook_headers")
+        .is_some_and(|headers| headers.as_object().is_some_and(|map| !map.is_empty()));
+    object.insert(
+        "attention_webhook_headers_configured".into(),
+        Value::Bool(webhook_headers_configured),
+    );
     for key in CLIENT_ONLY_PREFERENCE_KEYS {
         object.remove(*key);
     }
