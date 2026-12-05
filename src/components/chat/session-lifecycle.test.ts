@@ -16,6 +16,7 @@ import {
   resolvePersistedActiveSessionId,
   selectNeighborAfterClose,
   sessionsForTabBar,
+  sessionsForWorktreeSidebar,
   sortSessionCardsForTabs,
 } from './session-lifecycle'
 
@@ -202,6 +203,52 @@ describe('resolvePersistedActiveSessionId', () => {
   it('stores the first session when the backend names none', () => {
     expect(resolve(undefined, ['first', 'second'])).toBe('first')
     expect(resolve(undefined, [])).toBeNull()
+  })
+})
+
+describe('sessionsForWorktreeSidebar', () => {
+  // Shape returned by `get_sessions` for the sidebar: no message_count,
+  // total_runs left at its default.
+  const empty = { ...session('empty', 0), message_count: undefined, total_runs: 0 }
+  const noLiveActivity = () => false
+
+  it('hides a confirmed unused base session', () => {
+    expect(sessionsForWorktreeSidebar([empty], true, noLiveActivity)).toEqual([])
+    expect(
+      sessionsForWorktreeSidebar(
+        [{ ...empty, message_count: 0 }],
+        true,
+        noLiveActivity
+      )
+    ).toEqual([])
+  })
+
+  it.each<Partial<Session>>([
+    { message_count: 1 },
+    { last_message_at: 1 },
+    { last_run_status: 'cancelled' },
+    { last_run_started_at: 1 },
+    { waiting_for_input: true },
+    { waiting_for_input_type: 'question' },
+    { pending_plan_message_id: 'plan' },
+  ])('keeps a base session with %j', activity => {
+    const used = { ...empty, ...activity }
+    expect(sessionsForWorktreeSidebar([used], true, noLiveActivity)).toEqual([
+      used,
+    ])
+  })
+
+  it('keeps a base session with live activity', () => {
+    expect(
+      sessionsForWorktreeSidebar([empty], true, id => id === empty.id)
+    ).toEqual([empty])
+  })
+
+  it('returns the original list for a non-base worktree', () => {
+    const sessions = [empty]
+    expect(sessionsForWorktreeSidebar(sessions, false, noLiveActivity)).toBe(
+      sessions
+    )
   })
 })
 

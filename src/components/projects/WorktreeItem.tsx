@@ -1,4 +1,5 @@
 import { memo, useCallback, useState, useRef, useEffect, useMemo } from 'react'
+import { useShallow } from 'zustand/react/shallow'
 import { StatusIndicator } from '@/components/ui/status-indicator'
 import type { IndicatorStatus } from '@/components/ui/status-indicator'
 import {
@@ -38,6 +39,7 @@ import {
   nestStatusGroups,
   openSessions,
   resolveActiveSessionId,
+  sessionsForWorktreeSidebar,
 } from '@/components/chat/session-lifecycle'
 import { useSubSessionStore } from '@/store/sub-session-store'
 import { useRenameWorktree, useWorktrees } from '@/services/projects'
@@ -442,6 +444,23 @@ export const WorktreeItem = memo(function WorktreeItem({
   // Fetch sessions to check for persisted unanswered questions
   const { data: sessionsData } = useSessions(worktree.id, worktree.path)
   const sessionList = sessionsData?.sessions
+  const sidebarSessions = useChatStore(
+    useShallow(state => {
+      if (!isExpanded || !sessionList) return undefined
+
+      const visibleSessions = sessionsForWorktreeSidebar(
+        sessionList,
+        isBase,
+        sessionId =>
+          Boolean(
+            state.sendingSessionIds[sessionId] ||
+            state.activeToolCalls[sessionId]?.length ||
+            state.inputDrafts[sessionId]?.trim()
+          )
+      )
+      return isBase && visibleSessions.length === 0 ? undefined : visibleSessions
+    })
+  )
   const { data: appPreferences } = usePreferences()
   const queryClient = useQueryClient()
   const worktreeHover = useHoverIntent(() => {
@@ -1082,12 +1101,12 @@ export const WorktreeItem = memo(function WorktreeItem({
 
       {/* Expandable session list grouped by status. Only mounted while
           expanded so collapsed rows skip the live card-status subscriptions. */}
-      {isExpanded && sessionList && (
+      {sidebarSessions && (
         <WorktreeSessionList
           projectId={projectId}
           worktreeId={worktree.id}
           worktreePath={worktree.path}
-          sessions={sessionList}
+          sessions={sidebarSessions}
           isSelected={isSelected}
           isNarrowSidebar={isNarrowSidebar}
           onSessionSelect={handleSessionSelect}
