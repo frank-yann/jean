@@ -3051,13 +3051,20 @@ pub(crate) async fn ensure_send_project_allowed(
     explicit: Option<String>,
 ) -> Result<(), String> {
     let sessions = load_sessions(app, worktree_path, worktree_id)?;
-    let session = sessions
-        .find_session(session_id)
-        .ok_or_else(|| format!("Session not found: {session_id}"))?;
+    // Sessions created through MCP may only have metadata on disk (no index
+    // entry yet): fall back to the metadata so the guard still applies.
+    let selected_mode = match sessions.find_session(session_id) {
+        Some(session) => session.selected_execution_mode.clone(),
+        None => {
+            super::storage::load_mcp_session_metadata(app, session_id)?
+                .ok_or_else(|| format!("Session not found: {session_id}"))?
+                .selected_execution_mode
+        }
+    };
     let prefs = crate::load_preferences(app.clone()).await.ok();
     let mode = resolve_send_execution_mode(
         explicit,
-        session.selected_execution_mode.clone(),
+        selected_mode,
         default_execution_mode_for_worktree(
             app,
             worktree_id,
@@ -7435,12 +7442,8 @@ fn mime_type_from_path(path: &std::path::Path) -> &'static str {
         Some("ogv") => "video/ogg",
         Some("pdf") => "application/pdf",
         Some("html" | "htm") => "text/html",
-        Some("xlsx") => {
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        }
-        Some("docx") => {
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-        }
+        Some("xlsx") => "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        Some("docx") => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         _ => "application/octet-stream",
     }
 }

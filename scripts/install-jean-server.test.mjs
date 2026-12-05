@@ -1,5 +1,11 @@
 import assert from 'node:assert/strict'
-import { readFileSync, accessSync, constants, mkdtempSync, rmSync } from 'node:fs'
+import {
+  readFileSync,
+  accessSync,
+  constants,
+  mkdtempSync,
+  rmSync,
+} from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import test from 'node:test'
 import { tmpdir } from 'node:os'
@@ -50,14 +56,25 @@ test('install-jean-server.sh script covers download, verify, systemd, env file',
 test('generated systemd units preserve agent child processes', () => {
   const source = readFileSync(script, 'utf8')
   for (const name of ['write_systemd_unit', 'write_user_systemd_unit']) {
-    const definition = source.match(new RegExp(`${name}\\(\\) \\{[\\s\\S]*?\\n\\}`))
+    const definition = source.match(
+      new RegExp(`${name}\\(\\) \\{[\\s\\S]*?\\n\\}`)
+    )
     assert.ok(definition, `Missing ${name}`)
     const dir = mkdtempSync(resolve(tmpdir(), 'jean-unit-'))
     try {
       const unit = resolve(dir, 'jean.service')
-      const result = spawnSync('bash', ['-c', `${definition[0]}\nREPO=test/repo\n${name} "$1" /usr/bin/jean /tmp/jean.env test`, 'bash', unit], {
-        encoding: 'utf8',
-      })
+      const result = spawnSync(
+        'bash',
+        [
+          '-c',
+          `${definition[0]}\nREPO=test/repo\n${name} "$1" /usr/bin/jean /tmp/jean.env test`,
+          'bash',
+          unit,
+        ],
+        {
+          encoding: 'utf8',
+        }
+      )
       assert.equal(result.status, 0, result.stderr)
       assert.match(readFileSync(unit, 'utf8'), /^KillMode=process$/m)
     } finally {
@@ -76,7 +93,10 @@ test('headless docs recommend official Node.js installation for managed tools', 
   const docs = readFileSync(resolve(root, 'docs/headless-server.md'), 'utf8')
   assert.match(docs, /Node\.js and npm/)
   assert.match(docs, /https:\/\/nodejs\.org\/en\/download/)
-  assert.match(docs, /does\s+not\s+recommend\s+Debian\/Ubuntu's\s+`nodejs`\s+package/)
+  assert.match(
+    docs,
+    /does\s+not\s+recommend\s+Debian\/Ubuntu's\s+`nodejs`\s+package/
+  )
 })
 
 test('install-jean-server.sh prompts for bind interface and supports presets', () => {

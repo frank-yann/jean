@@ -126,6 +126,16 @@ fn webhook_request(
 }
 
 fn send_webhook(app: &AppHandle, session_id: &str, notice: Notice) {
+    // Cheap synchronous pre-check: with no webhook configured, never touch the
+    // async runtime (it may not exist, e.g. in unit tests without a runtime).
+    match crate::load_preferences_sync(app) {
+        Ok(prefs)
+            if prefs
+                .attention_webhook_url
+                .as_deref()
+                .is_some_and(|url| !url.trim().is_empty()) => {}
+        _ => return,
+    }
     let app = app.clone();
     let session_id = session_id.to_owned();
     tauri::async_runtime::spawn(async move {
