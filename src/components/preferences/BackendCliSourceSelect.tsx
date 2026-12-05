@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import {
   Select,
   SelectContent,
@@ -25,10 +26,12 @@ export function BackendCliSourceSelect({
   pathVersion,
   pathFound,
 }: BackendCliSourceSelectProps) {
+  const t = useT()
   const managedHint =
-    managedDescription ??
-    `Jean installs and updates an isolated ${backendName} version.`
-  const pathHint = pathFound ? (path ?? undefined) : `No ${backendName} on PATH`
+    managedDescription ?? t('cli.managedHint', { name: backendName })
+  const pathHint = pathFound
+    ? (path ?? undefined)
+    : t('cli.notOnPath', { name: backendName })
 
   return (
     <Select
@@ -38,18 +41,22 @@ export function BackendCliSourceSelect({
       }}
     >
       <SelectTrigger
-        aria-label={`${backendName} source`}
+        aria-label={t('cli.sourceAria', { name: backendName })}
         title={value === 'jean' ? managedHint : pathHint}
       >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="jean" title={managedHint}>
-          Jean managed
+          {t('cli.jeanManaged')}
         </SelectItem>
         <SelectItem value="path" disabled={!pathFound} title={pathHint}>
-          System PATH
-          {!pathFound ? ' (not found)' : pathVersion ? ` (${pathVersion})` : ''}
+          {t('cli.systemPath')}
+          {!pathFound
+            ? ` (${t('cli.notFound')})`
+            : pathVersion
+              ? ` (${pathVersion})`
+              : ''}
         </SelectItem>
       </SelectContent>
     </Select>

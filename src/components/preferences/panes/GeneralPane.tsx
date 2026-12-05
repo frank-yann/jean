@@ -1,4 +1,4 @@
-import { getLocaleTag } from '@/i18n'
+import { getLocaleTag, translate, useT } from '@/i18n'
 import { useInstalledBackends } from '@/hooks/useInstalledBackends'
 import { useSettingsTargetServerId } from '@/lib/settings-target'
 import React, {
@@ -290,9 +290,9 @@ function formatOpenCodeModelLabelForSettings(value: string) {
     : formatted
 }
 
-const CLAUDE_AUTO_COMPACT_WINDOW_OPTIONS = [
-  { value: 'default', label: 'Claude settings (default)' },
-  { value: 'auto', label: 'Auto (tuned for model)' },
+const claudeAutoCompactWindowOptions = () => [
+  { value: 'default', label: translate('general.claudeSettingsDefault') },
+  { value: 'auto', label: translate('general.autoTunedForModel') },
   { value: '200k', label: '200K tokens' },
   { value: '300k', label: '300K tokens' },
   { value: '400k', label: '400K tokens' },
@@ -301,8 +301,8 @@ const CLAUDE_AUTO_COMPACT_WINDOW_OPTIONS = [
   { value: '1M', label: '1M tokens' },
 ]
 
-const CODEX_AUTO_COMPACT_TOKEN_LIMIT_OPTIONS = [
-  { value: 'default', label: 'Codex settings (default)' },
+const codexAutoCompactTokenLimitOptions = () => [
+  { value: 'default', label: translate('general.codexSettingsDefault') },
   { value: '100000', label: '100K tokens' },
   { value: '150000', label: '150K tokens' },
   { value: '200000', label: '200K tokens' },
@@ -311,9 +311,12 @@ const CODEX_AUTO_COMPACT_TOKEN_LIMIT_OPTIONS = [
 ]
 
 const autoCompactToggleOptions = (backend: string) => [
-  { value: 'default', label: `${backend} settings (default)` },
-  { value: 'on', label: 'On' },
-  { value: 'off', label: 'Off' },
+  {
+    value: 'default',
+    label: translate('general.backendSettingsDefault', { backend }),
+  },
+  { value: 'on', label: translate('general.on') },
+  { value: 'off', label: translate('general.off') },
 ]
 
 const toAutoCompactToggleValue = (value: boolean | null | undefined) =>
@@ -350,6 +353,7 @@ function AutoCompactSelect({
 export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
   scope = 'general',
 }) => {
+  const t = useT()
   const isGeneralScope = scope === 'general'
   const serverId = useSettingsTargetServerId()
   const { installedBackends } = useInstalledBackends({
@@ -363,7 +367,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
       queryKey: ['remote-server-info', activeRemoteConnection?.id],
       queryFn: () => {
         if (!activeRemoteConnection) {
-          throw new Error('No remote Jean server is connected.')
+          throw new Error(t('general.noRemoteJeanServerIs'))
         }
         return fetchRemoteServerInfo(
           activeRemoteConnection.url,
@@ -974,7 +978,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
     }
     const { name, cmd } = labelMap[target]
     setIsDeletingCli(true)
-    const toastId = toast.loading(`Removing Jean-managed ${name}...`)
+    const toastId = toast.loading(
+      translate('general.removingManaged', { name })
+    )
     try {
       await invoke(cmd)
       const sourceKey =
@@ -1054,17 +1060,19 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                             ? glabPathDetection?.found
                             : coderabbitPathDetection?.found
       if (pathFound) {
-        toast.success(`Jean-managed ${name} removed. Using system PATH.`, {
+        toast.success(translate('general.managedRemovedUsingPath', { name }), {
           id: toastId,
         })
       } else {
-        toast.warning(
-          `Jean-managed ${name} removed. No system PATH version found — ${name} unavailable until reinstalled.`,
-          { id: toastId }
-        )
+        toast.warning(translate('general.managedRemovedNoPath', { name }), {
+          id: toastId,
+        })
       }
     } catch (err) {
-      toast.error(`Failed to remove ${name}: ${err}`, { id: toastId })
+      toast.error(
+        translate('general.failedToRemove', { name, error: String(err) }),
+        { id: toastId }
+      )
     } finally {
       setIsDeletingCli(false)
       setDeleteCliTarget(null)
@@ -1258,7 +1266,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
         : [
             {
               value: `kimi/${model.id}` as KimiModel,
-              label: model.isDefault ? `${model.label} (default)` : model.label,
+              label: model.isDefault
+                ? translate('general.modelLabelDefault', { label: model.label })
+                : model.label,
             },
           ]
     ),
@@ -1274,7 +1284,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
       .filter(model => model.id !== 'default')
       .map(model => ({
         value: `devin/${model.id}` as DevinModel,
-        label: model.isDefault ? `${model.label} (default)` : model.label,
+        label: model.isDefault
+          ? translate('general.modelLabelDefault', { label: model.label })
+          : model.label,
       })),
   ]
   const selectedDevinModelLabel =
@@ -1355,7 +1367,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
     preferences?.selected_commandcode_model ?? 'commandcode/default'
   const commandCodeModelOptions = availableCommandCodeModels?.length
     ? [
-        { value: 'commandcode/default', label: 'CLI default (no --model)' },
+        { value: 'commandcode/default', label: t('general.cliDefaultNoModel') },
         ...availableCommandCodeModels.map(model => ({
           value: `commandcode/${model.id}`,
           label: model.label,
@@ -1363,19 +1375,19 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
       ]
     : COMMANDCODE_MODEL_OPTIONS
   const cursorAuthMessage = cursorAuth?.timed_out
-    ? 'Auth check timed out. Try again or run login manually.'
+    ? t('general.authCheckTimedOutTry')
     : cursorAuth?.error
   const commandCodeAuthMessage = commandcodeAuth?.timedOut
-    ? 'Auth check timed out. Try again or run login manually.'
+    ? t('general.authCheckTimedOutTry')
     : commandcodeAuth?.error
   const grokAuthMessage = grokAuth?.timedOut
-    ? 'Auth check timed out. Try again or run `grok login` manually.'
+    ? t('general.authCheckTimedOutTry2')
     : grokAuth?.error
   const kimiAuthMessage = kimiAuth?.timedOut
-    ? 'Auth check timed out. Try again or run `kimi login` manually.'
+    ? t('general.authCheckTimedOutTry3')
     : kimiAuth?.error
   const devinAuthMessage = devinAuth?.timedOut
-    ? 'Auth check timed out. Try again or run `devin auth login` manually.'
+    ? t('general.authCheckTimedOutTry4')
     : devinAuth?.error
 
   const handleCodexAutoSteerToggle = (enabled: boolean) => {
@@ -1529,7 +1541,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
       })
 
       if (result?.authenticated) {
-        toast.success('Claude CLI is already authenticated')
+        toast.success(
+          translate('general.alreadyAuthenticated', { name: 'Claude CLI' })
+        )
         return
       }
     } finally {
@@ -1560,7 +1574,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
       })
 
       if (result?.authenticated) {
-        toast.success('GitHub CLI is already authenticated')
+        toast.success(
+          translate('general.alreadyAuthenticated', { name: 'GitHub CLI' })
+        )
         return
       }
     } finally {
@@ -1584,7 +1600,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
       })
 
       if (result?.authenticated) {
-        toast.success('GitLab CLI is already authenticated')
+        toast.success(
+          translate('general.alreadyAuthenticated', { name: 'GitLab CLI' })
+        )
         return
       }
     } finally {
@@ -1608,7 +1626,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
       })
 
       if (result?.authenticated) {
-        toast.success('Codex CLI is already authenticated')
+        toast.success(
+          translate('general.alreadyAuthenticated', { name: 'Codex CLI' })
+        )
         return
       }
     } finally {
@@ -1632,7 +1652,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
       })
 
       if (result?.authenticated) {
-        toast.success('CodeRabbit CLI is already authenticated')
+        toast.success(
+          translate('general.alreadyAuthenticated', { name: 'CodeRabbit CLI' })
+        )
         return
       }
     } finally {
@@ -1655,7 +1677,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
       })
 
       if (result?.authenticated) {
-        toast.success('OpenCode CLI is already authenticated')
+        toast.success(
+          translate('general.alreadyAuthenticated', { name: 'OpenCode CLI' })
+        )
         return
       }
     } finally {
@@ -1709,7 +1733,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
       })
 
       if (result?.authenticated) {
-        toast.success('Cursor CLI is already authenticated')
+        toast.success(
+          translate('general.alreadyAuthenticated', { name: 'Cursor CLI' })
+        )
         return
       }
     } finally {
@@ -1739,7 +1765,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
         'install'
       )
     } catch (error) {
-      toast.error('Failed to prepare Cursor Agent install command', {
+      toast.error(t('general.failedToPrepareCursorAgent'), {
         description: error instanceof Error ? error.message : String(error),
       })
     }
@@ -1756,7 +1782,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
         queryKey: [...piCliQueryKeys.auth(), serverId],
       })
       if (result?.authenticated) {
-        toast.success('PI CLI is already authenticated')
+        toast.success(
+          translate('general.alreadyAuthenticated', { name: 'PI CLI' })
+        )
         return
       }
     } finally {
@@ -1788,7 +1816,11 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
         queryKey: [...commandcodeCliQueryKeys.auth(), serverId],
       })
       if (result?.authenticated) {
-        toast.success('Command Code CLI is already authenticated')
+        toast.success(
+          translate('general.alreadyAuthenticated', {
+            name: 'Command Code CLI',
+          })
+        )
         return
       }
     } finally {
@@ -1824,7 +1856,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
         queryKey: [...grokCliQueryKeys.auth(), serverId],
       })
       if (result?.authenticated) {
-        toast.success('Grok CLI is already authenticated')
+        toast.success(
+          translate('general.alreadyAuthenticated', { name: 'Grok CLI' })
+        )
         return
       }
     } finally {
@@ -1856,7 +1890,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
         queryKey: [...kimiCliQueryKeys.auth(), serverId],
       })
       if (result?.authenticated) {
-        toast.success('Kimi Code CLI is already authenticated')
+        toast.success(
+          translate('general.alreadyAuthenticated', { name: 'Kimi Code CLI' })
+        )
         return
       }
     } finally {
@@ -1888,7 +1924,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
         queryKey: devinCliQueryKeys.auth(),
       })
       if (result?.authenticated) {
-        toast.success('Devin CLI is already authenticated')
+        toast.success(
+          translate('general.alreadyAuthenticated', { name: 'Devin CLI' })
+        )
         return
       }
     } finally {
@@ -2076,8 +2114,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             version={glabStatus?.version}
             description={
               glabStatus?.installed
-                ? 'Enables GitLab issues and merge requests'
-                : 'Optional — enables GitLab issues and merge requests'
+                ? t('general.enablesGitlabIssuesAndMerge')
+                : t('general.optionalEnablesGitlabIssuesAnd')
             }
             onInstall={() => openCliUpdateModal('glab')}
             onUninstall={() => setDeleteCliTarget('glab')}
@@ -2238,7 +2276,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           {codexStatus?.installed && codexStatus.sandbox_ready === false && (
             <p className="text-xs text-warning">
               {codexStatus.sandbox_message ??
-                'Codex sandbox requires bubblewrap. Install it with: sudo apt install bubblewrap'}
+                t('general.codexSandboxRequiresBubblewrapInstall')}
             </p>
           )}
         </SettingsSection>
@@ -2334,7 +2372,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             onInstall={handleCursorInstall}
             actions={
               <Button variant="outline" size="sm" onClick={handleCursorUpdate}>
-                Run self-update
+                {t('general.runSelfUpdate')}
               </Button>
             }
           />
@@ -2429,13 +2467,17 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
       )}
 
       {hasBackend() && scope === 'commandcode' && (
-        <SettingsSection title="Runs" anchorId="pref-commandcode-section-runs">
+        <SettingsSection
+          title={t('general.runs')}
+          anchorId="pref-commandcode-section-runs"
+        >
           <div className="flex items-start justify-between gap-4">
             <div className="space-y-0.5">
-              <p className="text-sm font-medium">Max agent turns</p>
+              <p className="text-sm font-medium">
+                {t('general.maxAgentTurns')}
+              </p>
               <p className="text-xs text-muted-foreground">
-                Command Code stops a run after this many turns. Raise it for
-                long tasks. Default: 30.
+                {t('general.commandCodeStopsARun')}
               </p>
             </div>
             <Input
@@ -2445,7 +2487,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
               min={1}
               max={200}
               defaultValue={preferences?.commandcode_max_turns ?? 30}
-              aria-label="Command Code max agent turns"
+              aria-label={t('general.commandCodeMaxAgentTurns')}
               className="h-8 w-24"
               onBlur={event => {
                 const parsed = Number.parseInt(event.target.value, 10)
@@ -2466,14 +2508,14 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
 
       {scope === 'claude' && (
         <SettingsSection
-          title="Default model"
+          title={t('general.defaultModel')}
           anchorId="pref-claude-section-settings"
         >
           <InlineField
-            label="Model"
+            label={t('general.model')}
             description={
               defaultClaudeProvider
-                ? `Routed via ${defaultClaudeProvider}`
+                ? t('general.routedVia', { provider: defaultClaudeProvider })
                 : undefined
             }
           >
@@ -2495,7 +2537,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           </InlineField>
 
           {claudeReasoning?.type === 'thinking' && (
-            <InlineField label="Thinking">
+            <InlineField label={t('general.thinking')}>
               <Select
                 value={preferences?.thinking_level ?? claudeReasoning.default}
                 onValueChange={value =>
@@ -2517,7 +2559,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           )}
 
           {claudeReasoning?.type === 'effort' && (
-            <InlineField label="Effort">
+            <InlineField label={t('general.effort')}>
               <Select
                 value={
                   preferences?.default_effort_level ?? claudeReasoning.default
@@ -2541,8 +2583,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           )}
 
           <InlineField
-            label="Chrome browser integration"
-            description="Browser automation through the Chrome extension"
+            label={t('general.chromeBrowserIntegration')}
+            description={t('general.browserAutomationThroughTheChrome')}
           >
             <Switch
               checked={preferences?.chrome_enabled ?? true}
@@ -2556,9 +2598,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             />
           </InlineField>
           <InlineField
-            label="Steer running turn"
-            description="Send new prompts into the running turn"
-            help="Lands at the next tool call instead of queueing. macOS/Linux only; applies to new runs."
+            label={t('general.steerRunningTurn')}
+            description={t('general.sendNewPromptsIntoThe')}
+            help={t('general.landsAtTheNextTool')}
           >
             <Switch
               checked={preferences?.claude_auto_steer_enabled ?? false}
@@ -2566,13 +2608,13 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             />
           </InlineField>
           <InlineField
-            label="Auto-compact window"
-            description="Context size that triggers auto-compaction"
-            help="Passed as --autocompact. Applies from the next message, also in running sessions. A CLAUDE_CODE_AUTO_COMPACT_WINDOW env var takes precedence."
+            label={t('general.autoCompactWindow')}
+            description={t('general.contextSizeThatTriggersAuto')}
+            help={t('general.passedAsAutocompactAppliesFrom')}
           >
             <AutoCompactSelect
               value={preferences?.claude_auto_compact_window ?? 'default'}
-              options={CLAUDE_AUTO_COMPACT_WINDOW_OPTIONS}
+              options={claudeAutoCompactWindowOptions()}
               onValueChange={value => {
                 if (preferences) {
                   patchPreferences.mutate({
@@ -2588,10 +2630,10 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
 
       {scope === 'codex' && (
         <SettingsSection
-          title="Default model"
+          title={t('general.defaultModel')}
           anchorId="pref-codex-section-settings"
         >
-          <InlineField label="Model">
+          <InlineField label={t('general.model')}>
             <Select
               value={preferences?.selected_codex_model ?? 'gpt-6.2-sol'}
               onValueChange={handleCodexModelChange}
@@ -2609,7 +2651,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             </Select>
           </InlineField>
 
-          <InlineField label="Reasoning effort">
+          <InlineField label={t('general.reasoningEffort')}>
             <Select
               value={preferences?.default_codex_reasoning_effort ?? 'high'}
               onValueChange={handleCodexReasoningChange}
@@ -2628,8 +2670,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           </InlineField>
 
           <InlineField
-            label="Model verbosity"
-            description="How much text Codex writes while it works"
+            label={t('general.modelVerbosity')}
+            description={t('general.howMuchTextCodexWrites')}
           >
             <Select
               value={preferences?.default_codex_model_verbosity ?? 'medium'}
@@ -2649,8 +2691,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           </InlineField>
 
           <InlineField
-            label="Goal execution mode"
-            description="Mode for Codex and Claude /goal runs"
+            label={t('general.goalExecutionMode')}
+            description={t('general.modeForCodexAndClaude')}
           >
             <Select
               value={preferences?.codex_goal_execution_mode ?? 'build'}
@@ -2661,16 +2703,16 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="build">
-                  Auto-accept edits / legacy Build
+                  {t('general.autoAcceptEditsLegacyBuild')}
                 </SelectItem>
-                <SelectItem value="yolo">Full access</SelectItem>
+                <SelectItem value="yolo">{t('general.fullAccess')}</SelectItem>
               </SelectContent>
             </Select>
           </InlineField>
 
           <InlineField
-            label="Steer running turn"
-            description="Inject new prompts into the running turn instead of queueing"
+            label={t('general.steerRunningTurn')}
+            description={t('general.injectNewPromptsIntoThe')}
           >
             <Switch
               checked={preferences?.codex_auto_steer_enabled ?? false}
@@ -2678,16 +2720,16 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             />
           </InlineField>
           <InlineField
-            label="Auto-compact limit"
-            description="Context size that triggers auto-compaction"
-            help="Sets model_auto_compact_token_limit for Jean's Codex threads. Applies from the next message. A value above the model's context window has no effect."
+            label={t('general.autoCompactLimit')}
+            description={t('general.contextSizeThatTriggersAuto')}
+            help={t('general.setsModelAutoCompactToken')}
           >
             <AutoCompactSelect
               value={
                 preferences?.codex_auto_compact_token_limit?.toString() ??
                 'default'
               }
-              options={CODEX_AUTO_COMPACT_TOKEN_LIMIT_OPTIONS}
+              options={codexAutoCompactTokenLimitOptions()}
               onValueChange={value => {
                 if (preferences) {
                   patchPreferences.mutate({
@@ -2703,10 +2745,10 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
 
       {scope === 'opencode' && (
         <SettingsSection
-          title="Default model"
+          title={t('general.defaultModel')}
           anchorId="pref-opencode-section-settings"
         >
-          <InlineField label="Model">
+          <InlineField label={t('general.model')}>
             <Popover
               open={openCodeModelPopoverOpen}
               onOpenChange={setOpenCodeModelPopoverOpen}
@@ -2716,7 +2758,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                   variant="outline"
                   role="combobox"
                   aria-expanded={openCodeModelPopoverOpen}
-                  aria-label="Select OpenCode model"
+                  aria-label={t('general.selectOpencodeModel')}
                   className="w-full justify-between sm:w-56"
                 >
                   <span className="max-w-[16rem] truncate text-left">
@@ -2732,9 +2774,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                 className="w-[var(--radix-popover-trigger-width)] p-0"
               >
                 <Command>
-                  <CommandInput placeholder="Search models..." />
+                  <CommandInput placeholder={t('general.searchModels')} />
                   <CommandList onWheel={e => e.stopPropagation()}>
-                    <CommandEmpty>No models found.</CommandEmpty>
+                    <CommandEmpty>{t('general.noModelsFound')}</CommandEmpty>
                     <CommandGroup>
                       {openCodeModelOptions.map(option => (
                         <CommandItem
@@ -2765,8 +2807,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             </Popover>
           </InlineField>
           <InlineField
-            label="Steer running turn"
-            description="Inject new prompts into the running turn instead of queueing"
+            label={t('general.steerRunningTurn')}
+            description={t('general.injectNewPromptsIntoThe')}
           >
             <Switch
               checked={preferences?.opencode_auto_steer_enabled ?? false}
@@ -2774,9 +2816,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             />
           </InlineField>
           <InlineField
-            label="Auto-compact"
-            description="Compact the session when the context is full"
-            help="Sets compaction.auto through OPENCODE_CONFIG_CONTENT. Applies when Jean next starts the OpenCode server (after all OpenCode sessions are idle). Has no effect on an OpenCode server that Jean did not start."
+            label={t('general.autoCompact')}
+            description={t('general.compactTheSessionWhenThe')}
+            help={t('general.setsCompactionAutoThroughOpencode')}
           >
             <AutoCompactSelect
               value={toAutoCompactToggleValue(
@@ -2797,10 +2839,10 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
 
       {scope === 'cursor' && (
         <SettingsSection
-          title="Default model"
+          title={t('general.defaultModel')}
           anchorId="pref-cursor-section-settings"
         >
-          <InlineField label="Model">
+          <InlineField label={t('general.model')}>
             <Popover
               open={cursorModelPopoverOpen}
               onOpenChange={setCursorModelPopoverOpen}
@@ -2810,7 +2852,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                   variant="outline"
                   role="combobox"
                   aria-expanded={cursorModelPopoverOpen}
-                  aria-label="Select Cursor model"
+                  aria-label={t('general.selectCursorModel')}
                   className="w-full justify-between sm:w-56"
                 >
                   <span className="max-w-[16rem] truncate text-left">
@@ -2826,9 +2868,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                 className="w-[var(--radix-popover-trigger-width)] p-0"
               >
                 <Command>
-                  <CommandInput placeholder="Search models..." />
+                  <CommandInput placeholder={t('general.searchModels')} />
                   <CommandList onWheel={e => e.stopPropagation()}>
-                    <CommandEmpty>No models found.</CommandEmpty>
+                    <CommandEmpty>{t('general.noModelsFound')}</CommandEmpty>
                     <CommandGroup>
                       {cursorModelOptions.map(option => (
                         <CommandItem
@@ -2863,14 +2905,12 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
 
       {scope === 'pi' && (
         <SettingsSection
-          title="Default model"
+          title={t('general.defaultModel')}
           anchorId="pref-pi-section-settings"
         >
           <InlineField
-            label="Model"
-            description={
-              <>From the active PI provider. Use Relogin to change it.</>
-            }
+            label={t('general.model')}
+            description={<>{t('general.fromTheActivePiProvider')}</>}
           >
             <Popover
               open={piModelPopoverOpen}
@@ -2881,7 +2921,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                   variant="outline"
                   role="combobox"
                   aria-expanded={piModelPopoverOpen}
-                  aria-label="Select PI model"
+                  aria-label={t('general.selectPiModel')}
                   className="w-full justify-between sm:w-56"
                 >
                   <span className="max-w-[16rem] truncate text-left">
@@ -2897,9 +2937,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                 className="w-[var(--radix-popover-trigger-width)] p-0"
               >
                 <Command>
-                  <CommandInput placeholder="Search models..." />
+                  <CommandInput placeholder={t('general.searchModels')} />
                   <CommandList onWheel={e => e.stopPropagation()}>
-                    <CommandEmpty>No models found.</CommandEmpty>
+                    <CommandEmpty>{t('general.noModelsFound')}</CommandEmpty>
                     <CommandGroup>
                       {piModelOptions.map(option => (
                         <CommandItem
@@ -2930,8 +2970,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             </Popover>
           </InlineField>
           <InlineField
-            label="Steer running turn"
-            description="Inject new prompts into the running turn instead of queueing"
+            label={t('general.steerRunningTurn')}
+            description={t('general.injectNewPromptsIntoThe')}
           >
             <Switch
               checked={preferences?.pi_auto_steer_enabled ?? false}
@@ -2939,9 +2979,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             />
           </InlineField>
           <InlineField
-            label="Auto-compact"
-            description="Compact the session when the context is nearly full"
-            help="Sent as set_auto_compaction before each message. PI saves the value in its global settings, so it also applies outside Jean. macOS and Linux only."
+            label={t('general.autoCompact')}
+            description={t('general.compactTheSessionWhenThe2')}
+            help={t('general.sentAsSetAutoCompaction')}
           >
             <AutoCompactSelect
               value={toAutoCompactToggleValue(preferences?.pi_auto_compact)}
@@ -2956,9 +2996,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             />
           </InlineField>
           <InlineField
-            label="PI owns agent policy"
-            description="Keep PI's own tools, extensions, and instructions"
-            help="Jean only sends prompts and renders events. It does not inject a tool allowlist or system prompt."
+            label={t('general.piOwnsAgentPolicy')}
+            description={t('general.keepPiSOwnTools')}
+            help={t('general.jeanOnlySendsPromptsAnd')}
           >
             <Switch
               checked={preferences?.pi_agent_owns_policy ?? false}
@@ -2970,10 +3010,10 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
 
       {scope === 'commandcode' && (
         <SettingsSection
-          title="Default model"
+          title={t('general.defaultModel')}
           anchorId="pref-commandcode-section-settings"
         >
-          <InlineField label="Model">
+          <InlineField label={t('general.model')}>
             <Select
               value={selectedCommandCodeModel}
               onValueChange={handleCommandCodeModelChange}
@@ -3031,10 +3071,10 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           </SettingsSection>
 
           <SettingsSection
-            title="Default model"
+            title={t('general.defaultModel')}
             anchorId="pref-grok-section-settings"
           >
-            <InlineField label="Model">
+            <InlineField label={t('general.model')}>
               <Select
                 value={selectedGrokModel}
                 onValueChange={value =>
@@ -3053,7 +3093,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                 </SelectContent>
               </Select>
             </InlineField>
-            <InlineField label="Reasoning effort">
+            <InlineField label={t('general.reasoningEffort')}>
               <Select
                 value={preferences?.default_grok_reasoning_effort ?? 'high'}
                 onValueChange={handleGrokReasoningChange}
@@ -3071,8 +3111,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
               </Select>
             </InlineField>
             <InlineField
-              label="Steer running turn"
-              description="Inject new prompts into the running turn instead of queueing"
+              label={t('general.steerRunningTurn')}
+              description={t('general.injectNewPromptsIntoThe')}
             >
               <Switch
                 checked={preferences?.grok_auto_steer_enabled ?? false}
@@ -3121,10 +3161,10 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           </SettingsSection>
 
           <SettingsSection
-            title="Default model"
+            title={t('general.defaultModel')}
             anchorId="pref-kimi-section-settings"
           >
-            <InlineField label="Model">
+            <InlineField label={t('general.model')}>
               <Select
                 value={selectedKimiModel}
                 onValueChange={value =>
@@ -3144,8 +3184,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
               </Select>
             </InlineField>
             <InlineField
-              label="Steer running turn"
-              description="Inject new prompts into the running turn instead of queueing"
+              label={t('general.steerRunningTurn')}
+              description={t('general.injectNewPromptsIntoThe')}
             >
               <Switch
                 checked={preferences?.kimi_auto_steer_enabled ?? false}
@@ -3186,8 +3226,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
               version={devinStatus?.version}
               description={
                 devinStatus?.installed
-                  ? 'Enables Devin AI sessions through the Devin CLI ACP server.'
-                  : 'Install the official Devin CLI, then log in with your Devin account.'
+                  ? t('general.enablesDevinAiSessionsThrough')
+                  : t('general.installTheOfficialDevinCli')
               }
               onInstall={handleDevinInstall}
               onUninstall={() => setDeleteCliTarget('devin')}
@@ -3201,12 +3241,12 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           </SettingsSection>
 
           <SettingsSection
-            title="Default model"
+            title={t('general.defaultModel')}
             anchorId="pref-devin-section-settings"
           >
             <InlineField
-              label="Model"
-              description="Devin CLI model for AI assistance"
+              label={t('general.model')}
+              description={t('general.devinCliModelForAi')}
             >
               <Select
                 value={selectedDevinModel}
@@ -3227,8 +3267,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
               </Select>
             </InlineField>
             <InlineField
-              label="Steer running turn"
-              description="Not supported yet; prompts queue while Devin works"
+              label={t('general.steerRunningTurn')}
+              description={t('general.notSupportedYetPromptsQueue')}
             >
               <Switch
                 checked={preferences?.devin_auto_steer_enabled ?? false}
@@ -3241,12 +3281,12 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
 
       {isGeneralScope && (
         <SettingsSection
-          title="Defaults"
+          title={t('general.defaults')}
           anchorId="pref-general-section-defaults"
         >
           <InlineField
-            label="Default backend"
-            description="CLI and provider to use for new sessions"
+            label={t('general.defaultBackend')}
+            description={t('general.cliAndProviderToUse')}
           >
             <Select
               value={currentDefaultBackendChoice(effectiveBackend, preferences)}
@@ -3273,9 +3313,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           </InlineField>
 
           <InlineField
-            label="Default permissions"
-            description="Permission policy for new sessions"
-            help="Plan mode is opt-in on each session, not a default."
+            label={t('general.defaultPermissions')}
+            description={t('general.permissionPolicyForNewSessions')}
+            help={t('general.planModeIsOptIn')}
           >
             <Select
               value={preferences?.default_execution_mode ?? 'yolo'}
@@ -3291,7 +3331,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                   !getSupportedPermissionModes(
                     preferences?.default_backend ?? 'claude'
                   ).includes('build') && (
-                    <SelectItem value="build">Legacy Build</SelectItem>
+                    <SelectItem value="build">
+                      {t('general.legacyBuild')}
+                    </SelectItem>
                   )}
                 {getSupportedPermissionModes(
                   preferences?.default_backend ?? 'claude'
@@ -3299,10 +3341,10 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                   <SelectItem key={mode} value={mode}>
                     {
                       {
-                        supervised: 'Supervised',
-                        build: 'Auto-accept edits',
+                        supervised: t('general.supervised'),
+                        build: t('general.autoAcceptEdits'),
                         auto: 'Auto',
-                        yolo: 'Full access',
+                        yolo: t('general.fullAccess'),
                       }[mode]
                     }
                   </SelectItem>
@@ -3314,7 +3356,10 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           <AiLanguageField preferences={preferences} />
 
           {isNativeApp() && (
-            <InlineField label="Editor" description="App to open worktrees in">
+            <InlineField
+              label={t('general.editor')}
+              description={t('general.appToOpenWorktreesIn')}
+            >
               <Select
                 value={preferences?.editor ?? 'zed'}
                 onValueChange={handleEditorChange}
@@ -3336,7 +3381,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           {isNativeApp() && (
             <InlineField
               label="Terminal"
-              description="App to open terminals in"
+              description={t('general.appToOpenTerminalsIn')}
             >
               <Select
                 value={preferences?.terminal ?? 'terminal'}
@@ -3358,8 +3403,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
 
           {isNativeApp() && (
             <InlineField
-              label="Open In"
-              description="Default app for Open button"
+              label={t('general.openIn')}
+              description={t('general.defaultAppForOpenButton')}
             >
               <Select
                 value={preferences?.open_in ?? 'editor'}
@@ -3380,8 +3425,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           )}
 
           <InlineField
-            label="New Session"
-            description="Default action for CMD+T"
+            label={t('general.newSession')}
+            description={t('general.defaultActionForCmdT')}
           >
             <Select
               value={preferences?.default_new_session_kind ?? 'chat'}
@@ -3405,14 +3450,14 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
       {isGeneralScope && (
         <>
           <SettingsSection
-            title="Notifications"
+            title={t('general.notifications')}
             anchorId="pref-general-section-notifications"
           >
             {isNativeApp() && (
               <InlineField
-                label="Desktop notifications"
-                description="Banner when a session needs you or finishes"
-                help="Shown only while Jean is in the background."
+                label={t('general.desktopNotifications')}
+                description={t('general.bannerWhenASessionNeeds')}
+                help={t('general.shownOnlyWhileJeanIs')}
               >
                 <Switch
                   checked={preferences?.desktop_notifications_enabled ?? true}
@@ -3422,9 +3467,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             )}
 
             <InlineField
-              label="Web access sounds"
-              description="Browser and mobile web access only"
-              help="Turn off to keep phone music playing."
+              label={t('general.webAccessSounds')}
+              description={t('general.browserAndMobileWebAccess')}
+              help={t('general.turnOffToKeepPhone')}
             >
               <div className="flex items-center gap-2">
                 <Checkbox
@@ -3436,14 +3481,14 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                   htmlFor="web-access-sounds-enabled"
                   className="cursor-pointer text-sm"
                 >
-                  Play Jean sounds in web access
+                  {t('general.playJeanSoundsInWeb')}
                 </Label>
               </div>
             </InlineField>
 
             <InlineField
-              label="Waiting sound"
-              description="Play when session needs your input"
+              label={t('general.waitingSound')}
+              description={t('general.playWhenSessionNeedsYour')}
             >
               <div className="flex items-center gap-2">
                 <Select
@@ -3482,8 +3527,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             </InlineField>
 
             <InlineField
-              label="Review sound"
-              description="Play when session finishes"
+              label={t('general.reviewSound')}
+              description={t('general.playWhenSessionFinishes')}
             >
               <div className="flex items-center gap-2">
                 <Select
@@ -3523,8 +3568,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
 
           <SettingsSection title="Chat" anchorId="pref-general-section-chat">
             <InlineField
-              label="Show full file paths"
-              description="Show relative paths in file mention badges"
+              label={t('general.showFullFilePaths')}
+              description={t('general.showRelativePathsInFile')}
             >
               <Switch
                 checked={preferences?.show_full_file_path ?? false}
@@ -3538,8 +3583,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
               />
             </InlineField>
             <InlineField
-              label="Spellcheck"
-              description="Enable spellcheck in the chat input"
+              label={t('general.spellcheck')}
+              description={t('general.enableSpellcheckInTheChat')}
             >
               <Switch
                 checked={preferences?.spellcheck_enabled ?? true}
@@ -3555,12 +3600,12 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           </SettingsSection>
 
           <SettingsSection
-            title="Auto-generate"
+            title={t('general.autoGenerate')}
             anchorId="pref-general-section-auto-generate"
           >
             <InlineField
-              label="Branch names"
-              description="Generate branch names from your first message"
+              label={t('general.branchNames')}
+              description={t('general.generateBranchNamesFromYour')}
             >
               <Switch
                 checked={preferences?.auto_branch_naming ?? true}
@@ -3568,8 +3613,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
               />
             </InlineField>
             <InlineField
-              label="Session names"
-              description="Generate session names from your first message"
+              label={t('general.sessionNames')}
+              description={t('general.generateSessionNamesFromYour')}
             >
               <Switch
                 checked={preferences?.auto_session_naming ?? true}
@@ -3583,8 +3628,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             anchorId="pref-general-section-worktrees"
           >
             <InlineField
-              label="Auto-pull base branch"
-              description="Pull the latest changes before creating a new worktree"
+              label={t('general.autoPullBaseBranch')}
+              description={t('general.pullTheLatestChangesBefore')}
             >
               <Switch
                 checked={preferences?.auto_pull_base_branch ?? true}
@@ -3599,9 +3644,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             </InlineField>
 
             <InlineField
-              label="Delete worktree when PR is merged"
-              description="Remove the worktree after its linked pull request is merged"
-              help="Base sessions are kept: only the merged PR link is removed."
+              label={t('general.deleteWorktreeWhenPrIs')}
+              description={t('general.removeTheWorktreeAfterIts')}
+              help={t('general.baseSessionsAreKeptOnly')}
             >
               <Switch
                 checked={preferences?.auto_delete_worktree_on_pr_merged ?? true}
@@ -3617,7 +3662,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
           </SettingsSection>
 
           <SettingsSection
-            title="Browser"
+            title={t('general.browser')}
             anchorId="pref-general-section-browser"
           >
             <BrowserDefaultHostField preferences={preferences} />
@@ -3625,14 +3670,14 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
 
           {isWebAccessView && (
             <SettingsSection
-              title="This browser"
-              description="You are signed in to this Jean server with an access token kept in this browser."
+              title={t('general.thisBrowser')}
+              description={t('general.youAreSignedInTo')}
               anchorId="pref-general-section-session"
             >
               <InlineField
                 label={webAccessServerLabel()}
-                description="Forgets the token on this device only"
-                help="The server keeps running and your other devices stay signed in."
+                description={t('general.forgetsTheTokenOnThis')}
+                help={t('general.theServerKeepsRunningAnd')}
               >
                 <Button
                   variant="outline"
@@ -3640,22 +3685,22 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                   onClick={signOutOfWebAccess}
                 >
                   <LogOut className="size-3.5" />
-                  Sign out
+                  {t('general.signOut')}
                 </Button>
               </InlineField>
             </SettingsSection>
           )}
 
           <SettingsSection
-            title="Advanced"
+            title={t('general.advanced')}
             anchorId="pref-general-section-advanced"
             collapsible
             defaultOpen={false}
           >
             <InlineField
-              label="Keep AI servers warm"
-              description="Keep Codex and OpenCode running for 10 minutes"
-              help="Follow-up prompts start faster."
+              label={t('general.keepAiServersWarm')}
+              description={t('general.keepCodexAndOpencodeRunning')}
+              help={t('general.followUpPromptsStartFaster')}
             >
               <Switch
                 checked={preferences?.keep_ai_servers_warm ?? true}
@@ -3666,10 +3711,10 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             </InlineField>
 
             <InlineField
-              label="Plan approval"
+              label={t('general.planApproval')}
               layout="stacked"
-              description="Overrides when approving a plan"
-              help="Backend, model, thinking, and effort used when you approve a plan with the selected permissions."
+              description={t('general.overridesWhenApprovingAPlan')}
+              help={t('general.backendModelThinkingAndEffort')}
             >
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 <div>
@@ -3681,7 +3726,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="default">Default</SelectItem>
+                      <SelectItem value="default">
+                        {t('general.default')}
+                      </SelectItem>
                       {buildBackendOptions.map(option => (
                         <SelectItem key={option.value} value={option.value}>
                           <BackendLabel backend={option.value} />
@@ -3711,16 +3758,20 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                                 formatOpenCodeModelLabelForSettings(
                                   preferences.build_model
                                 ))
-                              : 'Default model'}
+                              : t('general.defaultModel')}
                           </span>
                           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent align="start" className="w-80 p-0">
                         <Command>
-                          <CommandInput placeholder="Search models..." />
+                          <CommandInput
+                            placeholder={t('general.searchModels')}
+                          />
                           <CommandList onWheel={e => e.stopPropagation()}>
-                            <CommandEmpty>No models found.</CommandEmpty>
+                            <CommandEmpty>
+                              {t('general.noModelsFound')}
+                            </CommandEmpty>
                             <CommandGroup>
                               <CommandItem
                                 value="default"
@@ -3729,7 +3780,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                                   setBuildModelPopoverOpen(false)
                                 }}
                               >
-                                Default model
+                                {t('general.defaultModel')}
                                 <Check
                                   className={cn(
                                     'ml-auto h-4 w-4',
@@ -3785,16 +3836,20 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                                   o => o.value === preferences.build_model
                                 )?.label ??
                                 formatCursorModelLabel(preferences.build_model))
-                              : 'Default model'}
+                              : t('general.defaultModel')}
                           </span>
                           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent align="start" className="w-80 p-0">
                         <Command>
-                          <CommandInput placeholder="Search models..." />
+                          <CommandInput
+                            placeholder={t('general.searchModels')}
+                          />
                           <CommandList onWheel={e => e.stopPropagation()}>
-                            <CommandEmpty>No models found.</CommandEmpty>
+                            <CommandEmpty>
+                              {t('general.noModelsFound')}
+                            </CommandEmpty>
                             <CommandGroup>
                               <CommandItem
                                 value="default"
@@ -3803,7 +3858,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                                   setBuildModelPopoverOpen(false)
                                 }}
                               >
-                                Default model
+                                {t('general.defaultModel')}
                                 <Check
                                   className={cn(
                                     'ml-auto h-4 w-4',
@@ -3850,7 +3905,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="default">Default model</SelectItem>
+                        <SelectItem value="default">
+                          {t('general.defaultModel')}
+                        </SelectItem>
                         {(effectiveBuildBackend === 'codex'
                           ? remoteCodexDefaultModelOptions
                           : effectiveBuildBackend === 'commandcode'
@@ -3880,7 +3937,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="default">
-                          Default thinking
+                          {t('general.defaultThinking')}
                         </SelectItem>
                         {buildReasoning.levels.map(option => (
                           <SelectItem key={option.value} value={option.value}>
@@ -3902,7 +3959,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="default">
-                          Default reasoning
+                          {t('general.defaultReasoning')}
                         </SelectItem>
                         {buildReasoning.levels.map(option => (
                           <SelectItem key={option.value} value={option.value}>
@@ -3917,10 +3974,10 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             </InlineField>
 
             <InlineField
-              label="Full-access plan approval"
+              label={t('general.fullAccessPlanApproval')}
               layout="stacked"
-              description="Overrides when approving with Full access"
-              help="Backend, model, thinking, and effort used when you approve a plan with Full access."
+              description={t('general.overridesWhenApprovingWithFull')}
+              help={t('general.backendModelThinkingAndEffort2')}
             >
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
                 <div>
@@ -3932,7 +3989,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="default">Default</SelectItem>
+                      <SelectItem value="default">
+                        {t('general.default')}
+                      </SelectItem>
                       {backendOptions.map(option => (
                         <SelectItem key={option.value} value={option.value}>
                           <BackendLabel backend={option.value} />
@@ -3962,16 +4021,20 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                                 formatOpenCodeModelLabelForSettings(
                                   preferences.yolo_model
                                 ))
-                              : 'Default model'}
+                              : t('general.defaultModel')}
                           </span>
                           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent align="start" className="w-80 p-0">
                         <Command>
-                          <CommandInput placeholder="Search models..." />
+                          <CommandInput
+                            placeholder={t('general.searchModels')}
+                          />
                           <CommandList onWheel={e => e.stopPropagation()}>
-                            <CommandEmpty>No models found.</CommandEmpty>
+                            <CommandEmpty>
+                              {t('general.noModelsFound')}
+                            </CommandEmpty>
                             <CommandGroup>
                               <CommandItem
                                 value="default"
@@ -3980,7 +4043,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                                   setYoloModelPopoverOpen(false)
                                 }}
                               >
-                                Default model
+                                {t('general.defaultModel')}
                                 <Check
                                   className={cn(
                                     'ml-auto h-4 w-4',
@@ -4036,16 +4099,20 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                                   o => o.value === preferences.yolo_model
                                 )?.label ??
                                 formatCursorModelLabel(preferences.yolo_model))
-                              : 'Default model'}
+                              : t('general.defaultModel')}
                           </span>
                           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent align="start" className="w-80 p-0">
                         <Command>
-                          <CommandInput placeholder="Search models..." />
+                          <CommandInput
+                            placeholder={t('general.searchModels')}
+                          />
                           <CommandList onWheel={e => e.stopPropagation()}>
-                            <CommandEmpty>No models found.</CommandEmpty>
+                            <CommandEmpty>
+                              {t('general.noModelsFound')}
+                            </CommandEmpty>
                             <CommandGroup>
                               <CommandItem
                                 value="default"
@@ -4054,7 +4121,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                                   setYoloModelPopoverOpen(false)
                                 }}
                               >
-                                Default model
+                                {t('general.defaultModel')}
                                 <Check
                                   className={cn(
                                     'ml-auto h-4 w-4',
@@ -4101,7 +4168,9 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="default">Default model</SelectItem>
+                        <SelectItem value="default">
+                          {t('general.defaultModel')}
+                        </SelectItem>
                         {(effectiveYoloBackend === 'codex'
                           ? remoteCodexDefaultModelOptions
                           : effectiveYoloBackend === 'commandcode'
@@ -4131,7 +4200,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="default">
-                          Default thinking
+                          {t('general.defaultThinking')}
                         </SelectItem>
                         {yoloReasoning.levels.map(option => (
                           <SelectItem key={option.value} value={option.value}>
@@ -4153,7 +4222,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="default">
-                          Default reasoning
+                          {t('general.defaultReasoning')}
                         </SelectItem>
                         {yoloReasoning.levels.map(option => (
                           <SelectItem key={option.value} value={option.value}>
@@ -4168,8 +4237,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             </InlineField>
 
             <InlineField
-              label="Auto-update AI backends"
-              description="Install CLI and Agent Browser updates in the background"
+              label={t('general.autoUpdateAiBackends')}
+              description={t('general.installCliAndAgentBrowser')}
             >
               <Switch
                 checked={preferences?.auto_update_ai_backends ?? true}
@@ -4192,8 +4261,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
 
             <InlineField
               id="pref-general-debug-mode"
-              label="Debug mode"
-              description="Show the session debug panel"
+              label={t('general.debugMode')}
+              description={t('general.showTheSessionDebugPanel')}
             >
               <Switch
                 checked={preferences?.debug_mode_enabled ?? false}
@@ -4206,8 +4275,8 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             {isNativeApp() && (
               <InlineField
                 id="pref-general-section-troubleshooting"
-                label="Application logs"
-                description="Open the log directory"
+                label={t('general.applicationLogs')}
+                description={t('general.openTheLogDirectory')}
               >
                 <Button
                   variant="outline"
@@ -4217,11 +4286,15 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                     try {
                       await invoke('open_log_directory')
                     } catch (error) {
-                      toast.error(`Failed to open logs: ${error}`)
+                      toast.error(
+                        translate('general.failedToOpenLogs', {
+                          error: String(error),
+                        })
+                      )
                     }
                   }}
                 >
-                  Show Logs
+                  {t('general.showLogs')}
                 </Button>
               </InlineField>
             )}
@@ -4232,14 +4305,14 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs text-muted-foreground"
           >
             <span>
-              {activeRemoteConnection ? 'Jean Client' : 'Jean'} v
+              {activeRemoteConnection ? t('general.jeanClient') : 'Jean'} v
               {CLIENT_BUILD_INFO.appVersion}
             </span>
             {activeRemoteConnection && (
               <span>
-                · Jean Server{' '}
+                {t('general.jeanServerPrefix')}{' '}
                 {isRemoteServerInfoLoading
-                  ? 'Loading…'
+                  ? t('general.loading')
                   : formatJeanVersionLabel(remoteServerVersion)}
               </span>
             )}
@@ -4248,7 +4321,7 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                 ·{' '}
                 <button
                   type="button"
-                  title="Source commit used for this build"
+                  title={t('general.sourceCommitUsedForThis')}
                   onClick={() =>
                     openExternal(
                       `https://github.com/coollabsio/jean/commit/${CLIENT_BUILD_INFO.gitSha}`
@@ -4281,27 +4354,30 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Delete Jean-managed{' '}
-              {deleteCliTarget === 'claude'
-                ? 'Claude CLI'
-                : deleteCliTarget === 'codex'
-                  ? 'Codex CLI'
-                  : deleteCliTarget === 'opencode'
-                    ? 'OpenCode CLI'
-                    : deleteCliTarget === 'coderabbit'
-                      ? 'CodeRabbit CLI'
-                      : deleteCliTarget === 'commandcode'
-                        ? 'Command Code CLI'
-                        : deleteCliTarget === 'grok'
-                          ? 'Grok CLI'
-                          : deleteCliTarget === 'kimi'
-                            ? 'Kimi Code CLI'
-                            : deleteCliTarget === 'devin'
-                              ? 'Devin CLI'
-                              : deleteCliTarget === 'pi'
-                                ? 'PI CLI'
-                                : 'GitHub CLI'}
-              ?
+              {t('general.deleteManagedTitle', {
+                name:
+                  deleteCliTarget === 'claude'
+                    ? 'Claude CLI'
+                    : deleteCliTarget === 'codex'
+                      ? 'Codex CLI'
+                      : deleteCliTarget === 'opencode'
+                        ? 'OpenCode CLI'
+                        : deleteCliTarget === 'coderabbit'
+                          ? 'CodeRabbit CLI'
+                          : deleteCliTarget === 'commandcode'
+                            ? 'Command Code CLI'
+                            : deleteCliTarget === 'grok'
+                              ? 'Grok CLI'
+                              : deleteCliTarget === 'kimi'
+                                ? 'Kimi Code CLI'
+                                : deleteCliTarget === 'devin'
+                                  ? 'Devin CLI'
+                                  : deleteCliTarget === 'pi'
+                                    ? 'PI CLI'
+                                    : deleteCliTarget === 'glab'
+                                      ? 'GitLab CLI'
+                                      : 'GitHub CLI',
+              })}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {(() => {
@@ -4326,23 +4402,25 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
                                     ? devinPathDetection?.found
                                     : deleteCliTarget === 'pi'
                                       ? piPathDetection?.found
-                                      : false
+                                      : deleteCliTarget === 'glab'
+                                        ? glabPathDetection?.found
+                                        : false
                 return pathFound
-                  ? 'The Jean-managed binary will be removed and the source will switch to System PATH. You can reinstall it later from this page.'
-                  : 'The Jean-managed binary will be removed. No System PATH version was detected, so this backend will be unavailable until you reinstall it.'
+                  ? t('general.theJeanManagedBinaryWill')
+                  : t('general.theJeanManagedBinaryWill2')
               })()}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeletingCli}>
-              Cancel
+              {t('general.cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={handleConfirmDeleteCli}
               disabled={isDeletingCli}
               variant="destructive"
             >
-              {isDeletingCli ? 'Deleting...' : 'Delete'}
+              {isDeletingCli ? t('general.deleting') : t('general.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -4355,6 +4433,7 @@ const WslSettingsFields: FC<{
   preferences: AppPreferences | undefined
   patchPreferences: ReturnType<typeof usePatchPreferences>
 }> = ({ preferences, patchPreferences }) => {
+  const t = useT()
   const [distros, setDistros] = useState<string[]>([])
   const [loadingDistros, setLoadingDistros] = useState(false)
   const [toolStatus, setToolStatus] = useState<string>('')
@@ -4396,7 +4475,9 @@ const WslSettingsFields: FC<{
       tool: 'git',
     })
       .then(hasGit => {
-        setToolStatus(hasGit ? 'git found' : 'git not found in WSL')
+        setToolStatus(
+          hasGit ? t('general.gitFound') : t('general.gitNotFoundInWsl')
+        )
       })
       .catch(() => setToolStatus(''))
   }, [preferences?.wsl_enabled, preferences?.wsl_distro])
@@ -4404,8 +4485,8 @@ const WslSettingsFields: FC<{
   return (
     <>
       <InlineField
-        label="Use WSL"
-        description="Route commands through Windows Subsystem for Linux"
+        label={t('general.useWsl')}
+        description={t('general.routeCommandsThroughWindowsSubsystem')}
       >
         <Switch
           checked={showWslDistroSelect}
@@ -4429,13 +4510,13 @@ const WslSettingsFields: FC<{
       {showWslDistroSelect && (
         <>
           <InlineField
-            label="Distribution"
-            description={toolStatus || 'Select your WSL distribution'}
+            label={t('general.distribution')}
+            description={toolStatus || t('general.selectYourWslDistribution')}
           >
             {loadingDistros ? (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Loading...
+                {t('general.loading2')}
               </div>
             ) : (
               <Select
@@ -4444,20 +4525,18 @@ const WslSettingsFields: FC<{
                   if (!value || !distros.includes(value)) {
                     return
                   }
-                  setToolStatus('Checking for git...')
+                  setToolStatus(t('general.checkingForGit'))
                   try {
                     const hasGit = await invoke<boolean>('check_wsl_tool', {
                       distro: value,
                       tool: 'git',
                     })
                     if (!hasGit) {
-                      setToolStatus(
-                        'git not found. Install it inside WSL: sudo apt install git'
-                      )
+                      setToolStatus(t('general.gitNotFoundInstallIt'))
                       return
                     }
                   } catch {
-                    setToolStatus('Failed to check WSL distro')
+                    setToolStatus(t('general.failedToCheckWslDistro'))
                     return
                   }
                   patchPreferences.mutate(
@@ -4476,7 +4555,7 @@ const WslSettingsFields: FC<{
                 }}
               >
                 <SelectTrigger>
-                  <SelectValue placeholder="Select distro" />
+                  <SelectValue placeholder={t('general.selectDistro')} />
                 </SelectTrigger>
                 <SelectContent>
                   {distros.map(d => (
@@ -4490,7 +4569,7 @@ const WslSettingsFields: FC<{
           </InlineField>
 
           <div className="text-xs text-muted-foreground">
-            CLI tools must be installed inside your WSL distribution.
+            {t('general.cliToolsMustBeInstalled')}
           </div>
         </>
       )}

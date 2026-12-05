@@ -32,6 +32,245 @@ export const en = {
   'send.steerTooltipShortcut': 'Steer into running turn ({shortcut})',
   'send.queueTooltip': 'Queue message',
   'send.queueTooltipShortcut': 'Queue message ({shortcut})',
+  'general.claudeSettingsDefault': 'Claude settings (default)',
+  'general.autoTunedForModel': 'Auto (tuned for model)',
+  'general.codexSettingsDefault': 'Codex settings (default)',
+  'general.on': 'On',
+  'general.off': 'Off',
+  'general.noRemoteJeanServerIs': 'No remote Jean server is connected.',
+  'general.cliDefaultNoModel': 'CLI default (no --model)',
+  'general.authCheckTimedOutTry':
+    'Auth check timed out. Try again or run login manually.',
+  'general.authCheckTimedOutTry2':
+    'Auth check timed out. Try again or run `grok login` manually.',
+  'general.authCheckTimedOutTry3':
+    'Auth check timed out. Try again or run `kimi login` manually.',
+  'general.authCheckTimedOutTry4':
+    'Auth check timed out. Try again or run `devin auth login` manually.',
+  'general.failedToPrepareCursorAgent':
+    'Failed to prepare Cursor Agent install command',
+  'general.enablesGitlabIssuesAndMerge':
+    'Enables GitLab issues and merge requests',
+  'general.optionalEnablesGitlabIssuesAnd':
+    'Optional — enables GitLab issues and merge requests',
+  'general.codexSandboxRequiresBubblewrapInstall':
+    'Codex sandbox requires bubblewrap. Install it with: sudo apt install bubblewrap',
+  'general.runSelfUpdate': 'Run self-update',
+  'general.runs': 'Runs',
+  'general.maxAgentTurns': 'Max agent turns',
+  'general.commandCodeStopsARun':
+    'Command Code stops a run after this many turns. Raise it for long tasks. Default: 30.',
+  'general.commandCodeMaxAgentTurns': 'Command Code max agent turns',
+  'general.defaultModel': 'Default model',
+  'general.model': 'Model',
+  'general.thinking': 'Thinking',
+  'general.effort': 'Effort',
+  'general.chromeBrowserIntegration': 'Chrome browser integration',
+  'general.browserAutomationThroughTheChrome':
+    'Browser automation through the Chrome extension',
+  'general.steerRunningTurn': 'Steer running turn',
+  'general.sendNewPromptsIntoThe': 'Send new prompts into the running turn',
+  'general.landsAtTheNextTool':
+    'Lands at the next tool call instead of queueing. macOS/Linux only; applies to new runs.',
+  'general.autoCompactWindow': 'Auto-compact window',
+  'general.contextSizeThatTriggersAuto':
+    'Context size that triggers auto-compaction',
+  'general.passedAsAutocompactAppliesFrom':
+    'Passed as --autocompact. Applies from the next message, also in running sessions. A CLAUDE_CODE_AUTO_COMPACT_WINDOW env var takes precedence.',
+  'general.reasoningEffort': 'Reasoning effort',
+  'general.modelVerbosity': 'Model verbosity',
+  'general.howMuchTextCodexWrites': 'How much text Codex writes while it works',
+  'general.goalExecutionMode': 'Goal execution mode',
+  'general.modeForCodexAndClaude': 'Mode for Codex and Claude /goal runs',
+  'general.autoAcceptEditsLegacyBuild': 'Auto-accept edits / legacy Build',
+  'general.fullAccess': 'Full access',
+  'general.injectNewPromptsIntoThe':
+    'Inject new prompts into the running turn instead of queueing',
+  'general.autoCompactLimit': 'Auto-compact limit',
+  'general.setsModelAutoCompactToken':
+    "Sets model_auto_compact_token_limit for Jean's Codex threads. Applies from the next message. A value above the model's context window has no effect.",
+  'general.selectOpencodeModel': 'Select OpenCode model',
+  'general.searchModels': 'Search models...',
+  'general.noModelsFound': 'No models found.',
+  'general.autoCompact': 'Auto-compact',
+  'general.compactTheSessionWhenThe':
+    'Compact the session when the context is full',
+  'general.setsCompactionAutoThroughOpencode':
+    'Sets compaction.auto through OPENCODE_CONFIG_CONTENT. Applies when Jean next starts the OpenCode server (after all OpenCode sessions are idle). Has no effect on an OpenCode server that Jean did not start.',
+  'general.selectCursorModel': 'Select Cursor model',
+  'general.fromTheActivePiProvider':
+    'From the active PI provider. Use Relogin to change it.',
+  'general.selectPiModel': 'Select PI model',
+  'general.compactTheSessionWhenThe2':
+    'Compact the session when the context is nearly full',
+  'general.sentAsSetAutoCompaction':
+    'Sent as set_auto_compaction before each message. PI saves the value in its global settings, so it also applies outside Jean. macOS and Linux only.',
+  'general.piOwnsAgentPolicy': 'PI owns agent policy',
+  'general.keepPiSOwnTools':
+    "Keep PI's own tools, extensions, and instructions",
+  'general.jeanOnlySendsPromptsAnd':
+    'Jean only sends prompts and renders events. It does not inject a tool allowlist or system prompt.',
+  'general.enablesDevinAiSessionsThrough':
+    'Enables Devin AI sessions through the Devin CLI ACP server.',
+  'general.installTheOfficialDevinCli':
+    'Install the official Devin CLI, then log in with your Devin account.',
+  'general.devinCliModelForAi': 'Devin CLI model for AI assistance',
+  'general.notSupportedYetPromptsQueue':
+    'Not supported yet; prompts queue while Devin works',
+  'general.defaults': 'Defaults',
+  'general.defaultBackend': 'Default backend',
+  'general.cliAndProviderToUse': 'CLI and provider to use for new sessions',
+  'general.defaultPermissions': 'Default permissions',
+  'general.permissionPolicyForNewSessions':
+    'Permission policy for new sessions',
+  'general.planModeIsOptIn':
+    'Plan mode is opt-in on each session, not a default.',
+  'general.legacyBuild': 'Legacy Build',
+  'general.supervised': 'Supervised',
+  'general.autoAcceptEdits': 'Auto-accept edits',
+  'general.editor': 'Editor',
+  'general.appToOpenWorktreesIn': 'App to open worktrees in',
+  'general.appToOpenTerminalsIn': 'App to open terminals in',
+  'general.openIn': 'Open In',
+  'general.defaultAppForOpenButton': 'Default app for Open button',
+  'general.newSession': 'New Session',
+  'general.defaultActionForCmdT': 'Default action for CMD+T',
+  'general.notifications': 'Notifications',
+  'general.desktopNotifications': 'Desktop notifications',
+  'general.bannerWhenASessionNeeds':
+    'Banner when a session needs you or finishes',
+  'general.shownOnlyWhileJeanIs': 'Shown only while Jean is in the background.',
+  'general.webAccessSounds': 'Web access sounds',
+  'general.browserAndMobileWebAccess': 'Browser and mobile web access only',
+  'general.turnOffToKeepPhone': 'Turn off to keep phone music playing.',
+  'general.playJeanSoundsInWeb': 'Play Jean sounds in web access',
+  'general.waitingSound': 'Waiting sound',
+  'general.playWhenSessionNeedsYour': 'Play when session needs your input',
+  'general.reviewSound': 'Review sound',
+  'general.playWhenSessionFinishes': 'Play when session finishes',
+  'general.showFullFilePaths': 'Show full file paths',
+  'general.showRelativePathsInFile':
+    'Show relative paths in file mention badges',
+  'general.spellcheck': 'Spellcheck',
+  'general.enableSpellcheckInTheChat': 'Enable spellcheck in the chat input',
+  'general.autoGenerate': 'Auto-generate',
+  'general.branchNames': 'Branch names',
+  'general.generateBranchNamesFromYour':
+    'Generate branch names from your first message',
+  'general.sessionNames': 'Session names',
+  'general.generateSessionNamesFromYour':
+    'Generate session names from your first message',
+  'general.autoPullBaseBranch': 'Auto-pull base branch',
+  'general.pullTheLatestChangesBefore':
+    'Pull the latest changes before creating a new worktree',
+  'general.deleteWorktreeWhenPrIs': 'Delete worktree when PR is merged',
+  'general.removeTheWorktreeAfterIts':
+    'Remove the worktree after its linked pull request is merged',
+  'general.baseSessionsAreKeptOnly':
+    'Base sessions are kept: only the merged PR link is removed.',
+  'general.browser': 'Browser',
+  'general.thisBrowser': 'This browser',
+  'general.youAreSignedInTo':
+    'You are signed in to this Jean server with an access token kept in this browser.',
+  'general.forgetsTheTokenOnThis': 'Forgets the token on this device only',
+  'general.theServerKeepsRunningAnd':
+    'The server keeps running and your other devices stay signed in.',
+  'general.signOut': 'Sign out',
+  'general.advanced': 'Advanced',
+  'general.keepAiServersWarm': 'Keep AI servers warm',
+  'general.keepCodexAndOpencodeRunning':
+    'Keep Codex and OpenCode running for 10 minutes',
+  'general.followUpPromptsStartFaster': 'Follow-up prompts start faster.',
+  'general.planApproval': 'Plan approval',
+  'general.overridesWhenApprovingAPlan': 'Overrides when approving a plan',
+  'general.backendModelThinkingAndEffort':
+    'Backend, model, thinking, and effort used when you approve a plan with the selected permissions.',
+  'general.default': 'Default',
+  'general.defaultThinking': 'Default thinking',
+  'general.defaultReasoning': 'Default reasoning',
+  'general.fullAccessPlanApproval': 'Full-access plan approval',
+  'general.overridesWhenApprovingWithFull':
+    'Overrides when approving with Full access',
+  'general.backendModelThinkingAndEffort2':
+    'Backend, model, thinking, and effort used when you approve a plan with Full access.',
+  'general.autoUpdateAiBackends': 'Auto-update AI backends',
+  'general.installCliAndAgentBrowser':
+    'Install CLI and Agent Browser updates in the background',
+  'general.debugMode': 'Debug mode',
+  'general.showTheSessionDebugPanel': 'Show the session debug panel',
+  'general.applicationLogs': 'Application logs',
+  'general.openTheLogDirectory': 'Open the log directory',
+  'general.showLogs': 'Show Logs',
+  'general.jeanClient': 'Jean Client',
+  'general.loading': 'Loading…',
+  'general.sourceCommitUsedForThis': 'Source commit used for this build',
+  'general.theJeanManagedBinaryWill':
+    'The Jean-managed binary will be removed and the source will switch to System PATH. You can reinstall it later from this page.',
+  'general.theJeanManagedBinaryWill2':
+    'The Jean-managed binary will be removed. No System PATH version was detected, so this backend will be unavailable until you reinstall it.',
+  'general.cancel': 'Cancel',
+  'general.deleting': 'Deleting...',
+  'general.delete': 'Delete',
+  'general.gitFound': 'git found',
+  'general.gitNotFoundInWsl': 'git not found in WSL',
+  'general.useWsl': 'Use WSL',
+  'general.routeCommandsThroughWindowsSubsystem':
+    'Route commands through Windows Subsystem for Linux',
+  'general.distribution': 'Distribution',
+  'general.selectYourWslDistribution': 'Select your WSL distribution',
+  'general.loading2': 'Loading...',
+  'general.checkingForGit': 'Checking for git...',
+  'general.gitNotFoundInstallIt':
+    'git not found. Install it inside WSL: sudo apt install git',
+  'general.failedToCheckWslDistro': 'Failed to check WSL distro',
+  'general.selectDistro': 'Select distro',
+  'general.cliToolsMustBeInstalled':
+    'CLI tools must be installed inside your WSL distribution.',
+  'general.backendSettingsDefault': '{backend} settings (default)',
+  'general.removingManaged': 'Removing Jean-managed {name}...',
+  'general.managedRemovedUsingPath':
+    'Jean-managed {name} removed. Using system PATH.',
+  'general.managedRemovedNoPath':
+    'Jean-managed {name} removed. No system PATH version found — {name} unavailable until reinstalled.',
+  'general.failedToRemove': 'Failed to remove {name}: {error}',
+  'general.modelLabelDefault': '{label} (default)',
+  'general.routedVia': 'Routed via {provider}',
+  'general.alreadyAuthenticated': '{name} is already authenticated',
+  'general.failedToOpenLogs': 'Failed to open logs: {error}',
+  'general.jeanServerPrefix': '· Jean Server',
+  'general.deleteManagedTitle': 'Delete Jean-managed {name}?',
+  'cli.installHintBefore': 'Install with Jean or add',
+  'cli.installHintAfter': 'to your PATH.',
+  'cli.source': 'Source',
+  'cli.systemPath': 'System PATH',
+  'cli.notInstalled': 'Not installed',
+  'cli.version': 'Version',
+  'cli.status': 'Status',
+  'cli.installed': 'Installed',
+  'cli.uninstall': 'Uninstall',
+  'cli.installing': 'Installing…',
+  'cli.install': 'Install',
+  'cli.pathCopied': 'Path copied to clipboard',
+  'cli.updating': 'Updating…',
+  'cli.updateTo': 'Update to {version}',
+  'cli.upToDate': 'Up to date',
+  'cli.changeVersion': 'Change version',
+  'cli.managedHint': 'Jean installs and updates an isolated {name} version.',
+  'cli.notOnPath': 'No {name} on PATH',
+  'cli.sourceAria': '{name} source',
+  'cli.jeanManaged': 'Jean managed',
+  'cli.notFound': 'not found',
+  'cli.checking': 'Checking...',
+  'cli.signedIn': 'Signed in',
+  'cli.signInAgain': 'Sign in again',
+  'cli.signIn': 'Sign in',
+  'cli.authTimedOutBefore': 'Auth check timed out. Try again or run',
+  'cli.authTimedOutAfter': 'manually.',
+  'cli.retrying': 'Retrying…',
+  'cli.retry': 'Retry',
+  'cli.notAuthenticated': 'Not authenticated',
+  'settings.about': 'About {label}',
+  'settings.thisSetting': 'this setting',
 } as const
 
 export type MessageKey = keyof typeof en

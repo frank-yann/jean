@@ -41,8 +41,7 @@ export function SettingsPage({
           aria-describedby={undefined}
           className={cn(
             'fixed inset-0 z-[70] overflow-hidden bg-background font-sans outline-none',
-            isMobile &&
-              'm-auto h-[94dvh] w-[96vw] rounded-lg border shadow-lg',
+            isMobile && 'm-auto h-[94dvh] w-[96vw] rounded-lg border shadow-lg',
             native &&
               isClientMacOS &&
               '[&_[data-settings-title]]:pl-[calc(var(--mac-titlebar-action-left-inset)+1rem)]',

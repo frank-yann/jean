@@ -1,3 +1,4 @@
+import { useT } from '@/i18n'
 import { Loader2 } from '@/components/icons/reicon'
 import { Button } from '@/components/ui/button'
 
@@ -15,24 +16,29 @@ export function CliAuthActions({
   onSignIn: () => void
   onSignInAgain?: () => void
 }) {
+  const t = useT()
   if (!installed) {
-    return <span className="text-sm text-muted-foreground">Not installed</span>
+    return (
+      <span className="text-sm text-muted-foreground">
+        {t('cli.notInstalled')}
+      </span>
+    )
   }
   if (checking) {
     return (
       <span className="flex items-center gap-2 text-sm text-muted-foreground">
         <Loader2 className="size-3 animate-spin" />
-        Checking...
+        {t('cli.checking')}
       </span>
     )
   }
   if (authenticated) {
     return (
       <span className="flex items-center gap-2 text-sm text-muted-foreground">
-        Signed in
+        {t('cli.signedIn')}
         {onSignInAgain && (
           <Button variant="outline" size="sm" onClick={onSignInAgain}>
-            Sign in again
+            {t('cli.signInAgain')}
           </Button>
         )}
       </span>
@@ -40,7 +46,7 @@ export function CliAuthActions({
   }
   return (
     <Button variant="outline" size="sm" onClick={onSignIn}>
-      Sign in
+      {t('cli.signIn')}
     </Button>
   )
 }
@@ -59,24 +65,27 @@ export function CliAuthProblem({
   onRetry: () => void
   manualCommand: string
 }) {
+  const t = useT()
   if (timedOut) {
     return (
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        Auth check timed out. Try again or run <code>{manualCommand}</code>{' '}
-        manually.
+        {t('cli.authTimedOutBefore')} <code>{manualCommand}</code>{' '}
+        {t('cli.authTimedOutAfter')}
         <Button
           size="sm"
           variant="outline"
           disabled={retrying}
           onClick={onRetry}
         >
-          {retrying ? 'Retrying…' : 'Retry'}
+          {retrying ? t('cli.retrying') : t('cli.retry')}
         </Button>
       </div>
     )
   }
   if (!error) return null
   return (
-    <p className="text-xs text-muted-foreground">Not authenticated · {error}</p>
+    <p className="text-xs text-muted-foreground">
+      {t('cli.notAuthenticated')} · {error}
+    </p>
   )
 }

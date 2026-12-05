@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Label } from '@/components/ui/label'
 import { HelpTip } from '@/components/ui/help-tip'
 import { cn } from '@/lib/utils'
+import { useT } from '@/i18n'
 
 /**
  * A row with the label left and the control right; `stacked` puts the control
@@ -35,6 +36,7 @@ export function InlineField({
   className?: string
   children?: ReactNode
 }) {
+  const t = useT()
   const inline = layout === 'inline'
   return (
     <div
@@ -55,7 +57,10 @@ export function InlineField({
           </Label>
           {help && (
             <HelpTip
-              label={`About ${typeof label === 'string' ? label : 'this setting'}`}
+              label={t('settings.about', {
+                label:
+                  typeof label === 'string' ? label : t('settings.thisSetting'),
+              })}
             >
               {help}
             </HelpTip>
