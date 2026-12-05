@@ -9,7 +9,9 @@ const CLIENT_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 export function isClientId(value: string): boolean {
-  return CLIENT_ID_PATTERN.test(value) && !/^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(value)
+  return (
+    CLIENT_ID_PATTERN.test(value) && !/^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(value)
+  )
 }
 
 export function getOrCreateBrowserClientId(): string {

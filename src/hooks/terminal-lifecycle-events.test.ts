@@ -29,9 +29,8 @@ vi.mock('@/lib/transport', () => ({
   listenLocal: vi.fn().mockResolvedValue(() => undefined),
 }))
 
-const { applyTerminalLifecycleEvent } = await import(
-  './useMainWindowEventListeners'
-)
+const { applyTerminalLifecycleEvent } =
+  await import('./useMainWindowEventListeners')
 
 const SESSION_ID = 'session-1'
 

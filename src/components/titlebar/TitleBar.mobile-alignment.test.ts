@@ -10,7 +10,7 @@ describe('TitleBar mobile alignment', () => {
     )
 
     expect(source).toContain(
-      'absolute inset-0 flex items-center justify-center pt-1'
+      'absolute inset-x-0 bottom-0 top-[var(--safe-area-top)] flex items-center justify-center pt-1'
     )
   })
 })

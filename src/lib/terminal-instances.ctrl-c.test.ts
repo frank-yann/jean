@@ -15,7 +15,7 @@ describe('terminal Ctrl-C remote desync regression (issue #635)', () => {
   it('holds critical control chars while the transport is disconnected', () => {
     expect(source).toContain('pendingCriticalInput')
     expect(source).toContain('extractCriticalControlChars')
-    expect(source).toContain("CRITICAL_TERMINAL_CONTROL_CHARS")
+    expect(source).toContain('CRITICAL_TERMINAL_CONTROL_CHARS')
     // Offline path must not early-return without preserving Ctrl-C.
     expect(source).toMatch(
       /if \(!isTransportConnected\(\)\) \{[\s\S]*?extractCriticalControlChars/

@@ -2,7 +2,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { createElement, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { useAvailableOpencodeModels, useRefreshOpencodeModels } from './opencode-cli'
+import {
+  useAvailableOpencodeModels,
+  useRefreshOpencodeModels,
+} from './opencode-cli'
 import { SettingsTargetProvider } from '@/lib/settings-target'
 
 const { invokeMock, invokeForOptionalServerMock } = vi.hoisted(() => ({
@@ -42,7 +45,11 @@ describe('OpenCode model refresh', () => {
       createElement(
         QueryClientProvider,
         { client: queryClient },
-        createElement(SettingsTargetProvider, { serverId: 'remote-1' }, children)
+        createElement(
+          SettingsTargetProvider,
+          { serverId: 'remote-1' },
+          children
+        )
       )
 
     const { result } = renderHook(() => useAvailableOpencodeModels(), {

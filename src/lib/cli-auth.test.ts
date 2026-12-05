@@ -14,9 +14,9 @@ describe('isCliAuthError', () => {
   })
 
   it('detects headless /login unavailable message', () => {
-    expect(
-      isCliAuthError("/login isn't available in this environment.")
-    ).toBe(true)
+    expect(isCliAuthError("/login isn't available in this environment.")).toBe(
+      true
+    )
   })
 
   it('detects codex re-auth prompts', () => {

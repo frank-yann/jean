@@ -43,11 +43,9 @@ describe('worktree branch sources', () => {
       'origin/feature/login',
       'upstream/feature/login',
     ])
-    expect(visible.map(branch => worktreeBranchCheckoutRef(branch, 2))).toEqual([
-      'upstream/main',
-      'origin/feature/login',
-      'upstream/feature/login',
-    ])
+    expect(visible.map(branch => worktreeBranchCheckoutRef(branch, 2))).toEqual(
+      ['upstream/main', 'origin/feature/login', 'upstream/feature/login']
+    )
   })
 
   it('uses the short name when the project has one remote', () => {

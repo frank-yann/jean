@@ -91,9 +91,7 @@ export function MobileLeftSidebar({
       >
         <SheetHeader className="sr-only">
           <SheetTitle>Projects</SheetTitle>
-          <SheetDescription>
-            Navigate projects and worktrees.
-          </SheetDescription>
+          <SheetDescription>Navigate projects and worktrees.</SheetDescription>
         </SheetHeader>
         <SidebarWidthProvider value={width}>
           <div className="h-full w-full overflow-hidden">

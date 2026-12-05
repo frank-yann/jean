@@ -32,9 +32,9 @@ describe('remote version helpers', () => {
     expect(buildRemoteAuthUrl('https://jean.example.com/', '')).toBe(
       'https://jean.example.com/api/auth'
     )
-    expect(
-      buildRemoteAuthUrl('https://jean.example.com', 'secret token')
-    ).toBe('https://jean.example.com/api/auth?token=secret+token')
+    expect(buildRemoteAuthUrl('https://jean.example.com', 'secret token')).toBe(
+      'https://jean.example.com/api/auth?token=secret+token'
+    )
   })
 
   it('formats version labels', () => {
@@ -73,7 +73,9 @@ describe('remote version helpers', () => {
     const result = checkRemoteVersionCompatibility('0.1.50', '0.1.69')
     expect(result.compatible).toBe(false)
     if (!result.compatible) {
-      expect(result.message).toContain('Consider updating the remote Jean server')
+      expect(result.message).toContain(
+        'Consider updating the remote Jean server'
+      )
     }
   })
 

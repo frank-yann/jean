@@ -40,7 +40,9 @@ describe('PR status events', () => {
       project_id: 'project-1',
       base_branch: 'next',
     } as Worktree
-    queryClient.setQueryData(projectsQueryKeys.worktrees('project-1'), [worktree])
+    queryClient.setQueryData(projectsQueryKeys.worktrees('project-1'), [
+      worktree,
+    ])
 
     renderHook(() => usePrStatusEvents(), {
       wrapper: ({ children }) =>

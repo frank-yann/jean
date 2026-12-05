@@ -13,9 +13,7 @@ describe('RemoteServerRefreshButton', () => {
   beforeEach(() => reconnect.mockClear())
 
   it('reconnects the named remote server', async () => {
-    render(
-      <RemoteServerRefreshButton serverId="dev" serverName="Dev Server" />
-    )
+    render(<RemoteServerRefreshButton serverId="dev" serverName="Dev Server" />)
 
     await userEvent.click(
       screen.getByRole('button', { name: 'Reconnect Dev Server' })

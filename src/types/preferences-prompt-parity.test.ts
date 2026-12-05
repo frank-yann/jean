@@ -11,7 +11,10 @@ const typescriptSource = readFileSync(
   'utf8'
 )
 
-function rustRawString(functionName: string, returnType: string): string | null {
+function rustRawString(
+  functionName: string,
+  returnType: string
+): string | null {
   const match = rustSource.match(
     new RegExp(
       `fn ${functionName}\\(\\) -> ${returnType} \\{\\s*r#"([\\s\\S]*?)"#`
@@ -35,9 +38,7 @@ function rustPrompt(functionName: string): string {
     )
   )
   const head = composed?.[1]
-  const tail = composed?.[2]
-    ? rustRawString(composed[2], "&'static str")
-    : null
+  const tail = composed?.[2] ? rustRawString(composed[2], "&'static str") : null
   expect(
     head != null && tail != null,
     `${functionName} should be a Rust raw-string default`

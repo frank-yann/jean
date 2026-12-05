@@ -22,10 +22,7 @@ describe('MobileLeftSidebar', () => {
     render(
       <div data-testid="layout-root">
         <div data-testid="main-content">Main content stays put</div>
-        <MobileLeftSidebar
-          open={true}
-          onOpenChange={onOpenChange}
-        />
+        <MobileLeftSidebar open={true} onOpenChange={onOpenChange} />
       </div>
     )
 
@@ -42,9 +39,7 @@ describe('MobileLeftSidebar', () => {
   })
 
   it('does not render sheet content when closed', () => {
-    render(
-      <MobileLeftSidebar open={false} onOpenChange={vi.fn()} />
-    )
+    render(<MobileLeftSidebar open={false} onOpenChange={vi.fn()} />)
 
     expect(screen.queryByTestId('mobile-left-sidebar')).not.toBeInTheDocument()
     expect(screen.queryByTestId('left-sidebar-content')).not.toBeInTheDocument()
@@ -92,9 +87,7 @@ describe('MobileLeftSidebar', () => {
     const user = userEvent.setup()
     const onOpenChange = vi.fn()
 
-    render(
-      <MobileLeftSidebar open={true} onOpenChange={onOpenChange} />
-    )
+    render(<MobileLeftSidebar open={true} onOpenChange={onOpenChange} />)
 
     await screen.findByTestId('mobile-left-sidebar')
 

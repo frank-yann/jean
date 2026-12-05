@@ -28,7 +28,8 @@ vi.mock('@/lib/terminal-instances', () => ({
 }))
 
 vi.mock('@/lib/clipboard', async () => {
-  const actual = await vi.importActual<typeof ClipboardModule>('@/lib/clipboard')
+  const actual =
+    await vi.importActual<typeof ClipboardModule>('@/lib/clipboard')
   return {
     ...actual,
     copyToClipboard,
@@ -149,10 +150,15 @@ describe('TerminalExtraKeysBar', () => {
     readFromClipboard.mockResolvedValue('hello\r\nworld\r')
 
     render(<TerminalExtraKeysBar terminalId="term-1" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Paste from clipboard' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Paste from clipboard' })
+    )
 
     await waitFor(() => {
-      expect(writeTerminalInput).toHaveBeenCalledWith('term-1', 'hello\nworld\n')
+      expect(writeTerminalInput).toHaveBeenCalledWith(
+        'term-1',
+        'hello\nworld\n'
+      )
       expect(focusTerminal).toHaveBeenCalledWith('term-1')
     })
   })
@@ -161,7 +167,9 @@ describe('TerminalExtraKeysBar', () => {
     readFromClipboard.mockResolvedValue('')
 
     render(<TerminalExtraKeysBar terminalId="term-1" />)
-    fireEvent.click(screen.getByRole('button', { name: 'Paste from clipboard' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Paste from clipboard' })
+    )
 
     await waitFor(() => {
       expect(writeTerminalInput).not.toHaveBeenCalled()

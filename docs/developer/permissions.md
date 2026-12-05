@@ -26,14 +26,14 @@ Shift+Tab toggles Plan and the retained permission while the composer is focused
 
 ## Capabilities
 
-| Backend                                     | Permission choices                                                 |
-| ------------------------------------------- | ------------------------------------------------------------------ |
-| Claude                                      | Supervised, Auto-accept edits, Auto, Full access                   |
-| Codex                                       | Supervised, Auto-accept edits, Auto, Full access                   |
-| OpenCode                                    | Supervised, Auto-accept edits, Full access                         |
-| Grok, Kimi                                  | Supervised, Auto-accept edits, Auto, Full access                   |
-| Cursor                                      | Build (sandboxed, `--sandbox enabled`), Full access                |
-| PI, Command Code, Antigravity, Muse         | Full access; retain existing Legacy Build sessions where supported |
+| Backend                             | Permission choices                                                 |
+| ----------------------------------- | ------------------------------------------------------------------ |
+| Claude                              | Supervised, Auto-accept edits, Auto, Full access                   |
+| Codex                               | Supervised, Auto-accept edits, Auto, Full access                   |
+| OpenCode                            | Supervised, Auto-accept edits, Full access                         |
+| Grok, Kimi                          | Supervised, Auto-accept edits, Auto, Full access                   |
+| Cursor                              | Build (sandboxed, `--sandbox enabled`), Full access                |
+| PI, Command Code, Antigravity, Muse | Full access; retain existing Legacy Build sessions where supported |
 
 Unsupported restricted policies must not become Full access. Backend selection falls back to Plan, and direct IPC/MCP sends reject unsupported policies.
 

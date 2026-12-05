@@ -22,6 +22,7 @@ Schema: `/tmp/muse-test/msp.schema.json` (from `muse schema generate-json-schema
 Host launch: `muse serve [--provider X] [--model M] --trust-workspace --disable-request-user-input [-c run.developer_prompt="..."] [--disable-sandbox]` with cwd = worktree.
 
 Sequence (all ids client-minted UUIDv7 for `commandId`):
+
 1. request `initialize` `{clientInfo:{name:"jean",version}}` -> wait for result.
 2. notification `initialized` `{}`.
 3. New session: request `session/start` `{commandId, workspaceRoot, permissionProfile, approvalMode?, modelId?}` -> `result.session.sessionId` (store as Jean `muse_session_id`). Existing: request `session/resume` `{commandId, sessionId, permissionProfile, excludeItems:true}`.
@@ -30,6 +31,7 @@ Sequence (all ids client-minted UUIDv7 for `commandId`):
 6. Cancel: request `turn/cancel` `{commandId, sessionId, turnId?}`. Steer (optional): `turn/steer`.
 
 Notifications to parse (others ignore):
+
 - `item/started`, `item/updated`, `item/completed`: `params.item` with `itemId`, `kind`, `status` (`inProgress|completed|failed|cancelled|rejected|timedOut`), `revision`.
   - `agentMessage`: `text` (full text on completed). `messagePhase` may be `finalAnswer`.
   - `reasoning`: `text` and/or `summary[]`.
@@ -41,11 +43,11 @@ Notifications to parse (others ignore):
 
 ## Jean execution mode mapping
 
-| Jean mode | permissionProfile | approvalMode | serve flags |
-|---|---|---|---|
-| plan (default) | `:read-only` | (omit) | none |
-| build | `:ask-me` | `allowAll` | none |
-| yolo | `:unrestricted` | (implied allowAll) | `--disable-sandbox` |
+| Jean mode      | permissionProfile | approvalMode       | serve flags         |
+| -------------- | ----------------- | ------------------ | ------------------- |
+| plan (default) | `:read-only`      | (omit)             | none                |
+| build          | `:ask-me`         | `allowAll`         | none                |
+| yolo           | `:unrestricted`   | (implied allowAll) | `--disable-sandbox` |
 
 Plan mode: Muse has no plan tool. Mirror the Kimi/Antigravity synthetic plan approach (final agent text becomes the plan, `waiting_for_plan`).
 

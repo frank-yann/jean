@@ -61,7 +61,9 @@ describe('isUnreadSession', () => {
           last_opened_at: 1_000,
           updated_at: 2_000,
           review_results: {
-            reviews: [{ backend: 'claude', model: 'opus', status: 'completed' }],
+            reviews: [
+              { backend: 'claude', model: 'opus', status: 'completed' },
+            ],
           },
         })
       )

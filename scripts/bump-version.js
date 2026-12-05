@@ -74,9 +74,7 @@ for (const [lockPath, packageName] of [
   } catch {
     continue
   }
-  const pattern = new RegExp(
-    `(name = "${packageName}"\\nversion = ")[^"]+(")`
-  )
+  const pattern = new RegExp(`(name = "${packageName}"\\nversion = ")[^"]+(")`)
   if (!pattern.test(lock)) {
     console.warn(
       `Warning: package ${packageName} not found in ${lockPath}; skip lock bump`

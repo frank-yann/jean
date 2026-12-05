@@ -16,10 +16,10 @@ export function useVisibilityAwareTicker(
 
   // Track visibility as state so the ticker effect can remount with a clean
   // setInterval/clearInterval pair (static-analysis-friendly cleanup ownership).
-  const [visibilityState, setVisibilityState] = useState<DocumentVisibilityState>(
-    () =>
+  const [visibilityState, setVisibilityState] =
+    useState<DocumentVisibilityState>(() =>
       typeof document !== 'undefined' ? document.visibilityState : 'visible'
-  )
+    )
 
   useEffect(() => {
     if (typeof document === 'undefined') return
@@ -41,8 +41,7 @@ export function useVisibilityAwareTicker(
 
     if (typeof document === 'undefined') return
 
-    const ms =
-      visibilityState === 'hidden' ? hiddenTickMs : visibleTickMs
+    const ms = visibilityState === 'hidden' ? hiddenTickMs : visibleTickMs
     const id = setInterval(() => {
       onTickRef.current()
     }, ms)

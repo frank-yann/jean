@@ -65,10 +65,7 @@ export function useMultiSelect<T, K extends string | number>(
     setCheckedKeys(new Set())
   }, [])
 
-  const isChecked = useCallback(
-    (key: K) => checkedKeys.has(key),
-    [checkedKeys]
-  )
+  const isChecked = useCallback((key: K) => checkedKeys.has(key), [checkedKeys])
 
   const selectedItems = useMemo(
     () => items.filter(item => checkedKeys.has(getKey(item))),

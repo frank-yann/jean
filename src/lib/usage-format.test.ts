@@ -66,7 +66,10 @@ describe('formatResetAt', () => {
   it('shows only the time within one day', () => {
     const target = new Date(2026, 8, 25, 14, 0)
     expect(formatResetAt(target.getTime() / 1000, now)).toBe(
-      target.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+      target.toLocaleTimeString(undefined, {
+        hour: 'numeric',
+        minute: '2-digit',
+      })
     )
   })
 

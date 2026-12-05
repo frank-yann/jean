@@ -4,7 +4,10 @@ import { describe, expect, it } from 'vitest'
 
 describe('browser crypto compatibility', () => {
   it('uses the compatible ID generator instead of randomUUID directly', () => {
-    const directUsers = readdirSync('src', { recursive: true, encoding: 'utf8' })
+    const directUsers = readdirSync('src', {
+      recursive: true,
+      encoding: 'utf8',
+    })
       .filter(path => path.endsWith('.ts') || path.endsWith('.tsx'))
       .map(path => join('src', path))
       .filter(path => path.replaceAll('\\', '/') !== 'src/lib/uuid.ts')

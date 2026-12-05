@@ -100,7 +100,7 @@ export function TitleBar({
     <div
       {...(native ? { 'data-tauri-drag-region': true } : {})}
       className={cn(
-        'relative flex h-8 w-full shrink-0 items-center justify-between',
+        'relative flex h-[calc(2rem+var(--safe-area-top))] w-full shrink-0 items-center justify-between pt-[var(--safe-area-top)]',
         'bg-transparent md:px-2',
         native ? 'z-[60]' : 'z-50',
         className
@@ -109,7 +109,7 @@ export function TitleBar({
       {/* Desktop: Jean logo in the left corner (macOS native uses this
           corner for the traffic lights) */}
       {!isMobile && !(native && isClientMacOS) && (
-        <div className="pointer-events-none absolute inset-y-0 left-0 flex w-9 items-center justify-center pt-1">
+        <div className="pointer-events-none absolute bottom-0 left-0 top-[var(--safe-area-top)] flex w-9 items-center justify-center pt-1">
           <img
             src="/logo.png"
             alt="Jean"
@@ -234,7 +234,7 @@ export function TitleBar({
       ) : (
         // Flex centering, not translate(-50%): a half-pixel transform blurs the title text
         <div
-          className="pointer-events-none absolute inset-0 flex items-center justify-center pt-1"
+          className="pointer-events-none absolute inset-x-0 bottom-0 top-[var(--safe-area-top)] flex items-center justify-center pt-1"
           style={{ paddingLeft: contentInset }}
         >
           <div

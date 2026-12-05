@@ -103,7 +103,9 @@ describe('terminal Shift+Enter', () => {
   })
 
   it('emits the sequence once per press', () => {
-    expect(shouldSendShiftEnterSequence(keyEvent({ shiftKey: true }))).toBe(true)
+    expect(shouldSendShiftEnterSequence(keyEvent({ shiftKey: true }))).toBe(
+      true
+    )
     expect(
       shouldSendShiftEnterSequence(
         keyEvent({ type: 'keypress', shiftKey: true })
@@ -124,7 +126,9 @@ describe('terminal Shift+Enter', () => {
     expect(isShiftEnterEvent(keyEvent({ shiftKey: true, metaKey: true }))).toBe(
       false
     )
-    expect(isShiftEnterEvent(keyEvent({ key: 'a', shiftKey: true }))).toBe(false)
+    expect(isShiftEnterEvent(keyEvent({ key: 'a', shiftKey: true }))).toBe(
+      false
+    )
   })
 
   it('follows the program in and out of the kitty keyboard protocol', () => {

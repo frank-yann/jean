@@ -34,9 +34,7 @@ describe('resolveSafeTerminalDimensions', () => {
 
   it('floors command/login PTYs at 80x24 so TUI prompts stay usable', () => {
     // Dialog zoom-in often yields a handful of cols before layout settles
-    expect(
-      resolveSafeTerminalDimensions(12, 5, { forCommand: true })
-    ).toEqual({
+    expect(resolveSafeTerminalDimensions(12, 5, { forCommand: true })).toEqual({
       cols: SAFE_TERMINAL_MIN_COLS,
       rows: SAFE_TERMINAL_MIN_ROWS,
     })

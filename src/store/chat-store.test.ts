@@ -2187,9 +2187,9 @@ describe('ChatStore', () => {
         waitingForInput: false,
       }
       // The open-session refresh lands before the send invoke reaches the backend.
-      expect(store.applyRunStateSnapshot([idle], { requestedAt: 1_500 })).toEqual(
-        []
-      )
+      expect(
+        store.applyRunStateSnapshot([idle], { requestedAt: 1_500 })
+      ).toEqual([])
       expect(useChatStore.getState().sendingSessionIds.opening).toBe(true)
       // Absent from a full snapshot is the same case.
       store.applyRunStateSnapshot([], {
@@ -2275,7 +2275,9 @@ describe('ChatStore', () => {
         ],
         { ownsSession: () => true, requestedAt: Date.now() }
       )
-      expect(useChatStore.getState().sendingSessionIds.restarted).toBeUndefined()
+      expect(
+        useChatStore.getState().sendingSessionIds.restarted
+      ).toBeUndefined()
       expect(useChatStore.getState().runStateVersions.restarted).toBe(2)
     })
 

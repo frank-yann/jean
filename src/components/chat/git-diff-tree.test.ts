@@ -5,14 +5,16 @@ interface TestFile {
   fileName: string
 }
 
-const mk = (...names: string[]): TestFile[] => names.map(fileName => ({ fileName }))
+const mk = (...names: string[]): TestFile[] =>
+  names.map(fileName => ({ fileName }))
 
 /** Find a child folder by name in a folder node. */
 function folder<F>(node: FolderNode<F>, name: string): FolderNode<F> {
   const child = node.children.find(
     (c): c is FolderNode<F> => c.type === 'folder' && c.name === name
   )
-  if (!child) throw new Error(`Folder '${name}' not found in '${node.fullPath}'`)
+  if (!child)
+    throw new Error(`Folder '${name}' not found in '${node.fullPath}'`)
   return child
 }
 
@@ -29,9 +31,7 @@ describe('buildFileTree', () => {
 
   it('preserves the original file index on each leaf (used for selection)', () => {
     const tree = buildFileTree(mk('a.ts', 'b.ts', 'c.ts'))
-    const indexes = tree.children.map(c =>
-      c.type === 'file' ? c.index : -1
-    )
+    const indexes = tree.children.map(c => (c.type === 'file' ? c.index : -1))
     // children are alphabetically sorted, so order matches input here
     expect(indexes).toEqual([0, 1, 2])
   })
@@ -58,16 +58,12 @@ describe('buildFileTree', () => {
   })
 
   it('sorts folders before files, both alphabetical', () => {
-    const tree = buildFileTree(
-      mk('z.ts', 'a.ts', 'src/x.ts', 'lib/y.ts')
-    )
+    const tree = buildFileTree(mk('z.ts', 'a.ts', 'src/x.ts', 'lib/y.ts'))
     expect(childNames(tree)).toEqual(['lib', 'src', 'a.ts', 'z.ts'])
   })
 
   it('groups files into the right folders', () => {
-    const tree = buildFileTree(
-      mk('src/a.ts', 'src/b.ts', 'docs/README.md')
-    )
+    const tree = buildFileTree(mk('src/a.ts', 'src/b.ts', 'docs/README.md'))
     expect(folder(tree, 'src').children).toHaveLength(2)
     expect(folder(tree, 'docs').children).toHaveLength(1)
   })
@@ -109,10 +105,9 @@ describe('compactFolders option', () => {
   })
 
   it('never merges into the root (top-level entries stay separate)', () => {
-    const tree = buildFileTree(
-      mk('src/foo/bar.ts', 'docs/readme.md'),
-      { compactFolders: true }
-    )
+    const tree = buildFileTree(mk('src/foo/bar.ts', 'docs/readme.md'), {
+      compactFolders: true,
+    })
     // Two top-level entries: src/foo and docs (each compacted internally)
     expect(tree.children).toHaveLength(2)
     expect(childNames(tree).sort()).toEqual(['docs', 'src/foo'])

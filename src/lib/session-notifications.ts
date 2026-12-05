@@ -27,11 +27,8 @@ export function notifyIfBackground(title: string, body?: string): void {
 
 /** Whether the given session is currently open in the full chat view or modal. */
 export function isSessionCurrentlyViewed(sessionId: string): boolean {
-  const {
-    activeWorktreeId,
-    activeSessionIds,
-    sessionWorktreeMap,
-  } = useChatStore.getState()
+  const { activeWorktreeId, activeSessionIds, sessionWorktreeMap } =
+    useChatStore.getState()
   const worktreeId = sessionWorktreeMap[sessionId]
   if (!worktreeId) return false
 

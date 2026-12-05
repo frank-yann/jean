@@ -17,7 +17,9 @@ describe('useCommandContext session rename wiring', () => {
     const renameSession =
       start === -1 || end === -1 ? '' : source.slice(start, end)
 
-    expect(renameSession).toContain('useProjectsStore.getState().selectedWorktreeId')
+    expect(renameSession).toContain(
+      'useProjectsStore.getState().selectedWorktreeId'
+    )
     expect(renameSession).toContain("new CustomEvent('command:rename-session'")
   })
 })

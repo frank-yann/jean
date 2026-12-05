@@ -5,15 +5,11 @@ describe('MainWindow sidebar separators', () => {
   it('uses the same subdued border color as the project sidebar divider', () => {
     const source = readFileSync('src/components/layout/MainWindow.tsx', 'utf8')
 
-    expect(source).toContain(
-      'className="relative h-full w-px bg-border/20"'
-    )
+    expect(source).toContain('className="relative h-full w-px bg-border/20"')
     expect(source).toContain(
       'className="relative z-20 h-full w-px shrink-0 cursor-col-resize bg-border/20"'
     )
-    expect(source).not.toContain(
-      'className="relative h-full w-px bg-border"'
-    )
+    expect(source).not.toContain('className="relative h-full w-px bg-border"')
   })
 
   it('keeps the file browser resize hit area above both adjacent panels', () => {

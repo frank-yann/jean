@@ -40,7 +40,11 @@ describe('applyAltModifier', () => {
 describe('resolveStickyKeyData', () => {
   it('returns null when no sticky modifiers', () => {
     expect(
-      resolveStickyKeyData({ key: 'c', ctrlKey: false, altKey: false, metaKey: false }, false, false)
+      resolveStickyKeyData(
+        { key: 'c', ctrlKey: false, altKey: false, metaKey: false },
+        false,
+        false
+      )
     ).toBeNull()
   })
 
