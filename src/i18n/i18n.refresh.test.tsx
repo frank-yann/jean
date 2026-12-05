@@ -3,9 +3,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@/test/test-utils'
 import { DatePicker } from '@/components/ui/date-picker'
 import { MessageTiming } from '@/components/chat/MessageTiming'
-import { setLocale } from './index'
+import { getLocale, setLocale, useT } from './index'
 
 const noon = Date.UTC(2026, 11, 5, 12, 0, 0)
+
+function Probe() {
+  const t = useT()
+  return <p data-testid="probe">{t('send.send')}</p>
+}
 
 describe('language change refresh', () => {
   beforeEach(() => {
@@ -33,5 +38,35 @@ describe('language change refresh', () => {
     expect(time()).toMatch(/AM|PM/)
     act(() => setLocale('fr'))
     expect(time()).not.toMatch(/AM|PM/)
+  })
+
+  it('system mode follows the browser languagechange event', () => {
+    const languages = vi.spyOn(window.navigator, 'languages', 'get')
+    languages.mockReturnValue(['en-US'])
+    act(() => setLocale('system'))
+    render(<Probe />)
+    expect(screen.getByTestId('probe').textContent).toBe('Send')
+    expect(document.documentElement.lang).toBe('en')
+
+    languages.mockReturnValue(['fr-FR', 'en'])
+    act(() => {
+      window.dispatchEvent(new Event('languagechange'))
+    })
+    expect(getLocale()).toBe('fr')
+    expect(screen.getByTestId('probe').textContent).toBe('Envoyer')
+    expect(document.documentElement.lang).toBe('fr')
+  })
+
+  it('a fixed language ignores the browser languagechange event', () => {
+    const languages = vi.spyOn(window.navigator, 'languages', 'get')
+    languages.mockReturnValue(['en-US'])
+    act(() => setLocale('en'))
+    render(<Probe />)
+    languages.mockReturnValue(['fr-FR'])
+    act(() => {
+      window.dispatchEvent(new Event('languagechange'))
+    })
+    expect(screen.getByTestId('probe').textContent).toBe('Send')
+    expect(document.documentElement.lang).toBe('en')
   })
 })

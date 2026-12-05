@@ -97,6 +97,17 @@ function notifyListeners() {
   for (const listener of listeners) listener()
 }
 
+/** In `system` mode, follows the browser language when it changes at runtime. */
+function onSystemLanguageChange() {
+  if (getLocalePreference() !== 'system') return
+  applyDocumentLanguage()
+  notifyListeners()
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('languagechange', onSystemLanguageChange)
+}
+
 function subscribe(listener: () => void) {
   listeners.add(listener)
   return () => listeners.delete(listener)
