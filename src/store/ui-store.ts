@@ -173,6 +173,7 @@ interface UIState {
   releaseNotesModalOpen: boolean
   updatePrModalOpen: boolean
   reviewCommentsModalOpen: boolean
+  liveTrackingOpen: boolean
   workflowRunsModalOpen: boolean
   workflowRunsModalProjectId: string | null
   workflowRunsModalProjectPath: string | null
@@ -318,6 +319,7 @@ interface UIState {
   setReleaseNotesModalOpen: (open: boolean) => void
   setUpdatePrModalOpen: (open: boolean) => void
   setReviewCommentsModalOpen: (open: boolean) => void
+  setLiveTrackingOpen: (open: boolean) => void
   setWorkflowRunsModalOpen: (
     open: boolean,
     target?: { projectId: string; projectPath: string; branch?: string | null }
@@ -475,6 +477,7 @@ export const useUIStore = create<UIState>()(
       releaseNotesModalOpen: false,
       updatePrModalOpen: false,
       reviewCommentsModalOpen: false,
+      liveTrackingOpen: false,
       workflowRunsModalOpen: false,
       workflowRunsModalProjectId: null,
       workflowRunsModalProjectPath: null,
@@ -936,6 +939,9 @@ export const useUIStore = create<UIState>()(
           undefined,
           'setReviewCommentsModalOpen'
         ),
+
+      setLiveTrackingOpen: open =>
+        set({ liveTrackingOpen: open }, undefined, 'setLiveTrackingOpen'),
 
       setWorkflowRunsModalOpen: (open, target) =>
         set(

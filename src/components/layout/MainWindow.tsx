@@ -145,6 +145,11 @@ const ReleaseNotesDialog = lazyWithPreload(() =>
     default: mod.ReleaseNotesDialog,
   }))
 )
+const LiveTrackingModal = lazyWithPreload(() =>
+  import('@/components/live-tracking/LiveTrackingModal').then(mod => ({
+    default: mod.LiveTrackingModal,
+  }))
+)
 const WorkflowRunsModal = lazyWithPreload(() =>
   import('@/components/shared/WorkflowRunsModal').then(mod => ({
     default: mod.WorkflowRunsModal,
@@ -185,6 +190,7 @@ const IDLE_PRELOADS = [
   CloseWorktreeDialog,
   McpServersModal,
   WorkflowRunsModal,
+  LiveTrackingModal,
   ResolveConflictsDialog,
   RemotePickerModal,
   UpdatePrDialog,
@@ -317,6 +323,7 @@ export function MainWindow() {
     state => state.reviewCommentsModalOpen
   )
   const workflowRunsModalOpen = useUIStore(state => state.workflowRunsModalOpen)
+  const liveTrackingOpen = useUIStore(state => state.liveTrackingOpen)
   const cliUpdateModalOpen = useUIStore(state => state.cliUpdateModalOpen)
   const cliLoginModalOpen = useUIStore(state => state.cliLoginModalOpen)
   const updateModalVersion = useUIStore(state => state.updateModalVersion)
@@ -558,6 +565,7 @@ export function MainWindow() {
     reviewCommentsModalOpen
   )
   const shouldRenderWorkflowRunsModal = useRetainedMount(workflowRunsModalOpen)
+  const shouldRenderLiveTrackingModal = useRetainedMount(liveTrackingOpen)
   // Always mount MagicModal so canvas/mobile magic-command dispatches and
   // prompt-session starters work even when the dialog has never been opened.
   const shouldRenderMagicModal = true
@@ -803,6 +811,11 @@ export function MainWindow() {
       {shouldRenderMcpServersModal && (
         <Suspense fallback={null}>
           <McpServersModal />
+        </Suspense>
+      )}
+      {shouldRenderLiveTrackingModal && (
+        <Suspense fallback={null}>
+          <LiveTrackingModal />
         </Suspense>
       )}
       {shouldRenderWorkflowRunsModal && (

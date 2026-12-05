@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AllSessionsResponse } from '@/types/chat'
 import {
+  allSessionsRefetchInterval,
   loadAllSessionsForServers,
   loadUnreadSessionCountForServers,
 } from './multi-server-sessions'
@@ -100,5 +101,19 @@ describe('loadUnreadSessionCountForServers', () => {
 
     expect(result).toBe(5)
     expect(invoke).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('allSessionsRefetchInterval', () => {
+  it('uses the requested interval only while enabled', () => {
+    expect(allSessionsRefetchInterval(true, true, 5000)).toBe(5000)
+    expect(allSessionsRefetchInterval(true, false, 5000)).toBe(5000)
+    expect(allSessionsRefetchInterval(false, true, 5000)).toBe(60_000)
+    expect(allSessionsRefetchInterval(false, false, 5000)).toBe(false)
+  })
+
+  it('keeps the default 60 s native refresh without a request', () => {
+    expect(allSessionsRefetchInterval(true, true)).toBe(60_000)
+    expect(allSessionsRefetchInterval(true, false)).toBe(false)
   })
 })
