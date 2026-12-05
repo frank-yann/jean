@@ -150,6 +150,9 @@ const { mockInvoke, mockListen, mockDisposeTerminal, mockEnvironment } =
   }))
 
 vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
+  useWsConnectionStatus: vi.fn(),
+  setAppDataDir: vi.fn(),
   invoke: mockInvoke,
   listen: mockListen,
   listenLocal: mockListen,
@@ -165,6 +168,7 @@ vi.mock('@/hooks/use-mobile', () => ({
 }))
 
 vi.mock('@/lib/terminal-instances', () => ({
+  disposeAllWorktreeTerminals: vi.fn(),
   disposeTerminal: mockDisposeTerminal,
   startHeadless: vi.fn(),
 }))

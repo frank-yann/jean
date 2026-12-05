@@ -19,7 +19,8 @@ vi.mock('sonner', () => ({
 }))
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme: 'light' }) }))
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => false }))
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: undefined }),
 }))
 vi.mock('@/lib/environment', async importOriginal => ({

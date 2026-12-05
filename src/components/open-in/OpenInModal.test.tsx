@@ -84,7 +84,8 @@ vi.mock('@/store/chat-store', () => ({
   ),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: (serverId?: string) => {
     openInState.seenPreferenceServerId = serverId
     return {
@@ -97,7 +98,8 @@ vi.mock('@/services/preferences', () => ({
   },
 }))
 
-vi.mock('@/lib/environment', () => ({
+vi.mock('@/lib/environment', async importOriginal => ({
+  ...(await importOriginal()),
   hasBackendTransport: () => localBackendState.value,
   isLocalBackend: () => localBackendState.value,
   isNativeApp: () => localBackendState.value || remoteEditorLocallyState.value,
@@ -134,7 +136,8 @@ vi.mock('@/lib/notifications', () => ({
   notify: vi.fn(),
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useWorktree: () => ({
     data: {
       id: 'wt-1',

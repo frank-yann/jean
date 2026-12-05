@@ -62,7 +62,8 @@ vi.mock('@/services/projects', async importOriginal => {
   }
 })
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: (serverId?: string) => {
     preferenceState.seenServerId = serverId
     return {

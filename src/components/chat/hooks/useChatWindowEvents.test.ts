@@ -6,23 +6,28 @@ import { useChatStore } from '@/store/chat-store'
 import { invoke } from '@/lib/transport'
 import { installWindowKeyboardFocusRestore } from '@/lib/restore-keyboard-focus'
 
-vi.mock('@/hooks/use-mobile', () => ({
+vi.mock('@/hooks/use-mobile', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useIsMobile: () => false,
 }))
 
-vi.mock('@/lib/transport', () => ({
+vi.mock('@/lib/transport', async importOriginal => ({
+  ...(await importOriginal<object>()),
   invoke: vi.fn(),
 }))
 
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   cancelChatMessage: vi.fn(),
 }))
 
-vi.mock('@/lib/environment', () => ({
+vi.mock('@/lib/environment', async importOriginal => ({
+  ...(await importOriginal()),
   isNativeApp: () => false,
 }))
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async importOriginal => ({
+  ...(await importOriginal<object>()),
   logger: {
     debug: vi.fn(),
   },

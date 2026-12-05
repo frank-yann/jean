@@ -20,7 +20,8 @@ import { queryClient } from '@/lib/query-client'
 import { preferencesQueryKeys } from '@/services/preferences'
 import type { QueuedMessage } from '@/types/chat'
 
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   cancelChatMessage: vi.fn().mockResolvedValue(true),
   persistMoveQueuedFront: vi.fn().mockResolvedValue(true),
   persistRemoveQueued: vi.fn(),
@@ -36,7 +37,8 @@ vi.mock('sonner', () => ({
   toast: { error: vi.fn() },
 }))
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async importOriginal => ({
+  ...(await importOriginal<object>()),
   logger: { debug: vi.fn(), error: vi.fn() },
 }))
 

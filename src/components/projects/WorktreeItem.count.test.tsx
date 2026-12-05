@@ -19,15 +19,18 @@ vi.mock('@/components/layout/SidebarWidthContext', () => ({
   useSidebarWidth: () => 320,
 }))
 vi.mock('@/services/git-status', () => ({
+  performGitSync: vi.fn(),
   useGitStatus: () => ({ data: null }),
 }))
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   useSessions: () => ({ data: { sessions: mocks.sessions } }),
   useRenameSession: () => ({ mutate: vi.fn() }),
   useCloseSession: () => ({ mutate: vi.fn() }),
   useCloseSessions: () => vi.fn(),
 }))
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useRenameWorktree: () => ({ mutate: vi.fn() }),
   useWorktrees: () => ({ data: [] }),
 }))

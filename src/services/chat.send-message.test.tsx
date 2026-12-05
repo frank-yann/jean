@@ -17,8 +17,12 @@ import type { ChatMessage, QueuedMessage, Session } from '@/types/chat'
 
 const { mockInvoke } = vi.hoisted(() => ({ mockInvoke: vi.fn() }))
 
-vi.mock('@/lib/transport', () => ({ invoke: mockInvoke }))
-vi.mock('@/services/projects', () => ({
+vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
+  invoke: mockInvoke,
+}))
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   isTauri: () => true,
   projectsQueryKeys: { all: ['projects'] },
 }))

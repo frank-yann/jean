@@ -177,7 +177,8 @@ vi.mock('@/store/chat-store', () => ({
   ),
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useWorktree: () => ({ data: mocks.worktree }),
   useProjects: () => ({
     data: [
@@ -216,7 +217,8 @@ vi.mock('@/services/github', () => ({
   useLoadedAdvisoryContexts: () => ({ data: [] }),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: (serverId?: string) => {
     mocks.preferencesServerId(serverId)
     return {
@@ -263,6 +265,7 @@ vi.mock('@/hooks/useRemotePicker', () => ({
 }))
 
 vi.mock('@/services/git-status', () => ({
+  triggerImmediateRemotePoll: vi.fn(),
   triggerImmediateGitPoll: mocks.triggerImmediateGitPoll,
   fetchWorktreesStatus: mocks.fetchWorktreesStatus,
   gitPush: mocks.gitPush,
@@ -274,7 +277,10 @@ vi.mock('@/services/commit-jobs', () => ({
   startCommitJob: mocks.startCommitJob,
 }))
 
-vi.mock('@/lib/transport', () => ({ invoke: mocks.invokeMock }))
+vi.mock('@/lib/transport', () => ({
+  listen: vi.fn(),
+  invoke: mocks.invokeMock,
+}))
 vi.mock('@/lib/platform', () => ({
   openExternal: mocks.openExternal,
   isMacOS: false,

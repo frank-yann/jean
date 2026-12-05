@@ -11,7 +11,8 @@ let mockPreferences:
     }
   | undefined
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: mockPreferences }),
 }))
 

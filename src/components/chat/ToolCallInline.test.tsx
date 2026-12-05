@@ -18,7 +18,8 @@ type InlineFileDiffProps = ComponentProps<
   typeof InlineFileDiffModule.InlineFileDiff
 >
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: undefined }),
 }))
 

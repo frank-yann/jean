@@ -13,6 +13,7 @@ const { invokeMock, toastSuccessMock, sendMessageMutateMock } = vi.hoisted(
 )
 
 vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
   invoke: invokeMock,
 }))
 
@@ -22,7 +23,8 @@ vi.mock('sonner', () => ({
   },
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: {
       selected_codex_model: 'gpt-5.4',

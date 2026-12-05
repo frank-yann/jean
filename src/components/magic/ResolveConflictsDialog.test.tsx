@@ -6,10 +6,12 @@ import { ResolveConflictsDialog } from './ResolveConflictsDialog'
 
 const prefsState: { value: Partial<AppPreferences> } = { value: {} }
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: prefsState.value }),
 }))
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useWorktree: () => ({ data: null }),
   useProjects: () => ({ data: [] }),
 }))

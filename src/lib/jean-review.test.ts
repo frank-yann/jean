@@ -8,7 +8,10 @@ import {
 } from '@/types/preferences'
 
 const invokeMock = vi.hoisted(() => vi.fn())
-vi.mock('@/lib/transport', () => ({ invoke: invokeMock }))
+vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
+  invoke: invokeMock,
+}))
 
 describe('buildJeanReviewPrompt', () => {
   it('fills the base branch into a custom prompt', () => {

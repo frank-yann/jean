@@ -6,7 +6,8 @@ import { useUIStore } from '@/store/ui-store'
 
 const mocks = vi.hoisted(() => ({ isMobile: false }))
 vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => mocks.isMobile }))
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: undefined }),
 }))
 vi.mock('./UpdatesIndicator', () => ({ UpdatesIndicator: () => null }))

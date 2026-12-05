@@ -11,7 +11,8 @@ const remoteConnectionMock = vi.hoisted(() => ({
   connections: [] as { name: string; url: string }[],
 }))
 
-vi.mock('@/lib/remote-connections', () => ({
+vi.mock('@/lib/remote-connections', async importOriginal => ({
+  ...(await importOriginal()),
   getActiveRemoteConnection: () =>
     remoteConnectionMock.activeName
       ? { name: remoteConnectionMock.activeName }
@@ -19,7 +20,8 @@ vi.mock('@/lib/remote-connections', () => ({
   getRemoteConnections: () => remoteConnectionMock.connections,
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useProjects: () => ({ data: projectsMock }),
   useUpdateProjectSettings: () => ({ mutate: mutateMock }),
 }))

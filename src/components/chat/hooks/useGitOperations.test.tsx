@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
   invoke: mocks.invoke,
   listen: mocks.listen,
 }))

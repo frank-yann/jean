@@ -45,7 +45,8 @@ const mockState = {
   grokVersions: [] as { version: string; prerelease: boolean }[],
 }
 
-vi.mock('@/lib/transport', () => ({
+vi.mock('@/lib/transport', async importOriginal => ({
+  ...(await importOriginal<object>()),
   invoke: vi.fn().mockResolvedValue({}),
 }))
 
@@ -59,7 +60,8 @@ vi.mock('sonner', () => ({
   },
 }))
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async importOriginal => ({
+  ...(await importOriginal<object>()),
   logger: {
     info: vi.fn(),
     warn: vi.fn(),
@@ -67,14 +69,16 @@ vi.mock('@/lib/logger', () => ({
   },
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: mockState.preferences,
     isLoading: false,
   }),
 }))
 
-vi.mock('@/services/claude-cli', () => ({
+vi.mock('@/services/claude-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   claudeCliQueryKeys: { all: ['claude-cli'] },
   useClaudeCliStatus: () => ({
     data: { installed: false, version: null, path: null },
@@ -86,7 +90,8 @@ vi.mock('@/services/claude-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/gh-cli', () => ({
+vi.mock('@/services/gh-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   ghCliQueryKeys: { all: ['gh-cli'] },
   useGhCliStatus: () => ({
     data: { installed: false, version: null, path: null },
@@ -98,7 +103,8 @@ vi.mock('@/services/gh-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/codex-cli', () => ({
+vi.mock('@/services/codex-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   codexCliQueryKeys: { all: ['codex-cli'] },
   useCodexCliStatus: () => ({
     data: { installed: false, version: null, path: null },
@@ -110,7 +116,8 @@ vi.mock('@/services/codex-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/opencode-cli', () => ({
+vi.mock('@/services/opencode-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   opencodeCliQueryKeys: { all: ['opencode-cli'] },
   useOpencodeCliStatus: () => ({
     data: { installed: true, version: '1.0.0', path: '/usr/bin/opencode' },
@@ -130,7 +137,8 @@ vi.mock('@/services/opencode-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/pi-cli', () => ({
+vi.mock('@/services/pi-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   piCliQueryKeys: { all: ['pi-cli'] },
   usePiCliStatus: () => ({
     data: mockState.piStatus,
@@ -145,7 +153,8 @@ vi.mock('@/services/pi-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/commandcode-cli', () => ({
+vi.mock('@/services/commandcode-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   commandcodeCliQueryKeys: { all: ['commandcode-cli'] },
   useCommandCodeCliStatus: () => ({
     data: mockState.commandcodeStatus,
@@ -157,7 +166,8 @@ vi.mock('@/services/commandcode-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/grok-cli', () => ({
+vi.mock('@/services/grok-cli', async importOriginal => ({
+  ...(await importOriginal<object>()),
   grokCliQueryKeys: { all: ['grok-cli'] },
   useGrokCliStatus: () => ({
     data: mockState.grokStatus,

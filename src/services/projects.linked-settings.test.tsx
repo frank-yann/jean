@@ -7,6 +7,10 @@ const invokeForServer = vi.fn()
 const isNativeApp = vi.fn()
 
 vi.mock('@/lib/transport', () => ({
+  invoke: vi.fn(),
+  useWsConnectionStatus: vi.fn(),
+  setAppDataDir: vi.fn(),
+  listen: vi.fn(),
   invokeForServer: (...args: unknown[]) => invokeForServer(...args),
 }))
 

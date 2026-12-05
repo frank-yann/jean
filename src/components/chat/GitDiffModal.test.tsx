@@ -5,7 +5,8 @@ import { GitDiffModal } from './GitDiffModal'
 import { getGitDiff } from '@/services/git-status'
 import type { GitDiff } from '@/types/git-diff'
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: {} }),
 }))
 

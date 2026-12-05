@@ -11,6 +11,7 @@ import type { McpServerInfo } from '@/types/chat'
 const invokeMock = vi.fn()
 
 vi.mock('@/lib/transport', () => ({
+  invokeForOptionalServer: vi.fn(),
   invoke: (...args: unknown[]) => invokeMock(...args),
 }))
 
@@ -18,7 +19,8 @@ vi.mock('@/lib/query-client', () => ({
   queryClient: { invalidateQueries: vi.fn() },
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   isTauri: () => true,
 }))
 

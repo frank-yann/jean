@@ -26,7 +26,8 @@ vi.mock('@/lib/transport', () => ({
   invokeForServer: (...args: unknown[]) => invokeForServerMock(...args),
 }))
 
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   chatQueryKeys: {
     unreadSessionCount: () => ['unread-session-count'],
   },
@@ -41,7 +42,8 @@ vi.mock('@/services/chat', () => ({
 }))
 
 let finishedSessionAnimationEnabled = true
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: {
       finished_session_animation_enabled: finishedSessionAnimationEnabled,

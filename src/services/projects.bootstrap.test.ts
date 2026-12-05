@@ -4,11 +4,13 @@ import { QueryClient } from '@tanstack/react-query'
 const invoke = vi.fn()
 const applyRunStateSnapshot = vi.fn()
 
-vi.mock('@/lib/transport', () => ({
+vi.mock('@/lib/transport', async importOriginal => ({
+  ...(await importOriginal<object>()),
   invoke: (...args: unknown[]) => invoke(...args),
 }))
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async importOriginal => ({
+  ...(await importOriginal<object>()),
   logger: {
     debug: vi.fn(),
     info: vi.fn(),
@@ -17,13 +19,15 @@ vi.mock('@/lib/logger', () => ({
   },
 }))
 
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   chatQueryKeys: {
     sessions: (worktreeId: string) => ['chat', 'sessions', worktreeId] as const,
   },
 }))
 
-vi.mock('@/store/chat-store', () => ({
+vi.mock('@/store/chat-store', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useChatStore: {
     getState: () => ({
       applyRunStateSnapshot: (...args: unknown[]) =>

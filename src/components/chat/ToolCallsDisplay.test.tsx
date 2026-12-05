@@ -3,7 +3,8 @@ import { fireEvent, render, screen } from '@/test/test-utils'
 import type { QuestionAnswer, ToolCall } from '@/types/chat'
 import { ToolCallsDisplay } from './ToolCallsDisplay'
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: {} }),
 }))
 

@@ -39,7 +39,8 @@ const storeState = {
   addPendingTextFile: vi.fn(),
 }
 
-vi.mock('@/hooks/use-mobile', () => ({
+vi.mock('@/hooks/use-mobile', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useIsMobile: () => mobileState.value,
 }))
 
@@ -170,11 +171,13 @@ vi.mock('./SlashPopover', () => ({
   SlashPopover: slashPopoverMock,
 }))
 
-vi.mock('@/lib/transport', () => ({
+vi.mock('@/lib/transport', async importOriginal => ({
+  ...(await importOriginal<object>()),
   invoke: vi.fn(),
 }))
 
-vi.mock('@/store/chat-store', () => ({
+vi.mock('@/store/chat-store', async importOriginal => ({
+  ...(await importOriginal<object>()),
   useChatStore: {
     getState: () => storeState,
     subscribe: vi.fn(() => vi.fn()),

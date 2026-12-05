@@ -12,11 +12,15 @@ const mockListen = vi.fn()
 const mockUpdateWorktreeCachedStatus = vi.fn()
 
 vi.mock('@/lib/transport', () => ({
+  invoke: vi.fn(),
+  invokeForServer: vi.fn(),
+  setAppDataDir: vi.fn(),
   listen: (...args: unknown[]) => mockListen(...args),
   useWsConnectionStatus: () => true,
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   isTauri: () => true,
   projectsQueryKeys: {
     all: ['projects'],

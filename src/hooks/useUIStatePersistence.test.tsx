@@ -10,7 +10,8 @@ import type { UIState } from '@/types/ui-state'
 
 let nativeApp = false
 
-vi.mock('@/lib/environment', () => ({
+vi.mock('@/lib/environment', async importOriginal => ({
+  ...(await importOriginal()),
   isNativeApp: () => nativeApp,
   isLocalBackend: () => nativeApp,
   hasBackend: () => true,
@@ -31,6 +32,7 @@ const {
 }))
 
 vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
   invoke: mockInvoke,
 }))
 
@@ -40,7 +42,8 @@ vi.mock('@/services/ui-state', () => ({
   uiStateQueryKeys: { all: ['ui-state'], state: () => ['ui-state'] },
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useProjects: mockUseProjects,
 }))
 

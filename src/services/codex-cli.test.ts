@@ -15,7 +15,8 @@ const { invokeMock, invokeForServerMock, listenMock } = vi.hoisted(() => ({
   listenMock: vi.fn(),
 }))
 
-vi.mock('@/lib/transport', () => ({
+vi.mock('@/lib/transport', async importOriginal => ({
+  ...(await importOriginal<object>()),
   invoke: (...args: unknown[]) => invokeMock(...args),
   invokeForOptionalServer: (
     serverId: string | undefined,
@@ -26,12 +27,14 @@ vi.mock('@/lib/transport', () => ({
   useWsConnectionStatus: vi.fn(() => true),
 }))
 
-vi.mock('@/lib/environment', () => ({
+vi.mock('@/lib/environment', async importOriginal => ({
+  ...(await importOriginal<object>()),
   hasBackend: () => false,
   hasBackendTransport: () => true,
 }))
 
-vi.mock('@/lib/logger', () => ({
+vi.mock('@/lib/logger', async importOriginal => ({
+  ...(await importOriginal<object>()),
   logger: {
     error: vi.fn(),
     info: vi.fn(),

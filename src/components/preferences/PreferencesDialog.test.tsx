@@ -28,6 +28,10 @@ vi.mock('@/hooks/use-window-maximized', () => ({
 }))
 
 vi.mock('@/lib/remote-connections', () => ({
+  getActiveConnectionId: vi.fn(),
+  getActiveRemoteConnection: vi.fn(),
+  getRemoteConnections: vi.fn(),
+  LOCAL_CONNECTION_ID: vi.fn(),
   useRemoteConnections: () => settingsServerMocks.connections,
 }))
 

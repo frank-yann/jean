@@ -17,7 +17,8 @@ const worktrees: Record<
   },
 }
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useWorktree: (id: string | null) => ({
     data: id ? (worktrees[id] ?? null) : null,
   }),

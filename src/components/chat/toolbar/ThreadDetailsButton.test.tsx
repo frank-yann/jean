@@ -18,7 +18,8 @@ vi.mock('@/hooks/use-mobile', () => ({
   useIsMobile: () => environment.mobile,
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: undefined }),
   usePatchPreferences: () => ({ mutate: vi.fn() }),
 }))
@@ -65,7 +66,8 @@ const git = vi.hoisted(() => ({
   scripts: [] as { name: string; command: string; args: string[] }[],
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useWorktree: (id: string | null) => ({
     data: id
       ? {

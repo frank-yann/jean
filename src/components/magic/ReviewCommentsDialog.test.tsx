@@ -67,7 +67,8 @@ vi.mock('@/components/chat/toolbar/DesktopBackendModelPicker', () => ({
   ),
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useProjects: () => ({ data: [] }),
   useWorktrees: () => ({
     data: [
@@ -80,7 +81,8 @@ vi.mock('@/services/projects', () => ({
   }),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: {
       magic_prompt_modes: {

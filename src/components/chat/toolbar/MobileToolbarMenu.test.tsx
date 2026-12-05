@@ -16,7 +16,8 @@ const mocks = vi.hoisted(() => ({
   patchPreferences: vi.fn(),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: { favorite_magic_options: mocks.favoriteMagicOptions },
   }),

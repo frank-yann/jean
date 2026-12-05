@@ -16,7 +16,8 @@ let availableAntigravityModelsMock:
   | undefined
 let availableMuseModelsMock: { id: string; label: string }[] | undefined
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: {
       ...preferencesMock,

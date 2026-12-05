@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { queuePatch } from './cli-setup-flows'
 
-vi.mock('@/services/preferences', () => ({}))
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),}))
 
 describe('queuePatch', () => {
   it('runs preference patches one at a time, even after a failure', async () => {

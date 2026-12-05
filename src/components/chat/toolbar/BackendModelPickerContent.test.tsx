@@ -68,7 +68,8 @@ vi.mock('@/services/muse-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: {
       favorite_models: mockFavoriteModels,

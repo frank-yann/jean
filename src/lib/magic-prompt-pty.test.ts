@@ -10,6 +10,7 @@ import {
 } from './magic-prompt-pty'
 
 vi.mock('@/lib/transport', () => ({
+  requestTerminalReplay: vi.fn(),
   invoke: vi.fn().mockResolvedValue(undefined),
   isTransportConnected: () => true,
   listen: vi.fn(),

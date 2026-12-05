@@ -8,13 +8,15 @@ import { ScriptsModal } from './ScriptsModal'
 
 Element.prototype.scrollIntoView = vi.fn()
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: { favorite_package_scripts: ['project-1:test'] },
   }),
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useWorktree: (id: string | null) => ({
     data: id ? { id, project_id: 'project-1', path: '/repo' } : undefined,
   }),

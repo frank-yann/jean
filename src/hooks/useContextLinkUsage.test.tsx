@@ -11,7 +11,8 @@ const mockInvoke = vi.hoisted(() => vi.fn())
 
 vi.mock('@/lib/transport', () => ({ invoke: mockInvoke }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useWorktrees: () => ({
     data: [
       { id: 'wt-a', name: 'fix-login', path: '/wt/a', issue_number: 12 },
@@ -27,7 +28,8 @@ vi.mock('@/services/projects', () => ({
   }),
 }))
 
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   useAllSessions: () => ({
     data: {
       entries: [

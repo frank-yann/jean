@@ -17,11 +17,13 @@ const mocks = vi.hoisted(() => ({
   patchPreferences: vi.fn(),
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   usePackageScripts: () => ({ data: mocks.scripts }),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: {
       favorite_package_scripts: mocks.favoritePackageScripts,

@@ -21,7 +21,8 @@ vi.mock('@/services/commandcode-cli', () => ({
 vi.mock('@/services/grok-cli', () => ({
   useAvailableGrokModels: () => ({ data: [] }),
 }))
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: { favorite_models: [], fast_mode_models: [] },
   }),

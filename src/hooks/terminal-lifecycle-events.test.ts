@@ -24,6 +24,7 @@ vi.mock('@/lib/session-notifications', () => ({
 }))
 
 vi.mock('@/lib/transport', () => ({
+  invokeForServer: vi.fn(),
   invoke: vi.fn().mockResolvedValue(undefined),
   listen: vi.fn().mockResolvedValue(() => undefined),
   listenLocal: vi.fn().mockResolvedValue(() => undefined),

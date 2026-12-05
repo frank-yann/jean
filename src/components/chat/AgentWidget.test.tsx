@@ -4,7 +4,10 @@ import type { SubAgent } from '@/types/chat'
 import { AgentWidget } from './AgentWidget'
 
 let isMobile = false
-vi.mock('@/hooks/use-mobile', () => ({ useIsMobile: () => isMobile }))
+vi.mock('@/hooks/use-mobile', async importOriginal => ({
+  ...(await importOriginal<object>()),
+  useIsMobile: () => isMobile,
+}))
 
 function agent(overrides: Partial<SubAgent>): SubAgent {
   return {

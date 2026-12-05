@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
   createFolder: vi.fn(),
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useReorderItems: () => ({ mutate: vi.fn() }),
   useMoveItem: () => ({ mutate: vi.fn() }),
   useCreateFolder: () => ({ mutate: mocks.createFolder, isPending: false }),

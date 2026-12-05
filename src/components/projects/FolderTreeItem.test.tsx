@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
   renameFolderMutate: vi.fn(),
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useRenameFolder: () => ({ mutate: mocks.renameFolderMutate }),
   useDeleteFolder: () => ({ mutate: vi.fn(), isPending: false }),
   useMoveItem: () => ({ mutate: vi.fn(), isPending: false }),

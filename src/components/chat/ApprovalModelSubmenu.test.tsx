@@ -61,7 +61,8 @@ vi.mock('@/services/cursor-cli', () => ({
   }),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: preferencesMock.data,
   }),

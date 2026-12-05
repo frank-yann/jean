@@ -11,7 +11,8 @@ const mocks = vi.hoisted(() => ({
   isMobile: false,
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useProjects: () => ({ data: [], isLoading: false, isError: false }),
   useCreateFolder: () => ({ mutate: mocks.createFolder, isPending: false }),
   useRemoveServerProject: () => ({ mutate: vi.fn() }),

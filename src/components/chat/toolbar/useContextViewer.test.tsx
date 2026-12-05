@@ -4,6 +4,10 @@ import { getIssueContextContent, getPRContextContent } from '@/services/github'
 import { useContextViewer } from './useContextViewer'
 
 vi.mock('@/services/github', () => ({
+  getSavedContextContent: vi.fn(),
+  getSecurityContextContent: vi.fn(),
+  getAdvisoryContextContent: vi.fn(),
+  getDiscussionContextContent: vi.fn(),
   getIssueContextContent: vi.fn(),
   getPRContextContent: vi.fn(),
 }))

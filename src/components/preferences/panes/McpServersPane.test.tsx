@@ -36,7 +36,8 @@ vi.mock('sonner', () => ({
   },
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({
     data: {
       jean_mcp_enabled: mocks.jeanMcpEnabled,

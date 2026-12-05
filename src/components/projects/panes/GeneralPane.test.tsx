@@ -18,7 +18,8 @@ vi.mock('@/lib/transport', () => ({
     serverId ? `remote-project:${serverId}:${path}` : `project://${path}`,
 }))
 
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useProjects: () => ({ data: mocks.projects }),
   useProjectBranches: () => ({ data: [], isLoading: false, error: null }),
   useUpdateProjectSettings: () => ({
@@ -30,7 +31,8 @@ vi.mock('@/services/projects', () => ({
   useRemoveProjectAvatar: () => ({ mutate: vi.fn(), isPending: false }),
 }))
 
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: mocks.preferences }),
 }))
 

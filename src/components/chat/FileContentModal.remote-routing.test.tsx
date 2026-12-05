@@ -12,7 +12,8 @@ const { invokeForOptionalServer } = vi.hoisted(() => ({
 
 vi.mock('@/lib/transport', () => ({ invokeForOptionalServer }))
 vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme: 'light' }) }))
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: undefined }),
 }))
 vi.mock('@/lib/environment', async importOriginal => ({
