@@ -9875,6 +9875,10 @@ pub async fn create_commit_with_ai(
     reasoning_effort: Option<String>,
     specific_files: Option<Vec<String>>,
 ) -> Result<CreateCommitResponse, String> {
+    crate::chat::commands::ensure_project_path_write_allowed(
+        &app,
+        std::path::Path::new(&worktree_path),
+    )?;
     log::trace!("Creating commit for: {worktree_path}");
 
     let preferences = crate::load_preferences_sync(&app).unwrap_or_default();
@@ -10001,6 +10005,7 @@ pub async fn start_commit_job(
     specific_files: Option<Vec<String>>,
     job_id: Option<String>,
 ) -> Result<StartCommitJobResponse, String> {
+    crate::chat::commands::ensure_project_path_write_allowed(&app, Path::new(&worktree_path))?;
     let job_id = job_id.unwrap_or_else(|| Uuid::new_v4().to_string());
     let (job, is_new) =
         COMMIT_JOB_REGISTRY.try_insert_running(job_id.clone(), worktree_path.clone())?;
@@ -12878,6 +12883,7 @@ pub async fn fetch_and_merge_base(
         .unwrap_or(project.default_branch.as_str());
     let remote = worktree.base_remote.as_deref().unwrap_or("origin");
     let worktree_path = &worktree.path;
+    crate::chat::commands::ensure_project_path_write_allowed(&app, Path::new(worktree_path))?;
     let qualified_base = super::git_status::base_ref(Some(remote), base_branch);
 
     // Fetch the latest base branch from the remote it belongs to

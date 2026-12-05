@@ -3365,10 +3365,21 @@ mod tests {
         let repo = dir.path();
         run_git(repo, &["init", "-b", "main"]);
         run_git(repo, &["config", "core.hooksPath", "custom-hooks"]);
+        std::fs::create_dir(repo.join("custom-hooks")).unwrap();
+        let hook = repo.join("custom-hooks/pre-commit");
+        std::fs::write(&hook, "existing hook\n").unwrap();
         let error =
             configure_base_branch_protection(repo.to_str().unwrap(), Some("main")).unwrap_err();
         assert!(error.contains("core.hooksPath"));
-        assert!(!repo.join("custom-hooks").exists());
+        assert_eq!(std::fs::read_to_string(hook).unwrap(), "existing hook\n");
+        assert!(!repo.join("custom-hooks/pre-commit.jean-original").exists());
+        assert!(!std::process::Command::new("git")
+            .current_dir(repo)
+            .args(["config", "--local", "--get", "jean.protectedBaseBranch"])
+            .output()
+            .unwrap()
+            .status
+            .success());
         assert!(!repo.join(".git/hooks/pre-commit").exists());
     }
 

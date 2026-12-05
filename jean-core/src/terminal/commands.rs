@@ -41,6 +41,13 @@ pub async fn start_terminal(
     command_args: Option<Vec<String>>,
     session_id: Option<String>,
 ) -> Result<(), String> {
+    // Agent-backed terminal sessions bypass chat dispatch; ordinary human shells remain available.
+    if command.is_some() && session_id.is_some() {
+        crate::chat::commands::ensure_project_path_write_allowed(
+            &app,
+            std::path::Path::new(&worktree_path),
+        )?;
+    }
     log::trace!("start_terminal called for terminal: {terminal_id}");
     if command.is_some() || command_args.is_some() {
         log::debug!(

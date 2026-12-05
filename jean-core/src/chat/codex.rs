@@ -5387,6 +5387,10 @@ pub fn execute_one_shot_codex(
     working_dir: Option<&std::path::Path>,
     reasoning_effort: Option<&str>,
 ) -> Result<String, String> {
+    super::commands::ensure_project_path_write_allowed(
+        app,
+        working_dir.unwrap_or_else(|| std::path::Path::new(".")),
+    )?;
     let cli_path = crate::codex_cli::resolve_cli_binary(app)?;
 
     if !crate::platform::resolved_cli_exists(&cli_path) {

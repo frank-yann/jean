@@ -1603,6 +1603,10 @@ pub fn execute_one_shot_kimi(
     json_schema: Option<&str>,
     working_dir: Option<&Path>,
 ) -> Result<String, String> {
+    super::commands::ensure_project_path_write_allowed(
+        app,
+        working_dir.unwrap_or_else(|| Path::new(".")),
+    )?;
     let cli_path = crate::kimi_cli::resolve_cli_binary(app);
     if !crate::kimi_cli::binary_exists(&cli_path) {
         return Err("Kimi Code CLI not installed".to_string());
