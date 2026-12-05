@@ -14,12 +14,13 @@ vi.mock('@/lib/transport', () => ({
   invoke: vi.fn(),
 }))
 
-// Total mock on purpose: the real module imports modules this file mocks totally. Guarded by src/test/chat-mock-guard.test.ts.
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   cancelChatMessage: vi.fn(),
 }))
 
-vi.mock('@/lib/environment', () => ({
+vi.mock('@/lib/environment', async importOriginal => ({
+  ...(await importOriginal()),
   isNativeApp: () => false,
 }))
 

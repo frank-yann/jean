@@ -28,13 +28,15 @@ import {
 const mockInvoke = vi.fn()
 const mockListen = vi.fn()
 let mockWsConnected = true
-const mockToast = {
+// Hoisted: the real @/services/projects imports sonner at load time, before
+// plain top-level consts are initialised.
+const mockToast = vi.hoisted(() => ({
   loading: vi.fn(() => 'toast-1'),
   success: vi.fn(),
   warning: vi.fn(),
   error: vi.fn(),
   info: vi.fn(),
-}
+}))
 const mockSetWorktreeLoading = vi.fn()
 const mockClearWorktreeLoading = vi.fn()
 const mockIsWorktreeRunningNonPlan = vi.fn(() => false)
@@ -45,8 +47,8 @@ vi.mock('@/lib/transport', () => ({
   useWsConnectionStatus: () => mockWsConnected,
 }))
 
-// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   isTauri: vi.fn(() => true),
   updateWorktreeCachedStatus: vi.fn(),
 }))

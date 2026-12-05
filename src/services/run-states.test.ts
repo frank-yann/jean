@@ -21,8 +21,12 @@ vi.mock('@/lib/transport', () => ({
   invokeForServer: mockInvokeForServer,
   listen: vi.fn(async () => () => undefined),
 }))
-vi.mock('@/lib/environment', () => ({ isNativeApp: mockIsNativeApp }))
-vi.mock('@/lib/remote-connections', () => ({
+vi.mock('@/lib/environment', async importOriginal => ({
+  ...(await importOriginal()),
+  isNativeApp: mockIsNativeApp,
+}))
+vi.mock('@/lib/remote-connections', async importOriginal => ({
+  ...(await importOriginal()),
   getEnabledServerConnections: mockEnabledConnections,
 }))
 vi.mock('@/lib/server-connections', () => ({
@@ -31,8 +35,8 @@ vi.mock('@/lib/server-connections', () => ({
 vi.mock('@/hooks/useMainWindowEventListeners', () => ({
   applyCacheInvalidationKeys: vi.fn(),
 }))
-// Total mock on purpose: the real module imports modules this file mocks totally. Guarded by src/test/chat-mock-guard.test.ts.
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   chatQueryKeys: {
     session: (sessionId: string) => ['chat', 'session', sessionId] as const,
   },

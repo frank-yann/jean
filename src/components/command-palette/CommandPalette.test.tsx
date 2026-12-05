@@ -90,12 +90,13 @@ vi.mock('@/services/preferences', async importOriginal => ({
   usePreferences: () => ({ data: undefined }),
 }))
 
-vi.mock('@tanstack/react-query', () => ({
+vi.mock('@tanstack/react-query', async importOriginal => ({
+  ...(await importOriginal()),
   useQueryClient: () => ({}),
 }))
 
-// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   openServerProject,
   useProjects: () => ({
     data: [
@@ -172,7 +173,8 @@ vi.mock('@/lib/commands', async () => ({
   executeCommand: vi.fn(),
 }))
 
-vi.mock('@/lib/remote-connections', () => ({
+vi.mock('@/lib/remote-connections', async importOriginal => ({
+  ...(await importOriginal()),
   LOCAL_CONNECTION_ID: 'local',
   getActiveConnectionId,
   getRemoteConnections: () => remoteConnections,
@@ -191,7 +193,8 @@ vi.mock('@/lib/environment', async importOriginal => ({
   isNativeApp,
 }))
 
-vi.mock('@/services/chat', () => ({
+vi.mock('@/services/chat', async importOriginal => ({
+  ...(await importOriginal()),
   useAllSessions: () => ({ data: { entries: sessionState.entries } }),
   useSessionMessageSearch: () => ({
     data: { hits: sessionState.hits, truncated: false },

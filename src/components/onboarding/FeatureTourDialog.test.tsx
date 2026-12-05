@@ -10,13 +10,16 @@ const mocks = vi.hoisted(() => ({
   preferences: undefined as { has_seen_feature_tour: boolean } | undefined,
 }))
 
-// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: mocks.preferences }),
   usePatchPreferences: () => ({ mutate: mocks.patchPreferencesMutate }),
 }))
 
-vi.mock('@/lib/environment', () => ({ isNativeApp: () => true }))
+vi.mock('@/lib/environment', async importOriginal => ({
+  ...(await importOriginal()),
+  isNativeApp: () => true,
+}))
 
 function renderTour() {
   act(() => useUIStore.setState({ featureTourOpen: true }))

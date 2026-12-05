@@ -84,8 +84,8 @@ vi.mock('@/store/chat-store', () => ({
   ),
 }))
 
-// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: (serverId?: string) => {
     openInState.seenPreferenceServerId = serverId
     return {
@@ -98,7 +98,8 @@ vi.mock('@/services/preferences', () => ({
   },
 }))
 
-vi.mock('@/lib/environment', () => ({
+vi.mock('@/lib/environment', async importOriginal => ({
+  ...(await importOriginal()),
   hasBackendTransport: () => localBackendState.value,
   isLocalBackend: () => localBackendState.value,
   isNativeApp: () => localBackendState.value || remoteEditorLocallyState.value,
@@ -135,8 +136,8 @@ vi.mock('@/lib/notifications', () => ({
   notify: vi.fn(),
 }))
 
-// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
-vi.mock('@/services/projects', () => ({
+vi.mock('@/services/projects', async importOriginal => ({
+  ...(await importOriginal()),
   useWorktree: () => ({
     data: {
       id: 'wt-1',

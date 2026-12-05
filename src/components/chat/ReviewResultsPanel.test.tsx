@@ -16,12 +16,13 @@ vi.mock('@/hooks/use-mobile', () => ({
   useIsMobile: () => isMobile,
 }))
 
-vi.mock('@/lib/environment', () => ({
+vi.mock('@/lib/environment', async importOriginal => ({
+  ...(await importOriginal()),
   isNativeApp: () => true,
 }))
 
-// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: preferencesMock }),
 }))
 

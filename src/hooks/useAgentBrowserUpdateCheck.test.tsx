@@ -8,14 +8,17 @@ vi.mock('@/lib/transport', () => ({ invoke: vi.fn() }))
 vi.mock('@/lib/query-client', () => ({
   queryClient: { invalidateQueries: vi.fn(), setQueryData: vi.fn() },
 }))
-vi.mock('@/lib/environment', () => ({ updateTargetLabel: () => 'Local' }))
+vi.mock('@/lib/environment', async importOriginal => ({
+  ...(await importOriginal()),
+  updateTargetLabel: () => 'Local',
+}))
 vi.mock('@/services/mcp', () => ({ invalidateAllMcpServers: vi.fn() }))
 const prefs = vi.hoisted(() => ({
   agent_browser_enabled: true,
   auto_update_ai_backends: false,
 }))
-// Total mock on purpose: importing the real module breaks this file (it mocks modules the real one needs at import).
-vi.mock('@/services/preferences', () => ({
+vi.mock('@/services/preferences', async importOriginal => ({
+  ...(await importOriginal()),
   usePreferences: () => ({ data: prefs }),
 }))
 vi.mock('sonner', () => ({
