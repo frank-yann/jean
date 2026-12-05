@@ -355,6 +355,12 @@ export const en = {
   'appearance.weightNormal': 'Normal',
   'appearance.weightMedium': 'Medium',
   'appearance.systemDefault': 'System Default',
+  'tasks.tab': 'Tasks',
+  'tasks.target': 'Target',
+  'tasks.targetBase': 'base (main)',
+  'tasks.other': 'Other',
+  'tasks.empty': 'No task buttons configured.',
+  'tasks.noProject': 'Select a project to run tasks.',
 } as const
 
 export type MessageKey = keyof typeof en

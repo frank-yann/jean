@@ -82,16 +82,64 @@ export function taskButtonSessionName(button: TaskButton): string {
 export function normalizeTaskButtons(
   buttons: TaskButton[] | undefined | null
 ): TaskButton[] {
-  return (buttons ?? []).filter(
-    button =>
-      !!button &&
-      typeof button.id === 'string' &&
-      button.id.trim() !== '' &&
-      typeof button.label === 'string' &&
-      button.label.trim() !== '' &&
-      typeof button.prompt === 'string' &&
-      button.prompt.trim() !== ''
-  )
+  return (buttons ?? [])
+    .filter(
+      button =>
+        !!button &&
+        typeof button.id === 'string' &&
+        button.id.trim() !== '' &&
+        typeof button.label === 'string' &&
+        button.label.trim() !== '' &&
+        typeof button.prompt === 'string' &&
+        button.prompt.trim() !== ''
+    )
+    .map(button => {
+      const group = typeof button.group === 'string' ? button.group.trim() : ''
+      const { group: _group, ...rest } = button
+      void _group
+      return group ? { ...rest, group } : rest
+    })
+}
+
+export interface TaskButtonGroup {
+  /** `null` = buttons without a group (shown under "Other"). */
+  group: string | null
+  buttons: TaskButton[]
+}
+
+/**
+ * Group buttons for display. Named groups keep the order of their first
+ * button; ungrouped buttons come last. Expects normalized buttons.
+ */
+export function groupTaskButtons(buttons: TaskButton[]): TaskButtonGroup[] {
+  const named = new Map<string, TaskButton[]>()
+  const other: TaskButton[] = []
+  for (const button of buttons) {
+    if (!button.group) {
+      other.push(button)
+      continue
+    }
+    const list = named.get(button.group)
+    if (list) list.push(button)
+    else named.set(button.group, [button])
+  }
+  const groups: TaskButtonGroup[] = [...named].map(([group, list]) => ({
+    group,
+    buttons: list,
+  }))
+  if (other.length > 0) groups.push({ group: null, buttons: other })
+  return groups
+}
+
+/**
+ * Where the task buttons run: the project of the targeted worktree, else the
+ * selected project. No worktree = the project base session.
+ */
+export function resolveTaskButtonTarget(args: {
+  worktree: Pick<Worktree, 'project_id'> | null | undefined
+  selectedProjectId: string | null
+}): { projectId: string | null } {
+  return { projectId: args.worktree?.project_id ?? args.selectedProjectId }
 }
 
 /**

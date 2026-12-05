@@ -12,6 +12,8 @@ export interface TaskButton {
   /** Emoji or icon name shown before the label. */
   icon?: string
   prompt: string
+  /** Section title in the Tasks tab; omitted = "Other". */
+  group?: string
   /** Empty/omitted = inferred from the model / default backend. */
   backend?: string
   /** Empty/omitted = the user's selected model. */
@@ -1406,7 +1408,7 @@ export interface AppPreferences {
   magic_prompts: MagicPrompts // Customizable prompts for AI-powered features
   magic_prompt_models: MagicPromptModels // Per-prompt model overrides
   magic_code_review_configs?: MagicCodeReviewConfig[] // Up to five backend/model/reasoning review runners
-  task_buttons?: TaskButton[] // Quick-action buttons above the project view
+  task_buttons?: TaskButton[] // Quick-action buttons (Tasks tab of the right panel)
   magic_prompt_providers: MagicPromptProviders // Per-prompt provider overrides (null = use default_provider)
   magic_prompt_backends: MagicPromptBackends // Per-prompt backend overrides (null = use project/global default_backend)
   magic_prompt_efforts: MagicPromptReasoningEfforts // Per-prompt reasoning effort overrides (null = model default)

@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
+  groupTaskButtons,
   normalizeTaskButtons,
+  resolveTaskButtonTarget,
   runTaskButton,
   waitForWorktreeReady,
   taskButtonWorktreeName,
@@ -274,5 +276,61 @@ describe('waitForWorktreeReady', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('task button groups', () => {
+  const mk = (id: string, group?: string): TaskButton => ({
+    ...button,
+    id,
+    label: id,
+    group,
+  })
+
+  it('trims group in normalization and drops blank groups', () => {
+    const [a, b] = normalizeTaskButtons([mk('a', '  Journal '), mk('b', '  ')])
+    expect(a?.group).toBe('Journal')
+    expect(b && 'group' in b).toBe(false)
+  })
+
+  it('orders groups by first button, ungrouped last', () => {
+    const groups = groupTaskButtons(
+      normalizeTaskButtons([
+        mk('a'),
+        mk('b', 'Infra'),
+        mk('c', 'Journal'),
+        mk('d', 'Infra'),
+      ])
+    )
+    expect(groups.map(g => g.group)).toEqual(['Infra', 'Journal', null])
+    expect(groups[0]?.buttons.map(b => b.id)).toEqual(['b', 'd'])
+    expect(groups[2]?.buttons.map(b => b.id)).toEqual(['a'])
+  })
+
+  it('returns no group for no button', () => {
+    expect(groupTaskButtons([])).toEqual([])
+  })
+})
+
+describe('resolveTaskButtonTarget', () => {
+  it('uses the project of the targeted worktree', () => {
+    expect(
+      resolveTaskButtonTarget({
+        worktree: { project_id: 'p-wt' },
+        selectedProjectId: 'p-sel',
+      })
+    ).toEqual({ projectId: 'p-wt' })
+  })
+
+  it('falls back to the selected project, then to none', () => {
+    expect(
+      resolveTaskButtonTarget({
+        worktree: undefined,
+        selectedProjectId: 'p-sel',
+      })
+    ).toEqual({ projectId: 'p-sel' })
+    expect(
+      resolveTaskButtonTarget({ worktree: null, selectedProjectId: null })
+    ).toEqual({ projectId: null })
   })
 })

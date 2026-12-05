@@ -3192,6 +3192,9 @@ pub struct TaskButton {
     #[serde(default)]
     pub icon: String,
     pub prompt: String,
+    /// Section title in the Tasks tab. None/empty = "Other".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<String>,
     /// Empty = backend inferred from the model / default backend.
     #[serde(default)]
     pub backend: String,
@@ -6309,6 +6312,7 @@ mod task_buttons_tests {
                     "id": "daily-note",
                     "label": "Daily note",
                     "icon": "📝",
+                    "group": "Journal",
                     "prompt": "Write the daily note.",
                     "backend": "codex",
                     "model": "gpt-5.4",
@@ -6328,6 +6332,7 @@ mod task_buttons_tests {
                 label: "Daily note".into(),
                 icon: "📝".into(),
                 prompt: "Write the daily note.".into(),
+                group: Some("Journal".into()),
                 backend: "codex".into(),
                 model: "gpt-5.4".into(),
                 effort: Some("high".into()),
@@ -6336,6 +6341,7 @@ mod task_buttons_tests {
             }
         );
         let minimal = &prefs.task_buttons[1];
+        assert_eq!(minimal.group, None);
         assert_eq!(minimal.backend, "");
         assert_eq!(minimal.effort, None);
         assert_eq!(minimal.execution_mode, None);

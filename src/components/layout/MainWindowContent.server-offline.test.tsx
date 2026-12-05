@@ -48,8 +48,8 @@ vi.mock('@/hooks/useInstalledBackends', () => ({
 vi.mock('@/components/chat/ChatWindow', () => ({
   ChatWindow: () => <div data-testid="chat-window">Chat</div>,
 }))
-vi.mock('@/components/task-buttons/TaskButtonsBar', () => ({
-  TaskButtonsBar: () => null,
+vi.mock('@/components/task-buttons/TaskButtonsMenu', () => ({
+  TaskButtonsMenu: () => null,
 }))
 vi.mock('@/components/simple-task/NewTaskBar', () => ({
   NewTaskBar: () => null,
