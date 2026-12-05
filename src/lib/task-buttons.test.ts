@@ -282,8 +282,23 @@ describe('task button passive returns', () => {
     'continues with an informational notice when the author session is %s',
     async (_, activeSession) => {
       const { result, onNoAuthorSession } = await launch(true, activeSession)
-      expect(invoke).not.toHaveBeenCalledWith('create_session', expect.anything())
-      expect(result.sessionId).toBe(initial.id)
+      expect(
+        vi.mocked(invoke).mock.calls.filter(
+          ([command]) => command === 'create_session'
+        )
+      ).toStrictEqual([
+        [
+          'create_session',
+          {
+            worktreeId: selectedWorktree.id,
+            worktreePath: selectedWorktree.path,
+            name: button.label,
+            backend: button.backend,
+          },
+        ],
+      ])
+      expect(invoke).not.toHaveBeenCalledWith('rename_session', expect.anything())
+      expect(result.sessionId).toBe('child')
       expect(onNoAuthorSession).toHaveBeenCalledOnce()
     }
   )

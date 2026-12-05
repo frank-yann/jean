@@ -278,16 +278,14 @@ export function createTaskButtonDeps(
             session.primary_surface !== 'terminal' &&
             session.archived_at == null
         )
-        if (parent) {
-          return invoke<Session>('create_session', {
-            worktreeId,
-            worktreePath,
-            name,
-            backend,
-            parentSessionId: parent.id,
-          })
-        }
-        onNoAuthorSession()
+        if (!parent) onNoAuthorSession()
+        return invoke<Session>('create_session', {
+          worktreeId,
+          worktreePath,
+          name,
+          backend,
+          ...(parent ? { parentSessionId: parent.id } : {}),
+        })
       }
       const initial =
         sessions.sessions.find(s => s.id === sessions.active_session_id) ??

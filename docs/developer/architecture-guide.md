@@ -40,8 +40,9 @@ delegation without this parameter retains its queued update behavior.
 A child awaiting plan approval returns its plan as a completed result. A child
 awaiting an answer stays armed. A task button with `return_to_parent: true`
 creates a fresh child of the active chat session in its target worktree. If
-there is no eligible session, Jean shows an informational toast and runs the
-task through the usual session selection.
+there is no eligible session (missing, terminal or archived), Jean shows an
+informational toast and creates a fresh session without a parent. It never
+renames or reuses the active session.
 
 ### GitHub issue and PR context scope
 

@@ -32,7 +32,9 @@ export function useRunTaskButton(
       try {
         await runTaskButton(button, projectId, preferences, {
           ...createTaskButtonDeps(createWorktree.mutateAsync, preferences, () =>
-            toast.info('no author session: result not returned')
+            toast.info(
+              'no author chat session: new session, result not returned'
+            )
           ),
           getSelectedWorktree: () => {
             const targetId = getTargetId()
