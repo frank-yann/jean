@@ -3578,6 +3578,8 @@ async fn send_chat_message_inner(
     // backend. The previous provider's history is injected via handoff; resuming
     // an old OpenCode/Codex/etc. session would omit that Jean-local context.
     let clear_target_resume = backend_handoff || profile_handoff;
+    let pending_delegation_returns =
+        super::delegation::pending_parent_context(previous_metadata.as_ref());
     let message_for_backend = if backend_handoff || profile_handoff {
         let history = super::handoff::build_handoff_history_text(
             &app,
@@ -3623,6 +3625,10 @@ async fn send_chat_message_inner(
     } else {
         message.clone()
     };
+    let message_for_backend = super::delegation::parent_message_with_returns(
+        &message_for_backend,
+        &pending_delegation_returns,
+    );
     let claude_session_id = if claude_profile_changed
         || (clear_target_resume && effective_backend == Backend::Claude)
     {
@@ -3746,6 +3752,29 @@ async fn send_chat_message_inner(
 
     // Get file paths for detached execution
     let run_id = run_log_writer.run_id().to_string();
+    let _delegation_receipt = super::delegation::ParentContextReceipt {
+        app: app.clone(),
+        session_id: session_id.clone(),
+        run_id: run_id.clone(),
+        ids: pending_delegation_returns
+            .iter()
+            .map(|entry| entry.id.clone())
+            .collect(),
+    };
+    if let Err(error) = super::delegation::register_parent_context(
+        &app,
+        &session_id,
+        &run_id,
+        &_delegation_receipt.ids,
+    ) {
+        return Err(withdraw_unstarted_run(
+            &app,
+            &mut run_log_writer,
+            &session_id,
+            &worktree_id,
+            error,
+        ));
+    }
     let run_files = run_log_writer.input_file_path().and_then(|input| {
         run_log_writer
             .output_file_path()

@@ -1096,6 +1096,11 @@ pub struct SessionDelegation {
     pub hop: u8,
     pub armed: bool,
     pub created_at: u64,
+    /// Deliver the complete result into history without starting a lead turn.
+    #[serde(default)]
+    pub passive_return: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after_run_id: Option<String>,
     /// End of the last armed run. Stays until a lead update carried it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub outcome: Option<DelegationOutcome>,
@@ -1132,6 +1137,10 @@ impl DelegationStatus {
 /// Recorded end of an armed run on the child's link.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct DelegationOutcome {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub report_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backend: Option<String>,
     pub status: DelegationStatus,
     /// Error line and the child's last reply, truncated.
     pub body: String,
@@ -2425,6 +2434,18 @@ pub struct SessionMetadata {
     #[serde(default)]
     pub runs: Vec<RunEntry>,
 
+    /// Passive delegation returns, keyed by their originating child session.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub delegation_returns: Vec<ChatMessage>,
+
+    /// Returns already included in a successfully completed parent turn.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub acknowledged_delegation_returns: Vec<String>,
+
+    /// Return IDs included in a run's input, retained for crash recovery.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    pub delegation_context_runs: HashMap<String, Vec<String>>,
+
     /// Pending ScheduleWakeup request (one per session, last-wins)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub scheduled_wakeup: Option<ScheduledWakeup>,
@@ -2687,6 +2708,9 @@ impl SessionMetadata {
             terminal_activity_at: None,
             review_activity_at: None,
             runs: vec![],
+            delegation_returns: vec![],
+            acknowledged_delegation_returns: vec![],
+            delegation_context_runs: HashMap::new(),
             scheduled_wakeup: None,
             delegated_by: None,
             status_version: 0,

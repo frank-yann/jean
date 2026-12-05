@@ -1952,6 +1952,23 @@ pub fn load_session_messages_window(
         }
     }
 
+    // Returns are stored independently from provider runs. Assign each to the
+    // latest run that had started by its timestamp, so pagination emits it once.
+    let end_index = before_run_index.unwrap_or(total_runs).min(total_runs);
+    for message in &metadata.delegation_returns {
+        let slot = metadata
+            .runs
+            .iter()
+            .rposition(|run| run.started_at <= message.timestamp)
+            .unwrap_or(0);
+        if (total_runs == 0 && before_run_index.is_none())
+            || (slot >= window.start_index && slot < end_index)
+        {
+            messages.push(message.clone());
+        }
+    }
+    messages.sort_by_key(|message| message.timestamp);
+
     Ok(LoadedMessages {
         messages,
         total_runs,

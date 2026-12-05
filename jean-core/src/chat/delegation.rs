@@ -40,6 +40,149 @@ const UPDATE_FOOTER: &str =
 /// the same outcomes into two updates.
 static FLUSH: Mutex<()> = Mutex::new(());
 
+/// Snapshot returns that the next explicitly started parent turn must see.
+pub(crate) fn pending_parent_context(
+    metadata: Option<&SessionMetadata>,
+) -> Vec<super::types::ChatMessage> {
+    metadata
+        .map(|metadata| {
+            metadata
+                .delegation_returns
+                .iter()
+                .filter(|message| {
+                    !metadata
+                        .acknowledged_delegation_returns
+                        .contains(&message.id)
+                        && !metadata.runs.iter().any(|run| {
+                            run.status == RunStatus::Completed
+                                && !run.provider_rejected
+                                && metadata
+                                    .delegation_context_runs
+                                    .get(&run.run_id)
+                                    .is_some_and(|ids| ids.contains(&message.id))
+                        })
+                })
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+pub(crate) fn parent_message_with_returns(
+    message: &str,
+    returns: &[super::types::ChatMessage],
+) -> String {
+    if returns.is_empty() {
+        return message.to_string();
+    }
+    let context = returns
+        .iter()
+        .map(|entry| entry.content.as_str())
+        .collect::<Vec<_>>()
+        .join("\n\n");
+    format!("[Delegation returns received since your last turn]\n{context}\n[End delegation returns]\n\n{message}")
+}
+
+/// Acknowledge only a successfully completed run; a crash or rejection retries
+/// the same returns on the next turn. The visible history is never duplicated.
+pub(crate) struct ParentContextReceipt {
+    pub app: AppHandle,
+    pub session_id: String,
+    pub run_id: String,
+    pub ids: Vec<String>,
+}
+
+pub(crate) fn register_parent_context(
+    app: &AppHandle,
+    session_id: &str,
+    run_id: &str,
+    ids: &[String],
+) -> Result<(), String> {
+    if ids.is_empty() {
+        return Ok(());
+    }
+    with_existing_metadata_mut(app, session_id, |metadata| {
+        let completed: Vec<String> = metadata
+            .runs
+            .iter()
+            .filter(|run| run.status == RunStatus::Completed && !run.provider_rejected)
+            .map(|run| run.run_id.clone())
+            .collect();
+        for id in completed {
+            if let Some(returns) = metadata.delegation_context_runs.remove(&id) {
+                for return_id in returns {
+                    if !metadata
+                        .acknowledged_delegation_returns
+                        .contains(&return_id)
+                    {
+                        metadata.acknowledged_delegation_returns.push(return_id);
+                    }
+                }
+            }
+        }
+        metadata
+            .delegation_context_runs
+            .insert(run_id.to_string(), ids.to_vec());
+    })?;
+    Ok(())
+}
+
+impl Drop for ParentContextReceipt {
+    fn drop(&mut self) {
+        if self.ids.is_empty() {
+            return;
+        }
+        let result = with_existing_metadata_mut(&self.app, &self.session_id, |metadata| {
+            let completed = metadata.runs.iter().any(|run| {
+                run.run_id == self.run_id
+                    && run.status == RunStatus::Completed
+                    && !run.provider_rejected
+            });
+            if completed {
+                for id in &self.ids {
+                    if !metadata.acknowledged_delegation_returns.contains(id) {
+                        metadata.acknowledged_delegation_returns.push(id.clone());
+                    }
+                }
+                metadata.delegation_context_runs.remove(&self.run_id);
+            }
+        });
+        if let Err(error) = result {
+            log::warn!("[Delegation] failed to acknowledge parent context: {error}");
+        }
+    }
+}
+
+/// Bind a freshly created session to a parent for a passive result.
+pub fn arm_passive(
+    app: &AppHandle,
+    origin: &SessionMetadata,
+    child_id: &str,
+) -> Result<(), String> {
+    let hop = origin
+        .delegated_by
+        .as_ref()
+        .filter(|link| link.armed)
+        .map_or(0, |link| link.hop)
+        .saturating_add(1);
+    if hop > MAX_HOPS || origin.id == child_id {
+        return Err("Invalid delegation depth or parent session".to_string());
+    }
+    with_existing_metadata_mut(app, child_id, |metadata| {
+        metadata.delegated_by = Some(SessionDelegation {
+            origin_session_id: origin.id.clone(),
+            origin_worktree_id: origin.worktree_id.clone(),
+            hop,
+            armed: true,
+            created_at: now(),
+            passive_return: true,
+            after_run_id: metadata.runs.last().map(|run| run.run_id.clone()),
+            outcome: None,
+        });
+    })?;
+    Ok(())
+}
+
 /// Record `origin` as the sender of `target`'s next run and arm the report.
 ///
 /// The origin's own armed link counts toward the depth: a session that is
@@ -71,6 +214,38 @@ pub fn arm(
     }
     let previous =
         load_metadata(app, target_session_id)?.and_then(|metadata| metadata.delegated_by);
+    if let Some(link) = previous.as_ref().filter(|link| link.passive_return) {
+        if link.origin_session_id == origin.id {
+            if link.armed {
+                return Ok(());
+            }
+            if pending_outcome(link).is_some() {
+                flush_passive(app, target_session_id)?;
+            }
+            with_existing_metadata_mut(app, target_session_id, |metadata| {
+                let last_run_id = if metadata.runs.last().is_some_and(|run| {
+                    matches!(run.status, RunStatus::Running | RunStatus::Resumable)
+                }) {
+                    metadata
+                        .runs
+                        .iter()
+                        .rev()
+                        .nth(1)
+                        .map(|run| run.run_id.clone())
+                } else {
+                    metadata.runs.last().map(|run| run.run_id.clone())
+                };
+                if let Some(link) = metadata.delegated_by.as_mut() {
+                    link.armed = true;
+                    link.after_run_id = last_run_id;
+                }
+            })?;
+            return Ok(());
+        }
+        return Err(format!(
+            "Session {target_session_id} is already working for another session"
+        ));
+    }
     if let Some(previous) = previous
         .as_ref()
         .filter(|link| link.origin_session_id != origin.id && pending_outcome(link).is_some())
@@ -83,6 +258,8 @@ pub fn arm(
         hop,
         armed: true,
         created_at: now(),
+        passive_return: false,
+        after_run_id: None,
         outcome: None,
     };
     with_existing_metadata_mut(app, target_session_id, |metadata| {
@@ -132,7 +309,14 @@ fn report_armed_run_end(
     if super::registry::is_session_actively_managed(session_id) {
         return Ok(());
     }
-    let reply = last_reply(app, session_id);
+    let passive = load_metadata(app, session_id)?
+        .and_then(|metadata| metadata.delegated_by)
+        .is_some_and(|link| link.passive_return);
+    let reply = if passive {
+        full_last_reply(app, session_id)?
+    } else {
+        last_reply(app, session_id)
+    };
     let Some((lead_id, status)) = with_existing_metadata_mut(app, session_id, |metadata| {
         record_run_end(metadata, error, &reply)
     })?
@@ -143,7 +327,72 @@ fn report_armed_run_end(
         "[Delegation] recorded {} of session {session_id} for lead {lead_id}",
         status.label()
     );
-    flush_lead(app, &lead_id, status.needs_user())
+    if passive {
+        flush_passive(app, session_id)
+    } else {
+        flush_lead(app, &lead_id, status.needs_user())
+    }
+}
+
+/// Persist a return on the parent before marking it reported on the child.
+/// The deterministic ID makes a retry after either write safe.
+fn flush_passive(app: &AppHandle, child_id: &str) -> Result<(), String> {
+    let _guard = FLUSH.lock().unwrap_or_else(PoisonError::into_inner);
+    let Some(child) = load_metadata(app, child_id)? else {
+        return Ok(());
+    };
+    let Some(link) = child
+        .delegated_by
+        .as_ref()
+        .filter(|link| link.passive_return)
+    else {
+        return Ok(());
+    };
+    let Some(outcome) = pending_outcome(link) else {
+        return Ok(());
+    };
+    let id = format!(
+        "delegation-return-{child_id}-{}",
+        outcome.report_id.as_deref().unwrap_or("legacy")
+    );
+    let report_id = outcome.report_id.clone();
+    let backend = outcome.backend.clone().unwrap_or_else(|| {
+        serde_json::to_value(&child.backend)
+            .ok()
+            .and_then(|value| value.as_str().map(str::to_string))
+            .unwrap_or_default()
+    });
+    let parent_id = link.origin_session_id.clone();
+    let message = super::types::ChatMessage {
+        id: id.clone(),
+        session_id: parent_id.clone(),
+        role: MessageRole::User,
+        content: format!("Avis de {backend} :\n\n{}", outcome.body),
+        timestamp: outcome.ended_at,
+        ..Default::default()
+    };
+    with_existing_metadata_mut(app, &parent_id, |parent| -> Result<(), String> {
+        if parent.archived_at.is_some() {
+            return Err("Parent session is archived".to_string());
+        }
+        if !parent.delegation_returns.iter().any(|entry| entry.id == id) {
+            parent.delegation_returns.push(message);
+        }
+        Ok(())
+    })??;
+    with_existing_metadata_mut(app, child_id, |metadata| {
+        if let Some(outcome) = metadata
+            .delegated_by
+            .as_mut()
+            .and_then(|link| link.outcome.as_mut())
+        {
+            if outcome.report_id == report_id {
+                outcome.reported_at = Some(now());
+            }
+        }
+    })?;
+    super::commands::emit_sessions_cache_invalidation(app);
+    Ok(())
 }
 
 /// Disarm (or keep armed for a waiting outcome) and record the run end on the
@@ -155,6 +404,18 @@ fn record_run_end(
     reply: &str,
 ) -> Option<(String, DelegationStatus)> {
     let last_run = metadata.runs.last();
+    if metadata.delegated_by.as_ref().is_some_and(|link| {
+        link.passive_return
+            && (last_run.is_none()
+                || last_run.is_some_and(|run| Some(&run.run_id) == link.after_run_id.as_ref()))
+    }) || (metadata
+        .delegated_by
+        .as_ref()
+        .is_some_and(|link| link.passive_return)
+        && (metadata.waiting_for_input || metadata.has_pending_plan_waiting()))
+    {
+        return None;
+    }
     if last_run.is_some_and(|run| matches!(run.status, RunStatus::Running | RunStatus::Resumable)) {
         return None;
     }
@@ -181,6 +442,13 @@ fn record_run_end(
         _ => None,
     };
 
+    let backend = last_run
+        .and_then(|run| run.backend.as_ref())
+        .unwrap_or(&metadata.backend);
+    let backend = serde_json::to_value(backend)
+        .ok()
+        .and_then(|value| value.as_str().map(str::to_string))
+        .unwrap_or_default();
     let link = metadata.delegated_by.as_mut().filter(|link| link.armed)?;
     link.armed = status.needs_user();
     let mut body = error
@@ -193,6 +461,10 @@ fn record_run_end(
         body.push_str(reply);
     }
     link.outcome = Some(DelegationOutcome {
+        report_id: link
+            .passive_return
+            .then(|| uuid::Uuid::new_v4().to_string()),
+        backend: link.passive_return.then_some(backend),
         status,
         body,
         ended_at: now(),
@@ -215,7 +487,13 @@ fn flush_lead(app: &AppHandle, lead_id: &str, immediate: bool) -> Result<(), Str
     }
     let mut pending: Vec<(&SessionMetadata, &DelegationOutcome)> = children
         .iter()
-        .filter_map(|child| Some((child, pending_outcome(child.delegated_by.as_ref()?)?)))
+        .filter_map(|child| {
+            let link = child.delegated_by.as_ref()?;
+            if link.passive_return {
+                return None;
+            }
+            Some((child, pending_outcome(link)?))
+        })
         .collect();
     if pending.is_empty() {
         return Ok(());
@@ -279,7 +557,10 @@ fn pending_outcome(link: &SessionDelegation) -> Option<&DelegationOutcome> {
 
 /// Armed and not waiting for the user: the lead's batch waits for it.
 fn is_working(child: &SessionMetadata) -> bool {
-    child.delegated_by.as_ref().is_some_and(|link| link.armed)
+    child
+        .delegated_by
+        .as_ref()
+        .is_some_and(|link| link.armed && !link.passive_return)
         && !child.waiting_for_input
         && !child.has_pending_plan_waiting()
 }
@@ -313,7 +594,11 @@ pub fn report_armed_links_on_startup(app: &AppHandle, links: Vec<(String, Sessio
         if link.armed {
             report_run_end(app, &session_id, None);
         }
-        if pending_outcome(&link).is_some() {
+        if link.passive_return && pending_outcome(&link).is_some() {
+            if let Err(e) = flush_passive(app, &session_id) {
+                log::warn!("[Delegation] startup passive return for {session_id} failed: {e}");
+            }
+        } else if pending_outcome(&link).is_some() {
             leads.insert(link.origin_session_id);
         }
     }
@@ -374,6 +659,43 @@ fn last_reply(app: &AppHandle, session_id: &str) -> String {
         })
         .map(|m| truncate(&m.content, REPLY_CHARS))
         .unwrap_or_default()
+}
+
+fn full_last_reply(app: &AppHandle, session_id: &str) -> Result<String, String> {
+    let Some(metadata) = load_metadata(app, session_id)? else {
+        return Err(format!("Session {session_id} not found"));
+    };
+    let Some(run) = metadata.runs.last() else {
+        return Ok(String::new());
+    };
+    if matches!(run.status, RunStatus::Running | RunStatus::Resumable) {
+        return Ok(String::new());
+    }
+    if run.assistant_message_id.is_none() {
+        return if run.status == RunStatus::Completed {
+            Err("Completed delegated run has no assistant message".to_string())
+        } else {
+            Ok(String::new())
+        };
+    }
+    // History loading uses placeholders for corrupt or missing logs. Do not
+    // acknowledge those placeholders as the child's complete opinion.
+    super::run_log::read_run_log(app, session_id, &run.run_id)?;
+    let loaded = load_session_messages_window(app, session_id, Some(1), None)?;
+    let reply = loaded
+        .messages
+        .into_iter()
+        .rev()
+        .find(|message| message.role == MessageRole::Assistant)
+        .map(|message| message.content)
+        .unwrap_or_default();
+    if reply.trim().is_empty()
+        || reply.starts_with("*Assistant response unavailable (")
+        || reply == "*Response content was not captured for this completed run.*"
+    {
+        return Err("Delegated reply is unavailable; delivery remains pending".to_string());
+    }
+    Ok(reply)
 }
 
 /// A queued message without attachments; model, mode and backend are left
@@ -526,6 +848,166 @@ mod tests {
     }
 
     #[test]
+    fn passive_return_is_complete_and_idempotent_after_restart() {
+        let (_temp, app) = app();
+        let root = origin(&app, "root");
+        child(&app, "child");
+        arm_passive(&app, &root, "child").unwrap();
+        let mut writer = start(&app, "child", "review");
+        let reply = "review ".repeat(500);
+        writer
+            .write_line(
+                &json!({"type":"assistant","message":{"content":[{"type":"text","text":reply}]}})
+                    .to_string(),
+            )
+            .unwrap();
+        writer.complete("asst-1", None, None).unwrap();
+        report_run_end(&app, "child", None);
+        let parent = load_metadata(&app, "root").unwrap().unwrap();
+        assert_eq!(parent.delegation_returns.len(), 1);
+        assert!(parent.delegation_returns[0].content.ends_with(&reply));
+        assert!(parent.queued_messages.is_empty());
+        let history = super::super::run_log::load_session_messages(&app, "root").unwrap();
+        assert_eq!(history.len(), 1);
+        assert_eq!(history[0].id, parent.delegation_returns[0].id);
+        // Simulate interruption after the parent write but before the child receipt.
+        with_existing_metadata_mut(&app, "child", |metadata| {
+            metadata
+                .delegated_by
+                .as_mut()
+                .unwrap()
+                .outcome
+                .as_mut()
+                .unwrap()
+                .reported_at = None;
+        })
+        .unwrap();
+        startup_sweep(&app);
+        startup_sweep(&app);
+        assert_eq!(
+            load_metadata(&app, "root")
+                .unwrap()
+                .unwrap()
+                .delegation_returns
+                .len(),
+            1
+        );
+        assert!(queue(&app, "root").is_empty());
+        assert!(link(&app, "child")
+            .unwrap()
+            .outcome
+            .unwrap()
+            .reported_at
+            .is_some());
+    }
+
+    #[test]
+    fn passive_rearm_does_not_repeat_the_previous_run_on_restart() {
+        let (_temp, app) = app();
+        let root = origin(&app, "root");
+        child(&app, "child");
+        arm_passive(&app, &root, "child").unwrap();
+        startup_sweep(&app);
+        assert!(link(&app, "child").unwrap().armed);
+        completed_run(&app, "child");
+        report_run_end(&app, "child", None);
+        arm(&app, &root, "child").unwrap();
+        startup_sweep(&app);
+        assert!(link(&app, "child").unwrap().armed);
+        assert_eq!(
+            load_metadata(&app, "root")
+                .unwrap()
+                .unwrap()
+                .delegation_returns
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn passive_delivery_waits_if_the_run_log_is_missing() {
+        let (_temp, app) = app();
+        let root = origin(&app, "root");
+        child(&app, "child");
+        arm_passive(&app, &root, "child").unwrap();
+        let mut writer = start(&app, "child", "review");
+        let path = writer.output_file_path().unwrap();
+        writer.complete("reply", None, None).unwrap();
+        std::fs::remove_file(path).unwrap();
+        report_run_end(&app, "child", None);
+        assert!(link(&app, "child").unwrap().armed);
+        assert!(load_metadata(&app, "root")
+            .unwrap()
+            .unwrap()
+            .delegation_returns
+            .is_empty());
+    }
+
+    #[test]
+    fn passive_rearm_reports_a_run_already_in_progress() {
+        let (_temp, app) = app();
+        let root = origin(&app, "root");
+        child(&app, "child");
+        arm_passive(&app, &root, "child").unwrap();
+        completed_run(&app, "child");
+        report_run_end(&app, "child", None);
+        let mut writer = start(&app, "child", "review again");
+        arm(&app, &root, "child").unwrap();
+        writer.complete("reply-2", None, None).unwrap();
+        report_run_end(&app, "child", None);
+        assert_eq!(
+            load_metadata(&app, "root")
+                .unwrap()
+                .unwrap()
+                .delegation_returns
+                .len(),
+            2
+        );
+    }
+
+    #[test]
+    fn parent_context_is_acknowledged_only_after_a_completed_turn() {
+        let (_temp, app) = app();
+        let root = origin(&app, "root");
+        child(&app, "child");
+        arm_passive(&app, &root, "child").unwrap();
+        completed_run(&app, "child");
+        report_run_end(&app, "child", None);
+        let pending = pending_parent_context(load_metadata(&app, "root").unwrap().as_ref());
+        assert_eq!(pending.len(), 1);
+        let prompt = parent_message_with_returns("your position?", &pending);
+        assert!(prompt.contains(&pending[0].content));
+        assert!(prompt.ends_with("your position?"));
+        let mut writer = start(&app, "root", "your position?");
+        let run_id = writer.run_id().to_string();
+        let ids = pending
+            .iter()
+            .map(|message| message.id.clone())
+            .collect::<Vec<_>>();
+        drop(ParentContextReceipt {
+            app: app.clone(),
+            session_id: "root".into(),
+            run_id: run_id.clone(),
+            ids: ids.clone(),
+        });
+        assert_eq!(
+            pending_parent_context(load_metadata(&app, "root").unwrap().as_ref()).len(),
+            1
+        );
+        register_parent_context(&app, "root", &run_id, &ids).unwrap();
+        writer.complete("reply", None, None).unwrap();
+        // A completed run recorded before a crash already carried the returns.
+        assert!(pending_parent_context(load_metadata(&app, "root").unwrap().as_ref()).is_empty());
+        drop(ParentContextReceipt {
+            app: app.clone(),
+            session_id: "root".into(),
+            run_id,
+            ids,
+        });
+        assert!(pending_parent_context(load_metadata(&app, "root").unwrap().as_ref()).is_empty());
+    }
+
+    #[test]
     fn arm_records_link_with_next_hop() {
         let (_temp, app) = app();
         let root = origin(&app, "root");
@@ -609,6 +1091,8 @@ mod tests {
             hop: 3,
             armed: false,
             created_at: 1,
+            passive_return: false,
+            after_run_id: None,
             outcome: None,
         });
         save_metadata(&app, &stale).unwrap();
@@ -900,6 +1384,8 @@ mod tests {
             hop: 1,
             armed: false,
             created_at: 1,
+            passive_return: false,
+            after_run_id: None,
             outcome: None,
         });
         save_metadata(&app, &unlinked).unwrap();
@@ -1099,6 +1585,8 @@ mod tests {
             hop: 1,
             armed: true,
             created_at: 1,
+            passive_return: false,
+            after_run_id: None,
             outcome: None,
         });
         let long = "x".repeat(REPLY_CHARS + 10);

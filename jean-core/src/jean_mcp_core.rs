@@ -307,7 +307,7 @@ fn claude_permission_decision(args: &Value, approved: bool) -> Value {
 fn tool_registry_session() -> Value {
     json!([
         {"name":"list_sessions","description":"List chat sessions in a worktree without loading full message history. Use before creating a session to avoid duplicates.","inputSchema":{"type":"object","properties":{"worktreeId":{"type":"string"}},"required":["worktreeId"],"additionalProperties":false}},
-        {"name":"create_session","description":"Get a chat session for a prompt in an existing worktree. Reuses an empty chat session when one is available; otherwise creates a new session. Returns the session id needed for send_chat_message.","inputSchema":{"type":"object","properties":{"worktreeId":{"type":"string"},"name":{"type":"string"},"backend":{"type":"string","enum":["claude","codex","cursor","opencode","pi","commandcode","grok","kimi","antigravity","muse"]}},"required":["worktreeId"],"additionalProperties":false}},
+        {"name":"create_session","description":"Get a chat session for a prompt in an existing worktree. Reuses an empty chat session when one is available; otherwise creates a new session. An explicit parentSessionId creates a new session whose complete result is posted passively to the parent without starting a turn.","inputSchema":{"type":"object","properties":{"worktreeId":{"type":"string"},"name":{"type":"string"},"parentSessionId":{"type":"string"},"backend":{"type":"string","enum":["claude","codex","cursor","opencode","pi","commandcode","grok","kimi","antigravity","muse"]}},"required":["worktreeId"],"additionalProperties":false}},
         {"name":"send_chat_message","description":"Send a message to an existing session. Deleted sessions are rejected, and so is a session that is still working for another session (wait for its result or use a different session). Returns as soon as the session begins processing. When the run ends, its result comes back to you automatically as a message; if the session was already running, the result of that run comes back instead. End your turn after sending; do not poll. Omitted settings inherit the session selections, then the user's defaults. Supplied settings override one turn only.","inputSchema":{"type":"object","properties":{"sessionId":{"type":"string"},"message":{"type":"string"},"model":{"type":"string"},"backend":{"type":"string","enum":["claude","codex","cursor","opencode","pi","commandcode","grok","kimi","antigravity","muse"]},"customProfileName":{"type":"string","description":"Optional one-turn provider/profile override."},"effortLevel":{"type":"string","enum":["off","adaptive","minimal","low","medium","high","xhigh","max","ultracode"]},"thinkingLevel":{"type":"string","enum":["off","adaptive","think","megathink","ultrathink"]},"executionMode":{"type":"string","enum":EXECUTION_MODES,"description":"Permission modes: supervised = Supervised, build = Auto-accept edits, auto = Auto, yolo = Full access. plan is the legacy planning mode. Use get_session_capabilities to check backend support. Pass only when the user explicitly asks for a mode. Omit it to use the session's selected mode or the user's default execution mode. Do not choose plan just because the message asks for a plan first."}},"required":["sessionId","message"],"additionalProperties":false}},
         {"name":"delete_session","description":"Delete a chat session. It disappears from the session list immediately; its history stays on disk for 30 days, then it is purged. Cannot be undone from Jean.","inputSchema":{"type":"object","properties":{"sessionId":{"type":"string"}},"required":["sessionId"],"additionalProperties":false}},
         {"name":"move_session","description":"Move a Jean session to another active worktree while preserving its session id, complete message/run history, attachments, settings, and backend resume context. An idle session moves immediately. A running session is scheduled to move automatically after its current turn finishes; do not cancel the run or retry the move.","inputSchema":{"type":"object","properties":{"sessionId":{"type":"string"},"targetWorktreeId":{"type":"string"}},"required":["sessionId","targetWorktreeId"],"additionalProperties":false}},
@@ -938,7 +938,8 @@ async fn run_tool(
             .await
             .map_err(ToolError::internal)?;
             if let Some(session) = select_reusable_empty_mcp_session(&sessions, |session| {
-                !crate::chat::registry::is_session_actively_managed(&session.id)
+                args.get("parentSessionId").is_none()
+                    && !crate::chat::registry::is_session_actively_managed(&session.id)
                     && metadata_has_no_runs(crate::chat::storage::load_metadata(app, &session.id))
             }) {
                 let session_id = session.id.clone();
@@ -994,6 +995,9 @@ async fn run_tool(
             }
             if let Some(b) = args.get("backend").and_then(|v| v.as_str()) {
                 payload.insert("backend".to_string(), Value::String(b.to_string()));
+            }
+            if let Some(parent) = args.get("parentSessionId") {
+                payload.insert("parentSessionId".to_string(), parent.clone());
             }
             dispatch_command(app, "create_session", Value::Object(payload))
                 .await
@@ -3504,6 +3508,28 @@ printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"d
         }
     }
 
+    #[tokio::test]
+    async fn mcp_create_session_with_parent_creates_passive_link() {
+        let (_temp, app) = session_lookup_app();
+        saved_session(&app, "parent");
+        let created = run_tool(
+            &app,
+            "create_session",
+            json!({"worktreeId":"current-base", "parentSessionId":"parent", "backend":"codex"}),
+            "test",
+        )
+        .await
+        .unwrap();
+        let id = created["id"].as_str().unwrap();
+        assert_ne!(id, "parent");
+        let metadata = crate::chat::storage::load_metadata(&app, id)
+            .unwrap()
+            .unwrap();
+        let link = metadata.delegated_by.unwrap();
+        assert_eq!(link.origin_session_id, "parent");
+        assert!(link.passive_return && link.armed);
+    }
+
     // Use an app-local CLI fixture, never an installed CLI or external account.
     #[cfg(unix)]
     fn session_send_app() -> (tempfile::TempDir, AppHandle) {
@@ -3649,6 +3675,8 @@ printf '%s\n' '{"type":"result","subtype":"success","is_error":false,"result":"F
             hop: 3,
             armed: true,
             created_at: 1,
+            passive_return: false,
+            after_run_id: None,
             outcome: None,
         });
         crate::chat::storage::save_metadata(&app, &deep).unwrap();
