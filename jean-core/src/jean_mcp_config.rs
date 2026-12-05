@@ -352,6 +352,34 @@ pub async fn install_jean_mcp_config_impl(
     backends: Option<Vec<String>>,
     mode: Option<String>,
 ) -> Result<Vec<JeanMcpInstallResult>, String> {
+    install_jean_mcp_configs(app, backends, mode, true).await
+}
+
+pub async fn install_jean_mcp_config_on_startup(
+    app: AppHandle,
+    enabled: bool,
+) -> Result<Vec<JeanMcpInstallResult>, String> {
+    run_startup_install(enabled, || install_jean_mcp_configs(app, None, None, false)).await
+}
+
+async fn run_startup_install<T: Default, F, Fut>(enabled: bool, install: F) -> Result<T, String>
+where
+    F: FnOnce() -> Fut,
+    Fut: std::future::Future<Output = Result<T, String>>,
+{
+    if enabled {
+        install().await
+    } else {
+        Ok(T::default())
+    }
+}
+
+async fn install_jean_mcp_configs(
+    app: AppHandle,
+    backends: Option<Vec<String>>,
+    mode: Option<String>,
+    allow_create: bool,
+) -> Result<Vec<JeanMcpInstallResult>, String> {
     let mode = JeanMcpInstallMode::from_option(mode)?;
     let entry = build_current_entry(app.clone(), mode).await?;
     let backends: Vec<String> = backends.unwrap_or_else(|| {
@@ -372,21 +400,13 @@ pub async fn install_jean_mcp_config_impl(
         backends.iter().any(|b| b == "opencode") && crate::opencode_cli::is_opencode_v2(&app).await;
 
     let mut results = Vec::with_capacity(backends.len());
+    let home = dirs::home_dir().ok_or_else(|| "Home directory unavailable".to_string())?;
     for backend in backends {
-        let result = match backend.as_str() {
-            "claude" => install_claude(&entry),
-            "codex" => install_codex(&entry),
-            "opencode" => install_opencode(&entry, opencode_v2),
-            "cursor" => install_cursor(&entry),
-            "grok" => install_grok(&entry),
-            "kimi" => install_kimi(&entry),
-            "devin" => install_devin(&entry),
-            "antigravity" => install_antigravity(&entry),
-            "muse" => install_muse(&entry),
-            other => Err(format!("Unsupported MCP config backend: {other}")),
-        };
+        let result = remote_config_target(&home, &backend, opencode_v2).and_then(|(path, _)| {
+            install_entry_at(&path, &backend, &entry, opencode_v2, allow_create)
+        });
         results.push(match result {
-            Ok((path, backup_path)) => JeanMcpInstallResult {
+            Ok(Some((path, backup_path))) => JeanMcpInstallResult {
                 backend,
                 status: "installed".to_string(),
                 path: Some(path.to_string_lossy().to_string()),
@@ -394,6 +414,15 @@ pub async fn install_jean_mcp_config_impl(
                 server_name: entry.server_name.clone(),
                 mode,
                 message: format!("Installed {}", entry.server_name),
+            },
+            Ok(None) => JeanMcpInstallResult {
+                backend,
+                status: "skipped".to_string(),
+                path: None,
+                backup_path: None,
+                server_name: entry.server_name.clone(),
+                mode,
+                message: "Configuration file does not exist".to_string(),
             },
             Err(error) => JeanMcpInstallResult {
                 backend,
@@ -410,11 +439,35 @@ pub async fn install_jean_mcp_config_impl(
     Ok(results)
 }
 
-fn install_claude(entry: &JeanMcpEntry) -> Result<(PathBuf, Option<PathBuf>), String> {
-    let home = dirs::home_dir().ok_or_else(|| "Home directory unavailable".to_string())?;
-    install_claude_at(&home, entry)
+fn install_entry_at(
+    path: &Path,
+    backend: &str,
+    entry: &JeanMcpEntry,
+    opencode_v2: bool,
+    allow_create: bool,
+) -> Result<Option<(PathBuf, Option<PathBuf>)>, String> {
+    if !allow_create && !path.is_file() {
+        return Ok(None);
+    }
+    let path = path.to_path_buf();
+    let result = match backend {
+        "claude" | "devin" | "antigravity" => {
+            install_jsonc_server(path, "mcpServers", entry, JeanMcpEntry::claude_server_json)
+        }
+        "cursor" => {
+            install_jsonc_server(path, "mcpServers", entry, JeanMcpEntry::cursor_server_json)
+        }
+        "kimi" => install_jsonc_server(path, "mcpServers", entry, JeanMcpEntry::kimi_server_json),
+        "codex" => install_toml_mcp_server(path, entry, "Codex", false),
+        "grok" => install_toml_mcp_server(path, entry, "Grok", true),
+        "opencode" => install_opencode_at(path, entry, opencode_v2),
+        "muse" => install_muse_at(path, entry),
+        other => Err(format!("Unsupported MCP config backend: {other}")),
+    }?;
+    Ok(Some(result))
 }
 
+#[cfg(test)]
 fn install_claude_at(
     home: &Path,
     entry: &JeanMcpEntry,
@@ -431,16 +484,6 @@ fn install_claude_at(
 pub(crate) const OPENCODE_V1_MCP_KEY: &str = "mcp";
 /// Container key path for OpenCode 2.x MCP servers: `mcp.servers.<name>`.
 pub(crate) const OPENCODE_V2_MCP_KEY: &str = "mcp.servers";
-
-fn install_opencode(
-    entry: &JeanMcpEntry,
-    opencode_v2: bool,
-) -> Result<(PathBuf, Option<PathBuf>), String> {
-    let home = dirs::home_dir().ok_or_else(|| "Home directory unavailable".to_string())?;
-    let path = find_opencode_config_path(&home)
-        .unwrap_or_else(|| home.join(".config").join("opencode").join("opencode.json"));
-    install_opencode_at(path, entry, opencode_v2)
-}
 
 fn install_opencode_at(
     path: PathBuf,
@@ -464,56 +507,12 @@ fn install_opencode_at(
     }
 }
 
-fn install_cursor(entry: &JeanMcpEntry) -> Result<(PathBuf, Option<PathBuf>), String> {
-    let home = dirs::home_dir().ok_or_else(|| "Home directory unavailable".to_string())?;
-    install_jsonc_server(
-        home.join(".cursor").join("mcp.json"),
-        "mcpServers",
-        entry,
-        JeanMcpEntry::cursor_server_json,
-    )
-}
-
-fn install_devin(entry: &JeanMcpEntry) -> Result<(PathBuf, Option<PathBuf>), String> {
-    let dir = crate::devin_cli::mcp::user_config_dir()
-        .ok_or_else(|| "Devin config directory unavailable".to_string())?;
-    install_jsonc_server(
-        dir.join("mcp_config.json"),
-        "mcpServers",
-        entry,
-        JeanMcpEntry::claude_server_json,
-    )
-}
-
-fn install_kimi(entry: &JeanMcpEntry) -> Result<(PathBuf, Option<PathBuf>), String> {
-    let home = dirs::home_dir().ok_or_else(|| "Home directory unavailable".to_string())?;
-    install_jsonc_server(
-        home.join(".kimi-code").join("mcp.json"),
-        "mcpServers",
-        entry,
-        JeanMcpEntry::kimi_server_json,
-    )
-}
-
-fn install_antigravity(entry: &JeanMcpEntry) -> Result<(PathBuf, Option<PathBuf>), String> {
-    let home = dirs::home_dir().ok_or_else(|| "Home directory unavailable".to_string())?;
-    install_antigravity_at(
-        home.join(".gemini").join("config").join("mcp_config.json"),
-        entry,
-    )
-}
-
+#[cfg(test)]
 fn install_antigravity_at(
     path: PathBuf,
     entry: &JeanMcpEntry,
 ) -> Result<(PathBuf, Option<PathBuf>), String> {
     install_jsonc_server(path, "mcpServers", entry, JeanMcpEntry::claude_server_json)
-}
-
-fn install_muse(entry: &JeanMcpEntry) -> Result<(PathBuf, Option<PathBuf>), String> {
-    let path =
-        crate::muse_cli::settings_path().ok_or_else(|| "Home directory unavailable".to_string())?;
-    install_muse_at(path, entry)
 }
 
 /// Muse refuses a settings.json without `schema_version`, so seed it first.
@@ -563,24 +562,6 @@ fn install_jsonc_server(
             crate::platform::write_file_atomically_with_backup(&target, updated.as_bytes())?;
         Ok((path.clone(), backup))
     })
-}
-
-fn install_codex(entry: &JeanMcpEntry) -> Result<(PathBuf, Option<PathBuf>), String> {
-    let home = dirs::home_dir().ok_or_else(|| "Home directory unavailable".to_string())?;
-    install_toml_mcp_server(
-        home.join(".codex").join("config.toml"),
-        entry,
-        "Codex",
-        false,
-    )
-}
-
-fn install_grok(entry: &JeanMcpEntry) -> Result<(PathBuf, Option<PathBuf>), String> {
-    let home = dirs::home_dir().ok_or_else(|| "Home directory unavailable".to_string())?;
-    // Grok also gates servers via top-level `disabled_mcp_servers`. Jean rewrites
-    // that list during turns; clear our name on install so Grok TUI + discovery
-    // don't keep Jean MCP hidden after a prior session disabled it.
-    install_toml_mcp_server(home.join(".grok").join("config.toml"), entry, "Grok", true)
 }
 
 fn install_toml_mcp_server(
@@ -1302,6 +1283,86 @@ mod tests {
         let path = home.path().join(".claude.json");
         let parsed = parse_jsonc(&std::fs::read_to_string(path).unwrap());
         assert_eq!(parsed["mcpServers"]["jean"], entry.claude_server_json());
+    }
+
+    #[tokio::test]
+    async fn startup_install_respects_preference_and_existing_configs() {
+        let home = tempfile::tempdir().unwrap();
+        let claude = home.path().join(".claude.json");
+        let codex = home.path().join(".codex/config.toml");
+        let missing = home.path().join(".cursor/mcp.json");
+        std::fs::write(&claude, "{}\n").unwrap();
+        std::fs::create_dir(home.path().join(".codex")).unwrap();
+        std::fs::write(&codex, "# existing\n").unwrap();
+        let entry = test_entry(JeanMcpInstallMode::Dev);
+        let install = || async {
+            for (backend, path) in [("claude", &claude), ("codex", &codex), ("cursor", &missing)] {
+                install_entry_at(path, backend, &entry, false, false)?;
+            }
+            Ok::<(), String>(())
+        };
+
+        run_startup_install(false, install).await.unwrap();
+        assert_eq!(std::fs::read_to_string(&claude).unwrap(), "{}\n");
+        assert_eq!(std::fs::read_to_string(&codex).unwrap(), "# existing\n");
+        assert!(!home.path().join(".cursor").exists());
+
+        run_startup_install(true, install).await.unwrap();
+        assert_eq!(
+            parse_jsonc(&std::fs::read_to_string(&claude).unwrap())["mcpServers"]["jean-dev"],
+            entry.claude_server_json()
+        );
+        assert!(std::fs::read_to_string(&codex)
+            .unwrap()
+            .contains("[mcp_servers.jean-dev]"));
+        assert!(!home.path().join(".cursor").exists());
+    }
+
+    #[test]
+    fn explicit_install_can_create_missing_config() {
+        let home = tempfile::tempdir().unwrap();
+        let path = home.path().join(".cursor/mcp.json");
+        install_entry_at(
+            &path,
+            "cursor",
+            &test_entry(JeanMcpInstallMode::Dev),
+            false,
+            true,
+        )
+        .unwrap();
+        assert!(path.is_file());
+    }
+
+    #[test]
+    fn startup_skips_missing_files_for_every_backend() {
+        let home = tempfile::tempdir().unwrap();
+        let entry = test_entry(JeanMcpInstallMode::Dev);
+        for backend in [
+            "claude",
+            "codex",
+            "opencode",
+            "cursor",
+            "grok",
+            "kimi",
+            "devin",
+            "antigravity",
+            "muse",
+        ] {
+            let path = home.path().join(backend).join("config");
+            assert!(install_entry_at(&path, backend, &entry, false, false)
+                .unwrap()
+                .is_none());
+            assert!(!path.parent().unwrap().exists());
+        }
+        let existing_dir = home.path().join("existing");
+        std::fs::create_dir(&existing_dir).unwrap();
+        let missing_file = existing_dir.join("mcp.json");
+        assert!(
+            install_entry_at(&missing_file, "cursor", &entry, false, false)
+                .unwrap()
+                .is_none()
+        );
+        assert!(!missing_file.exists());
     }
 
     #[test]
