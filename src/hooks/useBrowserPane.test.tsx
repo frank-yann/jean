@@ -247,9 +247,7 @@ describe('useBrowserEvents new window', () => {
     const tabId = useBrowserStore
       .getState()
       .addTab('worktree-1', 'https://example.invalid')
-    useBrowserStore
-      .getState()
-      .setRequestedUrl(tabId, 'https://example.invalid')
+    useBrowserStore.getState().setRequestedUrl(tabId, 'https://example.invalid')
     renderHook(() => useBrowserEvents())
 
     handlers.get('browser:loaded')?.({

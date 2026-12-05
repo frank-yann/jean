@@ -261,9 +261,7 @@ mod tests {
     use serde_json::json;
     use std::io::{self, Write};
 
-    use super::{
-        block_on_isolated, calling_session, parent_error_message, serve, session_source,
-    };
+    use super::{block_on_isolated, calling_session, parent_error_message, serve, session_source};
 
     #[test]
     fn mcp_session_source_prefers_native_override_and_falls_back() {

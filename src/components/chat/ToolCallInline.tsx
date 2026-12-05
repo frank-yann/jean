@@ -134,7 +134,9 @@ function ToolErrorBadge({ compact }: { compact?: boolean }) {
     <span
       className={cn(
         'inline-flex shrink-0 items-center gap-0.5 text-destructive/80',
-        compact ? 'text-[length:calc(var(--chat-font-size)*0.625)]' : 'text-[length:calc(var(--chat-font-size)*0.6875)]'
+        compact
+          ? 'text-[length:calc(var(--chat-font-size)*0.625)]'
+          : 'text-[length:calc(var(--chat-font-size)*0.6875)]'
       )}
     >
       <XCircle className={compact ? 'h-2.5 w-2.5' : 'h-3 w-3'} />

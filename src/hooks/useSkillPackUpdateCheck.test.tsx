@@ -71,7 +71,8 @@ describe('useSkillPackUpdateCheck', () => {
     renderHook(() => useSkillPackUpdateCheck())
     await firstCheck()
 
-    const options = vi.mocked(toast.info).mock.calls[0]?.[1] as unknown as ToastOptions
+    const options = vi.mocked(toast.info).mock
+      .calls[0]?.[1] as unknown as ToastOptions
     await act(async () => options.action.onClick())
 
     expect(invoke).toHaveBeenCalledWith('install_opinionated_plugin', {
@@ -86,7 +87,8 @@ describe('useSkillPackUpdateCheck', () => {
   it('does not show the same version again after Later', async () => {
     renderHook(() => useSkillPackUpdateCheck())
     await firstCheck()
-    const options = vi.mocked(toast.info).mock.calls[0]?.[1] as unknown as ToastOptions
+    const options = vi.mocked(toast.info).mock
+      .calls[0]?.[1] as unknown as ToastOptions
     options.cancel.onClick()
 
     await nextCheck()
