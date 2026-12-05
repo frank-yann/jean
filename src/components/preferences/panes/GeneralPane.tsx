@@ -3651,6 +3651,22 @@ export const GeneralPane: React.FC<{ scope?: PreferencesPaneScope }> = ({
             anchorId="pref-general-section-worktrees"
           >
             <InlineField
+              label="Mode simple"
+              description="Nouvelle tâche en un texte : l’espace de travail et la branche Git restent cachés"
+            >
+              <Switch
+                data-testid="simple-task-mode-switch"
+                checked={preferences?.simple_task_mode ?? false}
+                onCheckedChange={checked => {
+                  if (preferences) {
+                    patchPreferences.mutate({
+                      simple_task_mode: checked,
+                    })
+                  }
+                }}
+              />
+            </InlineField>
+            <InlineField
               label="Auto-pull base branch"
               description="Pull the latest changes before creating a new worktree"
             >

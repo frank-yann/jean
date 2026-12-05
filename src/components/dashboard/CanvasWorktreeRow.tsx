@@ -1,5 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { usePreferences } from '@/services/preferences'
+import { simpleTaskDisplayName } from '@/lib/simple-task'
 import {
   ArrowUpDown,
   CircleDot,
@@ -212,7 +214,15 @@ export const CanvasWorktreeRow = memo(function CanvasWorktreeRow({
     defaultBranch
   )
   const isBase = isBaseSession(worktree)
-  const rowTitle = isBase ? 'Base Session' : worktree.name
+  const { data: appPreferences } = usePreferences()
+  const simpleMode = !!appPreferences?.simple_task_mode
+  const rowTitle = isBase
+    ? 'Base Session'
+    : simpleTaskDisplayName(
+        worktree,
+        cards?.map(card => card.session),
+        simpleMode
+      )
   const { data: gitStatus } = useGitStatus(isVisible ? worktree.id : null)
   const isGitSyncing = useIsGitSyncing(worktree.id)
 
@@ -324,7 +334,8 @@ export const CanvasWorktreeRow = memo(function CanvasWorktreeRow({
     displayBranch &&
     displayBranch !== rowTitle &&
     displayBranch !== defaultBranch &&
-    !isBase
+    !isBase &&
+    !simpleMode
       ? displayBranch
       : null,
     stackedBaseBranch

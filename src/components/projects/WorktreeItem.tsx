@@ -50,6 +50,8 @@ import {
   useSessions,
 } from '@/services/chat'
 import { useQueryClient } from '@tanstack/react-query'
+import { usePreferences } from '@/services/preferences'
+import { simpleTaskDisplayName } from '@/lib/simple-task'
 import { useHoverIntent } from '@/hooks/useHoverIntent'
 import { isAskUserQuestion, isPlanToolCall, type Session } from '@/types/chat'
 import {
@@ -440,6 +442,7 @@ export const WorktreeItem = memo(function WorktreeItem({
   // Fetch sessions to check for persisted unanswered questions
   const { data: sessionsData } = useSessions(worktree.id, worktree.path)
   const sessionList = sessionsData?.sessions
+  const { data: appPreferences } = usePreferences()
   const queryClient = useQueryClient()
   const worktreeHover = useHoverIntent(() => {
     void prefetchWorktreeDefaultSession(queryClient, worktree.id, worktree.path)
@@ -941,7 +944,17 @@ export const WorktreeItem = memo(function WorktreeItem({
                 isBase && 'font-medium'
               )}
             >
-              <MiddleTruncate text={worktree.name} />
+              <MiddleTruncate
+                text={
+                  isBase
+                    ? worktree.name
+                    : simpleTaskDisplayName(
+                        worktree,
+                        sessionList,
+                        appPreferences?.simple_task_mode
+                      )
+                }
+              />
               {/* Chevron for expand/collapse sessions */}
               <button
                 type="button"
