@@ -215,6 +215,10 @@ import { MobileLeftSidebar } from './MobileLeftSidebar'
 import { resolveWindowTitle } from './window-title'
 import { useBrowserEvents } from '@/hooks/useBrowserPane'
 import { parseServerResourceKey } from '@/lib/server-resource'
+import {
+  SettingsTargetProvider,
+  serverIdOfResource,
+} from '@/lib/settings-target'
 import { useToasterOffset } from '@/hooks/useToasterOffset'
 import { useWindowMaximized } from '@/hooks/use-window-maximized'
 import { useTerminalThemeSync } from '@/hooks/useTerminalThemeSync'
@@ -736,7 +740,12 @@ export function MainWindow() {
             style={{ width: fileBrowserSize }}
           >
             <Suspense fallback={null}>
-              <RightPanel />
+              {/* Tasks tab: buttons of the server that owns the project (D89). */}
+              <SettingsTargetProvider
+                serverId={serverIdOfResource(selectedProjectId)}
+              >
+                <RightPanel />
+              </SettingsTargetProvider>
             </Suspense>
           </div>
         )}

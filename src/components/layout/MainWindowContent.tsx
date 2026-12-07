@@ -24,6 +24,10 @@ import { JeanLoadingScreen } from '@/components/shared/JeanLoadingScreen'
 import { ServerOfflineView, useUnreachableServer } from './ServerOfflineView'
 import { TaskButtonsMenu } from '@/components/task-buttons/TaskButtonsMenu'
 import { NewTaskBar } from '@/components/simple-task/NewTaskBar'
+import {
+  SettingsTargetProvider,
+  serverIdOfResource,
+} from '@/lib/settings-target'
 
 const ChatWindow = lazyWithPreload(() =>
   import('@/components/chat/ChatWindow').then(mod => ({
@@ -129,8 +133,12 @@ export const MainWindowContent = memo(function MainWindowContent({
     <ServerOfflineView server={unreachableServer} />
   ) : selectedProjectId && selectedProject ? (
     <Suspense fallback={<JeanLoadingScreen />}>
-      {isMobile && <TaskButtonsMenu projectId={selectedProjectId} />}
-      <NewTaskBar projectId={selectedProjectId} />
+      {/* Task buttons and New task come from the preferences of the server
+          that owns the project, not the local desktop instance (D89). */}
+      <SettingsTargetProvider serverId={serverIdOfResource(selectedProjectId)}>
+        {isMobile && <TaskButtonsMenu projectId={selectedProjectId} />}
+        <NewTaskBar projectId={selectedProjectId} />
+      </SettingsTargetProvider>
       <ProjectCanvasView
         key={selectedProjectId}
         projectId={selectedProjectId}
