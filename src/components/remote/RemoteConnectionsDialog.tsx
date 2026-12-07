@@ -58,6 +58,7 @@ import {
   fetchRemoteServerInfo,
   formatJeanVersionLabel,
   getLocalJeanVersion,
+  remoteProbeErrorLabel,
   warnRemoteVersionMismatch,
 } from '@/lib/remote-version'
 import { invoke, listenLocal } from '@/lib/transport'
@@ -1300,7 +1301,7 @@ export function RemoteConnectionsDialog({
                   versionState?.status === 'ready'
                     ? formatJeanVersionLabel(versionState.version)
                     : versionState?.status === 'error'
-                      ? 'unreachable'
+                      ? remoteProbeErrorLabel(versionState.message)
                       : 'checking…'
                 return (
                   <ConnectionRow
@@ -1318,6 +1319,11 @@ export function RemoteConnectionsDialog({
                         : undefined
                     }
                     versionLabel={versionLabel}
+                    versionDetail={
+                      versionState?.status === 'error'
+                        ? versionState.message
+                        : undefined
+                    }
                     versionWarning={mismatch}
                     onEdit={() => beginEdit(connection)}
                     onDelete={() => handleDelete(connection.id)}
@@ -1484,6 +1490,7 @@ function ConnectionRow({
   tone,
   detail,
   versionLabel,
+  versionDetail,
   versionWarning,
   onEdit,
   onDelete,
@@ -1495,6 +1502,7 @@ function ConnectionRow({
   tone: ConnectionTone
   detail: string
   versionLabel: string
+  versionDetail?: string
   versionWarning?: boolean
   onEdit?: () => void
   onDelete?: () => void
@@ -1528,7 +1536,10 @@ function ConnectionRow({
             </TooltipContent>
           </Tooltip>
         ) : (
-          <span className="ml-auto shrink-0 text-xs font-normal text-muted-foreground">
+          <span
+            className="ml-auto shrink-0 text-xs font-normal text-muted-foreground"
+            title={versionDetail}
+          >
             {versionLabel}
           </span>
         )}

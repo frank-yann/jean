@@ -83,6 +83,22 @@ export function checkRemoteVersionCompatibility(
   }
 }
 
+const INVALID_TOKEN_MESSAGE = 'Invalid access token for this Jean server.'
+const TIMEOUT_MESSAGE = 'Timed out reaching the Jean server.'
+
+/**
+ * Short status label for a failed remote probe. Keeps "unreachable" for
+ * network failures only, so a wrong token or an HTTP error is not mistaken
+ * for a network problem.
+ */
+export function remoteProbeErrorLabel(message: string): string {
+  if (message === INVALID_TOKEN_MESSAGE) return 'invalid token'
+  if (message === TIMEOUT_MESSAGE) return 'timed out'
+  const http = /^Jean server returned HTTP (\d{3})\.$/.exec(message)
+  if (http) return `HTTP ${http[1]}`
+  return 'unreachable'
+}
+
 export async function fetchRemoteServerInfo(
   url: string,
   token: string,
@@ -96,7 +112,7 @@ export async function fetchRemoteServerInfo(
     const res = await fetchImpl(authUrl, { signal: controller.signal })
     if (!res.ok) {
       if (res.status === 401) {
-        throw new Error('Invalid access token for this Jean server.')
+        throw new Error(INVALID_TOKEN_MESSAGE)
       }
       throw new Error(`Jean server returned HTTP ${res.status}.`)
     }
@@ -114,10 +130,10 @@ export async function fetchRemoteServerInfo(
     }
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new Error('Timed out reaching the Jean server.')
+      throw new Error(TIMEOUT_MESSAGE)
     }
     if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('Timed out reaching the Jean server.')
+      throw new Error(TIMEOUT_MESSAGE)
     }
     if (error instanceof Error) throw error
     throw new Error(String(error))

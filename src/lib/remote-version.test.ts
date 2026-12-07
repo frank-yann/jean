@@ -5,6 +5,7 @@ import {
   fetchRemoteServerInfo,
   formatJeanVersionLabel,
   probeRemoteConnectionVersion,
+  remoteProbeErrorLabel,
   resetRemoteVersionMismatchNotification,
   warnRemoteVersionMismatch,
 } from './remote-version'
@@ -142,5 +143,31 @@ describe('remote version helpers', () => {
 
     expect(warnRemoteVersionMismatch('9.9.9', '0.1.69')).toBe(true)
     expect(toastWarning).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('remoteProbeErrorLabel', () => {
+  it('names a rejected token instead of reporting the server unreachable', async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response('', { status: 401 })
+    ) as unknown as typeof fetch
+    const error = await fetchRemoteServerInfo(
+      'http://127.0.0.1:13456',
+      'wrong',
+      fetchImpl
+    ).catch((e: Error) => e)
+    expect(remoteProbeErrorLabel((error as Error).message)).toBe(
+      'invalid token'
+    )
+  })
+
+  it('labels HTTP errors, timeouts and network failures', () => {
+    expect(remoteProbeErrorLabel('Jean server returned HTTP 502.')).toBe(
+      'HTTP 502'
+    )
+    expect(remoteProbeErrorLabel('Timed out reaching the Jean server.')).toBe(
+      'timed out'
+    )
+    expect(remoteProbeErrorLabel('Load failed')).toBe('unreachable')
   })
 })
