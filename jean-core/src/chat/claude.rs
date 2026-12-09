@@ -642,7 +642,9 @@ fn is_running_as_root() -> bool {
 
 /// Build CLI arguments for Claude CLI.
 ///
-/// Returns a tuple of (args, env_vars) where env_vars are (key, value) pairs.
+/// Returns a tuple of (args, env_vars, mcp_config_file) where env_vars are
+/// (key, value) pairs. Keep `mcp_config_file` alive until the run ends: the
+/// private MCP config it holds is deleted when it is dropped.
 #[allow(clippy::too_many_arguments)]
 fn build_claude_args(
     app: &tauri::AppHandle,
@@ -661,7 +663,11 @@ fn build_claude_args(
     custom_profile_name: Option<&str>,
     include_recap: bool,
     working_dir: &std::path::Path,
-) -> (Vec<String>, Vec<(String, String)>) {
+) -> (
+    Vec<String>,
+    Vec<(String, String)>,
+    Option<super::jean_mcp::PrivateMcpConfigFile>,
+) {
     let mut args = Vec::new();
     let mut env_vars = Vec::new();
 
@@ -762,12 +768,40 @@ fn build_claude_args(
     // (the CLI option is single-valued; a second --settings replaces the first).
     let mut runtime_settings = serde_json::Map::new();
 
-    let denied_mcp_servers = append_mcp_config_args(&mut args, mcp_config, || {
-        crate::claude_cli::mcp::get_mcp_servers(working_dir.to_str())
-            .into_iter()
-            .map(|server| server.name)
-            .collect()
-    });
+    let mut mcp_config_file = None;
+    let denied_mcp_servers = append_mcp_config_args(
+        &mut args,
+        mcp_config,
+        || {
+            crate::claude_cli::mcp::get_mcp_servers(working_dir.to_str())
+                .into_iter()
+                .map(|server| server.name)
+                .collect()
+        },
+        |contents| {
+            let written = app
+                .path()
+                .app_data_dir()
+                .map_err(|e| e.to_string())
+                .and_then(|dir| {
+                    super::jean_mcp::PrivateMcpConfigFile::write(&dir, session_id, contents)
+                        .map_err(|e| e.to_string())
+                });
+            match written {
+                Ok(file) => {
+                    let path = file.path().to_string_lossy().to_string();
+                    mcp_config_file = Some(file);
+                    Some(path)
+                }
+                Err(error) => {
+                    log::error!(
+                        "Failed to write private MCP config, MCP servers disabled: {error}"
+                    );
+                    None
+                }
+            }
+        },
+    );
     if !denied_mcp_servers.is_empty() {
         runtime_settings.insert(
             "deniedMcpServers".to_string(),
@@ -1352,7 +1386,7 @@ fn build_claude_args(
         env_vars.push(("JEAN_CLAUDE_SESSION_ID".to_string(), claude_sid.to_string()));
     }
 
-    (args, env_vars)
+    (args, env_vars, mcp_config_file)
 }
 
 /// Claude tool-name prefix for an MCP server (`claude.ai Gmail` → `claude_ai_Gmail`).
@@ -1376,10 +1410,15 @@ fn claude_mcp_tool_prefix(server_name: &str) -> String {
 /// Claude loads nothing else. That flag also drops claude.ai connectors and
 /// plugin servers, which Claude resolves itself. When one of them is enabled,
 /// Jean leaves out the flag and denies every other known server that is off.
+///
+/// The config holds the Jean MCP token, so it never goes on the command line:
+/// `write_config` stores it in a private file and returns the path passed to
+/// `--mcp-config`. If it cannot, no config is passed (fail closed).
 fn append_mcp_config_args(
     args: &mut Vec<String>,
     mcp_config: Option<&str>,
     known_servers: impl FnOnce() -> Vec<String>,
+    write_config: impl FnOnce(&str) -> Option<String>,
 ) -> Vec<String> {
     let Some(config) = mcp_config.filter(|c| !c.is_empty()) else {
         return Vec::new();
@@ -1409,14 +1448,18 @@ fn append_mcp_config_args(
 
     let mut denied = Vec::new();
     if external.is_empty() {
-        args.push("--mcp-config".to_string());
-        args.push(config.to_string());
+        if let Some(path) = write_config(config) {
+            args.push("--mcp-config".to_string());
+            args.push(path);
+        }
         args.push("--strict-mcp-config".to_string());
     } else {
         let has_config_servers = enabled.len() > external.len();
         if let (true, Some(parsed)) = (has_config_servers, &parsed) {
-            args.push("--mcp-config".to_string());
-            args.push(parsed.to_string());
+            if let Some(path) = write_config(&parsed.to_string()) {
+                args.push("--mcp-config".to_string());
+                args.push(path);
+            }
         }
         let enabled_set: std::collections::HashSet<&String> = enabled.iter().collect();
         denied = known_servers()
@@ -1547,8 +1590,9 @@ pub fn execute_claude_detached(
         return Err(error_msg);
     }
 
-    // Build args
-    let (mut args, env_vars) = build_claude_args(
+    // Build args. `_mcp_config_file` deletes the private MCP config when this
+    // function returns, after the run ended (Claude reads it at startup).
+    let (mut args, env_vars, _mcp_config_file) = build_claude_args(
         app,
         session_id,
         worktree_id,
@@ -3806,6 +3850,53 @@ mod tests {
         assert_eq!(stream_event_input_delta(&msg), Some((2, "{\"questions\":")));
     }
 
+    /// Write the MCP config like the real run does: a private file whose path
+    /// goes on the command line.
+    fn private_config_writer(dir: &std::path::Path) -> impl FnOnce(&str) -> Option<String> + '_ {
+        move |contents| {
+            super::super::jean_mcp::write_private_mcp_config(dir, "test", contents)
+                .ok()
+                .map(|path| path.to_string_lossy().to_string())
+        }
+    }
+
+    #[test]
+    fn mcp_config_token_goes_to_private_file_not_argv() {
+        let config = r#"{"mcpServers":{"jean":{"type":"stdio","command":"jean","env":{"JEAN_MCP_TOKEN":"tok-s3cret"}}}}"#;
+        let temp = tempfile::tempdir().unwrap();
+        let mut args = Vec::new();
+
+        append_mcp_config_args(
+            &mut args,
+            Some(config),
+            Vec::new,
+            private_config_writer(temp.path()),
+        );
+
+        assert!(args.iter().all(|arg| !arg.contains("tok-s3cret")));
+        let config_idx = args.iter().position(|a| a == "--mcp-config").unwrap();
+        let path = std::path::Path::new(&args[config_idx + 1]);
+        assert!(path.starts_with(temp.path()));
+        assert_eq!(std::fs::read_to_string(path).unwrap(), config);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = std::fs::metadata(path).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode, 0o600);
+        }
+    }
+
+    #[test]
+    fn mcp_config_is_never_inlined_when_the_private_file_fails() {
+        let config = r#"{"mcpServers":{"jean":{"env":{"JEAN_MCP_TOKEN":"tok-s3cret"}}}}"#;
+        let mut args = Vec::new();
+
+        append_mcp_config_args(&mut args, Some(config), Vec::new, |_| None);
+
+        assert!(!args.contains(&"--mcp-config".to_string()));
+        assert!(args.iter().all(|arg| !arg.contains("tok-s3cret")));
+    }
+
     #[test]
     fn mcp_config_auto_allows_server_and_wildcard_tools() {
         let config = r#"{
@@ -3814,11 +3905,15 @@ mod tests {
                 "github": { "type": "stdio", "command": "github-mcp" }
             }
         }"#;
+        let temp = tempfile::tempdir().unwrap();
         let mut args = Vec::new();
 
-        let denied = append_mcp_config_args(&mut args, Some(config), || {
-            panic!("known servers are only needed for external servers")
-        });
+        let denied = append_mcp_config_args(
+            &mut args,
+            Some(config),
+            || panic!("known servers are only needed for external servers"),
+            private_config_writer(temp.path()),
+        );
 
         assert!(denied.is_empty());
         assert!(args.contains(&"--mcp-config".to_string()));
@@ -3837,21 +3932,28 @@ mod tests {
                 "claude.ai Gmail": { "jeanExternal": true, "target": "https://x" }
             }
         }"#;
+        let temp = tempfile::tempdir().unwrap();
         let mut args = Vec::new();
 
-        let denied = append_mcp_config_args(&mut args, Some(config), || {
-            vec![
-                "github".to_string(),
-                "notion".to_string(),
-                "claude.ai Gmail".to_string(),
-                "claude.ai Google Drive".to_string(),
-            ]
-        });
+        let denied = append_mcp_config_args(
+            &mut args,
+            Some(config),
+            || {
+                vec![
+                    "github".to_string(),
+                    "notion".to_string(),
+                    "claude.ai Gmail".to_string(),
+                    "claude.ai Google Drive".to_string(),
+                ]
+            },
+            private_config_writer(temp.path()),
+        );
 
         assert_eq!(denied, vec!["notion", "claude.ai Google Drive"]);
         assert!(!args.contains(&"--strict-mcp-config".to_string()));
         let config_idx = args.iter().position(|a| a == "--mcp-config").unwrap();
-        let passed: serde_json::Value = serde_json::from_str(&args[config_idx + 1]).unwrap();
+        let passed: serde_json::Value =
+            serde_json::from_str(&std::fs::read_to_string(&args[config_idx + 1]).unwrap()).unwrap();
         assert!(passed["mcpServers"].get("github").is_some());
         assert!(passed["mcpServers"].get("claude.ai Gmail").is_none());
         assert!(args.contains(&"mcp__claude_ai_Gmail__*".to_string()));
@@ -3863,7 +3965,9 @@ mod tests {
         let config = r#"{"mcpServers":{"claude.ai Gmail":{"jeanExternal":true}}}"#;
         let mut args = Vec::new();
 
-        let denied = append_mcp_config_args(&mut args, Some(config), Vec::new);
+        let denied = append_mcp_config_args(&mut args, Some(config), Vec::new, |_| {
+            panic!("no config file without config servers")
+        });
 
         assert!(denied.is_empty());
         assert!(!args.contains(&"--mcp-config".to_string()));

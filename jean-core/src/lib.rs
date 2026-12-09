@@ -5765,8 +5765,14 @@ pub fn initialize_runtime(context: &RuntimeContext) -> Result<(), String> {
         }
     });
 
+    // Runtime MCP config files (they hold the Jean MCP token) left by a Jean
+    // that exited mid-run. Only files from before this startup are removed.
+    let mcp_config_cutoff = std::time::SystemTime::now();
     let cleanup_context = context.clone();
     async_runtime::spawn_blocking(move || {
+        if let Ok(dir) = cleanup_context.path().app_data_dir() {
+            chat::jean_mcp::sweep_private_mcp_configs(&dir, mcp_config_cutoff);
+        }
         // The orphan cleanups keep a server that unfinished runs still need,
         // so they must see the runs as startup recovery left them.
         if let Err(error) = chat::run_state_index::RunStateIndex::for_app(&cleanup_context)

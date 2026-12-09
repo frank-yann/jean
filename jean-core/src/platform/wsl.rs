@@ -98,8 +98,12 @@ pub fn update_wsl_config(enabled: bool, distro: String) {
 /// must be WSL paths — a Windows-form value (e.g. `C:\Users\..`) is resolved
 /// relative to the Linux cwd and fails (notably `--append-system-prompt-file`,
 /// which aborts the whole run).
-pub const WSL_PATH_VALUE_FLAGS: &[&str] =
-    &["--add-dir", "--append-system-prompt-file", "--settings"];
+pub const WSL_PATH_VALUE_FLAGS: &[&str] = &[
+    "--add-dir",
+    "--append-system-prompt-file",
+    "--settings",
+    "--mcp-config",
+];
 
 pub fn looks_like_windows_path(value: &str) -> bool {
     // UNC (`\\..`) or drive path (`C:\..` / `C:/..`). Anything else is left
@@ -847,8 +851,14 @@ mod tests {
             "claude-opus-4-8[1m]".to_string(),
             "--settings".to_string(),
             r"C:\Users\foo\.claude\settings.json".to_string(),
+            "--mcp-config".to_string(),
+            r"C:\Users\foo\AppData\Roaming\jean\mcp-configs\s-1.json".to_string(),
         ];
         let out = wslify_path_args(&args);
+        assert_eq!(
+            out[10],
+            "/mnt/c/Users/foo/AppData/Roaming/jean/mcp-configs/s-1.json"
+        );
         assert_eq!(out[2], "/mnt/c/Users/foo/proj");
         assert_eq!(out[4], "/home/u/ctx.md");
         // A non-path flag's value must be left untouched.

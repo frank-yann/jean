@@ -2434,10 +2434,12 @@ fn spawn_grok_acp_host(
     std::fs::create_dir_all(&log_dir)
         .map_err(|e| format!("Failed to create Grok ACP host log dir: {e}"))?;
     let log_file = log_dir.join(format!("{session_id}-{run_id}.log"));
-    let mcp_file = log_dir.join(format!("{session_id}-{run_id}.mcp.json"));
-    std::fs::write(
-        &mcp_file,
-        serde_json::to_string(mcp_servers).unwrap_or_else(|_| "[]".to_string()),
+    // Owner-only file: the servers carry the Jean MCP token. The host deletes
+    // it once the ACP session is created; startup sweeps any leftover.
+    let mcp_file = super::jean_mcp::write_private_mcp_config(
+        &app_data,
+        &format!("grok-{session_id}"),
+        &serde_json::to_string(mcp_servers).unwrap_or_else(|_| "[]".to_string()),
     )
     .map_err(|e| format!("Failed to write Grok MCP servers file: {e}"))?;
     let exe = super::detached::current_executable_for_detached_host()?;
@@ -2475,9 +2477,12 @@ fn spawn_grok_acp_host(
         args.push(arg.clone());
     }
 
-    let pid = super::detached::spawn_detached_process(&exe, &args, &log_file, &app_data)?;
-    wait_for_grok_acp_socket(&socket_path, pid)?;
-    Ok((pid, socket_path))
+    let started = super::detached::spawn_detached_process(&exe, &args, &log_file, &app_data)
+        .and_then(|pid| wait_for_grok_acp_socket(&socket_path, pid).map(|_| pid));
+    if started.is_err() {
+        let _ = std::fs::remove_file(&mcp_file);
+    }
+    Ok((started?, socket_path))
 }
 
 /// Reuse a warm per-session host, or spawn one and wait until its socket is up.
