@@ -2912,6 +2912,9 @@ pub async fn dispatch_command(
         "check_antigravity_cli_auth" => {
             to_value(crate::antigravity_cli::check_antigravity_cli_auth(app.clone()).await?)
         }
+        "get_antigravity_usage" => {
+            to_value(crate::antigravity_cli::get_antigravity_usage(app.clone()).await?)
+        }
         "list_antigravity_models" => {
             to_value(crate::antigravity_cli::list_antigravity_models(app.clone()).await?)
         }

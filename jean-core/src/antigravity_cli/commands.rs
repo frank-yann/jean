@@ -313,7 +313,17 @@ pub async fn get_antigravity_install_command(
 ) -> Result<AntigravityInstallCommand, String> {
     let dir = get_cli_dir(&app)?.to_string_lossy().to_string();
     #[cfg(windows)]
-    return Ok(AntigravityInstallCommand { command: "powershell".to_string(), args: vec!["-NoProfile".to_string(), "-Command".to_string(), format!("& ([scriptblock]::Create((irm https://antigravity.google/cli/install.ps1))) --dir '{dir}'")], description: "Install Antigravity CLI from Google's official installer".to_string() });
+    return Ok(AntigravityInstallCommand {
+        command: "powershell".to_string(),
+        args: vec![
+            "-NoProfile".to_string(),
+            "-Command".to_string(),
+            format!(
+                "& ([scriptblock]::Create((irm https://antigravity.google/cli/install.ps1))) --dir '{dir}'"
+            ),
+        ],
+        description: "Install Antigravity CLI from Google's official installer".to_string(),
+    });
     #[cfg(not(windows))]
     Ok(unix_install_command(&dir))
 }
@@ -327,7 +337,9 @@ pub async fn install_antigravity_cli(
         .filter(|v| !v.is_empty() && *v != "latest")
     {
         if !check_antigravity_cli_version_exists(app.clone(), requested.to_string()).await? {
-            return Err(format!("Antigravity CLI version {requested} is not available from the official stable manifest"));
+            return Err(format!(
+                "Antigravity CLI version {requested} is not available from the official stable manifest"
+            ));
         }
     }
     let _ = ensure_cli_dir(&app)?;
@@ -388,7 +400,9 @@ mod tests {
     }
     #[test]
     fn parses_official_model_list() {
-        let models = parse_models("gemini-3.6-flash-high Gemini 3.6 Flash (High)\ngemini-3.1-pro-high Gemini 3.1 Pro (High)\n");
+        let models = parse_models(
+            "gemini-3.6-flash-high Gemini 3.6 Flash (High)\ngemini-3.1-pro-high Gemini 3.1 Pro (High)\n",
+        );
         assert_eq!(models[0].id, "gemini-3.6-flash-high");
         assert_eq!(models[0].label, "Gemini 3.6 Flash (High)");
     }
@@ -461,6 +475,118 @@ mod tests {
         assert!(
             error.contains("Illegal option -o pipefail"),
             "should surface installer output instead of hiding it: {error}"
+        );
+    }
+}
+
+#[derive(Deserialize)]
+struct UsageResponse {
+    status: String,
+    command: Option<UsageCommand>,
+}
+
+#[derive(Deserialize)]
+struct UsageCommand {
+    data: UsageData,
+}
+
+#[derive(Deserialize)]
+struct UsageData {
+    groups: Vec<UsageGroup>,
+}
+
+#[derive(Deserialize)]
+struct UsageGroup {
+    name: String,
+    buckets: Vec<UsageBucket>,
+}
+
+#[derive(Deserialize)]
+struct UsageBucket {
+    window: String,
+    remaining_fraction: f64,
+    reset_time: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AntigravityQuota {
+    group: String,
+    window: String,
+    remaining_fraction: f64,
+    reset_time: Option<String>,
+}
+
+pub async fn get_antigravity_usage(app: AppHandle) -> Result<Vec<AntigravityQuota>, String> {
+    let binary = resolve_cli_binary(&app);
+    if !binary_exists(&binary) {
+        return Err("Antigravity CLI not installed".into());
+    }
+    let binary = binary.to_string_lossy().to_string();
+    // `agy usage` is a network round-trip: keep the poll loop off the Tokio workers.
+    let output = tokio::task::spawn_blocking(move || {
+        let mut command = crate::platform::cli_command(&binary, None);
+        command.args(["usage", "--json"]);
+        run_with_timeout(command)
+    })
+    .await
+    .map_err(|error| format!("Failed to join Antigravity usage: {error}"))??;
+    if !output.status.success() {
+        let error = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(if error.is_empty() {
+            "Antigravity usage is unavailable".to_string()
+        } else {
+            error
+        });
+    }
+    parse_usage(&output.stdout)
+}
+
+fn parse_usage(output: &[u8]) -> Result<Vec<AntigravityQuota>, String> {
+    let response: UsageResponse = serde_json::from_slice(output)
+        .map_err(|_| "Invalid Antigravity usage response".to_string())?;
+    let command = response
+        .command
+        .filter(|_| response.status == "SUCCESS")
+        .ok_or_else(|| "Antigravity usage is unavailable".to_string())?;
+    Ok(command
+        .data
+        .groups
+        .into_iter()
+        .flat_map(|group| {
+            group
+                .buckets
+                .into_iter()
+                .map(move |bucket| AntigravityQuota {
+                    group: group.name.clone(),
+                    window: bucket.window,
+                    remaining_fraction: bucket.remaining_fraction.clamp(0.0, 1.0),
+                    reset_time: bucket.reset_time,
+                })
+        })
+        .collect())
+}
+
+#[cfg(test)]
+mod usage_tests {
+    use super::parse_usage;
+
+    #[test]
+    fn preserves_an_exhausted_quota() {
+        let quotas = parse_usage(
+            br#"{
+            "status":"SUCCESS","command":{"data":{"groups":[{
+                "name":"Claude and GPT models","buckets":[{
+                    "window":"5h","remaining_fraction":0,"reset_time":"2026-12-09T12:14:56Z"
+                }]
+            }]}}
+        }"#,
+        )
+        .unwrap();
+        assert_eq!(quotas[0].remaining_fraction, 0.0);
+        assert_eq!(
+            quotas[0].reset_time.as_deref(),
+            Some("2026-12-09T12:14:56Z")
         );
     }
 }

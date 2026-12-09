@@ -12,6 +12,7 @@ import {
   ListChecks,
   Plus,
   ShieldAlert,
+  Speedometer,
   Terminal,
   X,
 } from '@/components/icons/reicon'
@@ -30,6 +31,11 @@ import {
 } from '@/components/ui/tooltip'
 import { TerminalView } from '@/components/chat/TerminalView'
 import { TaskButtonsPanel } from '@/components/task-buttons/TaskButtonsPanel'
+import { CountersPanel } from './CountersPanel'
+import {
+  SettingsTargetProvider,
+  serverIdOfResource,
+} from '@/lib/settings-target'
 import { useT } from '@/i18n'
 import { BrowserView } from '@/components/browser/BrowserView'
 import { FileBrowserSidebar } from '@/components/file-browser/FileBrowserSidebar'
@@ -163,6 +169,12 @@ export function RightPanel() {
     { id: 'terminal', label: 'Terminal', icon: Terminal, shortcut: 'T' },
     { id: 'browser', label: 'Browser', icon: Globe, shortcut: 'B' },
     { id: 'tasks', label: t('tasks.tab'), icon: ListChecks, shortcut: 'K' },
+    {
+      id: 'counters',
+      label: t('counters.tab'),
+      icon: Speedometer,
+      shortcut: 'C',
+    },
   ]
   const available = tabDefs.filter(tabDef => {
     if (tabDef.id === 'browser') return isNativeApp() && !isServer
@@ -234,7 +246,9 @@ export function RightPanel() {
           .map(({ id, label, icon: Icon, shortcut }) => (
             <DropdownMenuItem
               key={id}
-              disabled={id !== 'files' && !canShowWorktreeTab}
+              disabled={
+                id !== 'files' && id !== 'counters' && !canShowWorktreeTab
+              }
               onSelect={() => selectTab(id, worktreeId)}
             >
               <Icon className="size-4" />
@@ -334,6 +348,11 @@ export function RightPanel() {
         )}
         {activeTab === 'files' && <FileBrowserSidebar />}
         {activeTab === 'tasks' && <TaskButtonsPanel />}
+        {activeTab === 'counters' && (
+          <SettingsTargetProvider serverId={serverIdOfResource(worktreeId)}>
+            <CountersPanel />
+          </SettingsTargetProvider>
+        )}
         {activeTab === 'github' && githubItem && (
           <GitHubItemView key={JSON.stringify(githubItem)} {...githubItem} />
         )}

@@ -124,7 +124,13 @@ export interface MinimizedCliUpdate {
 }
 
 /** `github` shows the item in `useGitHubItemPanelStore` */
-export type RightPanelTab = 'files' | 'terminal' | 'browser' | 'tasks' | 'github'
+export type RightPanelTab =
+  | 'files'
+  | 'terminal'
+  | 'browser'
+  | 'tasks'
+  | 'github'
+  | 'counters'
 
 interface UIState {
   leftSidebarVisible: boolean
