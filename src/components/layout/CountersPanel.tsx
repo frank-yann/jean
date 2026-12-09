@@ -147,7 +147,9 @@ export function CountersPanel() {
             <tr key={`${quota.group}-${quota.window}`}>
               <td>Antigravity · {quota.group}</td>
               <td>
-                {quota.window === 'weekly' ? t('counters.week') : quota.window}
+                {quota.window === 'weekly'
+                  ? t('counters.week')
+                  : quota.window.replace(/^(\d+)h$/, '$1 h')}
               </td>
               <td>{percent.format(1 - quota.remainingFraction)}</td>
               <td>{percent.format(quota.remainingFraction)}</td>

@@ -66,7 +66,7 @@ describe('CountersPanel', () => {
     expect(
       await screen.findByText('Antigravity · Claude and GPT models')
     ).toBeInTheDocument()
-    expect(rowText('Claude and GPT')[0]).toMatch(/5h100\s?%0\s?%/)
+    expect(rowText('Claude and GPT')[0]).toMatch(/5 h100\s?%0\s?%/)
     expect(rowText('Claude ·')[0]).toMatch(/5 h8\s?%92\s?%—/)
     expect(rowText('Codex')[0]).toMatch(/62,096\.24/)
     const grok = screen.getByTitle('Grok is not authenticated')
