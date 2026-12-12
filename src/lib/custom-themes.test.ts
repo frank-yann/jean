@@ -87,4 +87,25 @@ describe('custom-themes', () => {
     expect(style.getPropertyValue('--background')).toBe('')
     expect(style.getPropertyValue('--ui-font-size')).toBe('14px')
   })
+
+  it('accepts the optional area tokens and clears them on the next theme', () => {
+    const theme = parseCustomTheme(
+      {
+        name: 'Zones',
+        dark: { 'left-background': '#0b1230', '--answer-foreground': '#dcffc2' },
+      },
+      'id'
+    )
+    expect(theme.dark).toEqual({
+      'left-background': '#0b1230',
+      'answer-foreground': '#dcffc2',
+    })
+
+    const { style } = document.createElement('div')
+    applyThemeColours(style, theme.dark)
+    expect(style.getPropertyValue('--left-background')).toBe('#0b1230')
+    applyThemeColours(style, { background: '#000000' })
+    expect(style.getPropertyValue('--left-background')).toBe('')
+    expect(style.getPropertyValue('--answer-foreground')).toBe('')
+  })
 })

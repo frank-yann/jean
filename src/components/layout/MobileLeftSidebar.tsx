@@ -71,6 +71,7 @@ export function MobileLeftSidebar({
         // tooltip on focus when the drawer slides in on mobile.
         onOpenAutoFocus={e => e.preventDefault()}
         // Full screen; the sidebar's close button closes it.
+        data-theme-zone="left"
         className="bg-sidebar text-sidebar-foreground h-dvh w-screen max-w-none gap-0 border-0 p-0 sm:max-w-none"
         style={
           {

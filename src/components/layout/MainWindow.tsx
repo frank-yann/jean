@@ -648,6 +648,7 @@ export function MainWindow() {
           <SidebarWidthProvider value={leftSidebarSize}>
             <div
               ref={sidebarRef}
+              data-theme-zone="left"
               className="h-full overflow-hidden bg-sidebar pt-[calc(2rem+var(--safe-area-top))]"
               style={{ width: leftSidebarSize }}
             >
@@ -736,6 +737,7 @@ export function MainWindow() {
         {!isMobile && fileBrowserVisible && isInitialized && (
           <div
             ref={fileBrowserRef}
+            data-theme-zone="right"
             className="h-full overflow-hidden bg-sidebar pt-[calc(2rem+var(--safe-area-top))]"
             style={{ width: fileBrowserSize }}
           >

@@ -1095,7 +1095,7 @@ export const MessageItem = memo(function MessageItem({
             )}
         </div>
       ) : (
-        <div className="group/message group relative text-foreground/90 w-full min-w-0 break-words">
+        <div className="group/message group relative text-foreground/90 [--foreground:var(--answer-foreground)] w-full min-w-0 break-words">
           {messageBoxContent}
           {!zenMode && assistantResponse && (
             <div

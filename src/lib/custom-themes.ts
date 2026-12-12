@@ -45,7 +45,39 @@ export const THEME_COLOUR_TOKENS = [
   'toast-border',
 ] as const
 
-export type ThemeColourToken = (typeof THEME_COLOUR_TOKENS)[number]
+/**
+ * Optional tokens for one area of the window. Each defaults to the base token
+ * it replaces (App.css), so a theme that leaves them out looks unchanged.
+ */
+export const THEME_ZONE_TOKENS = [
+  'left-background',
+  'left-foreground',
+  'left-muted',
+  'left-muted-foreground',
+  'left-accent',
+  'left-accent-foreground',
+  'left-border',
+  'right-background',
+  'right-foreground',
+  'right-muted',
+  'right-muted-foreground',
+  'right-accent',
+  'right-accent-foreground',
+  'right-border',
+  'tab-foreground',
+  'tab-active-background',
+  'tab-active-foreground',
+  'question-background',
+  'question-foreground',
+  'answer-foreground',
+  'code-background',
+  'code-foreground',
+  'logo',
+] as const
+
+export type ThemeColourToken =
+  | (typeof THEME_COLOUR_TOKENS)[number]
+  | (typeof THEME_ZONE_TOKENS)[number]
 export type ThemeColours = Partial<Record<ThemeColourToken, string>>
 
 export interface CustomTheme {
@@ -55,7 +87,7 @@ export interface CustomTheme {
   dark?: ThemeColours
 }
 
-const TOKENS = new Set<string>(THEME_COLOUR_TOKENS)
+const TOKENS = new Set<string>([...THEME_COLOUR_TOKENS, ...THEME_ZONE_TOKENS])
 const MAX_NAME_LENGTH = 100
 
 // Hex or one un-nested colour function: rules out url(), var() and anything
@@ -150,7 +182,7 @@ export function applyThemeColours(
   style: CSSStyleDeclaration,
   colours: ThemeColours = {}
 ): void {
-  for (const token of THEME_COLOUR_TOKENS) {
+  for (const token of [...THEME_COLOUR_TOKENS, ...THEME_ZONE_TOKENS]) {
     const colour = colours[token]
     if (colour) style.setProperty(`--${token}`, colour)
     else style.removeProperty(`--${token}`)

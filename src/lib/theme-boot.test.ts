@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   THEME_COLOUR_TOKENS,
+  THEME_ZONE_TOKENS,
   applyThemeColours,
   type ThemeColours,
 } from './custom-themes'
@@ -35,7 +36,7 @@ function inlineProperties(style: CSSStyleDeclaration) {
 // Every token gets a distinct colour, so a token missing from the boot
 // script's list shows up as a difference.
 const everyToken = Object.fromEntries(
-  THEME_COLOUR_TOKENS.map((token, i) => [
+  [...THEME_COLOUR_TOKENS, ...THEME_ZONE_TOKENS].map((token, i) => [
     token,
     `#${(i + 1).toString(16).padStart(6, '0')}`,
   ])
@@ -68,7 +69,7 @@ describe('index.html theme boot script', () => {
       applyThemeColours(style, everyToken)
       expect(inlineProperties(booted)).toEqual(inlineProperties(style))
       expect(Object.keys(inlineProperties(booted))).toHaveLength(
-        THEME_COLOUR_TOKENS.length
+        THEME_COLOUR_TOKENS.length + THEME_ZONE_TOKENS.length
       )
     }
   )

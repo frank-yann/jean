@@ -184,7 +184,7 @@ function CodeBlock({ children }: { children: ReactNode }) {
     return (
       <Suspense
         fallback={
-          <pre className="my-5 overflow-x-auto rounded-lg bg-muted p-4 text-sm">
+          <pre className="my-5 overflow-x-auto rounded-lg bg-[var(--code-background)] text-[var(--code-foreground,inherit)] p-4 text-sm">
             {children}
           </pre>
         }
@@ -196,7 +196,7 @@ function CodeBlock({ children }: { children: ReactNode }) {
 
   return (
     <div className="relative my-5 min-w-0 max-w-full">
-      <pre className="max-w-full overflow-x-auto rounded-lg bg-muted p-4 pr-10 text-sm">
+      <pre className="max-w-full overflow-x-auto rounded-lg bg-[var(--code-background)] text-[var(--code-foreground,inherit)] p-4 pr-10 text-sm">
         {children}
       </pre>
       <Tooltip>
@@ -896,7 +896,7 @@ const components: Components = {
     return (
       <code
         className={cn(
-          'rounded-md bg-muted px-1.5 py-0.5 text-[0.875em]',
+          'rounded-md bg-[var(--code-background)] text-[var(--code-foreground,inherit)] px-1.5 py-0.5 text-[0.875em]',
           filePath &&
             'underline decoration-dotted underline-offset-2 hover:text-foreground'
         )}

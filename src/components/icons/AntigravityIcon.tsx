@@ -4,6 +4,7 @@ import type { LucideProps } from '@/components/icons/reicon'
 export const AntigravityIcon = forwardRef<SVGSVGElement, LucideProps>(
   ({ size = 24, ...props }, ref) => (
     <svg
+      data-logo=""
       ref={ref}
       width={size}
       height={size}

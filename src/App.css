@@ -170,6 +170,76 @@
   --toast-border: #262626;
 }
 
+/* Optional per-area colours (THEME_ZONE_TOKENS in src/lib/custom-themes.ts).
+   Each defaults to the base token it replaces and resolves on the root, so a
+   theme without them looks unchanged. The areas below redefine the base
+   tokens from them: no var() cycle, since the area tokens are inherited. */
+:root {
+  --left-background: var(--sidebar);
+  --left-foreground: var(--foreground);
+  --left-muted: var(--muted);
+  --left-muted-foreground: var(--muted-foreground);
+  --left-accent: var(--accent);
+  --left-accent-foreground: var(--accent-foreground);
+  --left-border: var(--border);
+  --right-background: var(--sidebar);
+  --right-foreground: var(--foreground);
+  --right-muted: var(--muted);
+  --right-muted-foreground: var(--muted-foreground);
+  --right-accent: var(--accent);
+  --right-accent-foreground: var(--accent-foreground);
+  --right-border: var(--border);
+  --tab-foreground: var(--muted-foreground);
+  --tab-active-background: var(--muted);
+  --tab-active-foreground: var(--foreground);
+  --question-background: color-mix(in oklab, var(--muted) 30%, transparent);
+  --question-foreground: var(--foreground);
+  --answer-foreground: var(--foreground);
+  --code-background: var(--muted);
+  --logo: currentColor;
+}
+
+[data-theme-zone='left'] {
+  --sidebar: var(--left-background);
+  --foreground: var(--left-foreground);
+  --muted: var(--left-muted);
+  --muted-foreground: var(--left-muted-foreground);
+  --accent: var(--left-accent);
+  --accent-foreground: var(--left-accent-foreground);
+  --border: var(--left-border);
+}
+
+[data-theme-zone='right'] {
+  --sidebar: var(--right-background);
+  --foreground: var(--right-foreground);
+  --muted: var(--right-muted);
+  --muted-foreground: var(--right-muted-foreground);
+  --accent: var(--right-accent);
+  --accent-foreground: var(--right-accent-foreground);
+  --border: var(--right-border);
+}
+
+/* Tab rows: inactive tabs use muted-foreground, the active tab bg-muted and
+   foreground. */
+[role='tablist'] {
+  --muted-foreground: var(--tab-foreground);
+  --muted: var(--tab-active-background);
+  --foreground: var(--tab-active-foreground);
+}
+
+/* Area text re-resolves `foreground` inside the area (inherited text colour
+   was computed on body). Agent logos (fill="currentColor") take `--logo`.
+   In the base layer, so a colour class on the element still wins. */
+@layer base {
+  [data-theme-zone] {
+    color: var(--foreground);
+  }
+
+  [data-logo] {
+    color: var(--logo);
+  }
+}
+
 /* Wave animation for vibing indicator */
 @keyframes wave {
   0%,
