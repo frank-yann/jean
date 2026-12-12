@@ -1,7 +1,8 @@
 import { forwardRef } from 'react'
+import { withBrandLogo } from './brand-logo'
 import type { LucideProps } from '@/components/icons/reicon'
 
-export const AntigravityIcon = forwardRef<SVGSVGElement, LucideProps>(
+const AntigravityMonoIcon = forwardRef<SVGSVGElement, LucideProps>(
   ({ size = 24, ...props }, ref) => (
     <svg
       data-logo=""
@@ -22,4 +23,11 @@ export const AntigravityIcon = forwardRef<SVGSVGElement, LucideProps>(
   )
 )
 
+AntigravityMonoIcon.displayName = 'AntigravityMonoIcon'
+
+export const AntigravityIcon = withBrandLogo(
+  'antigravity',
+  'Antigravity CLI',
+  AntigravityMonoIcon
+)
 AntigravityIcon.displayName = 'AntigravityIcon'

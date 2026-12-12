@@ -71,6 +71,16 @@ const GROUPS: { key: MessageKey; tokens: ThemeColourToken[] }[] = [
     ],
   },
   { key: 'appearance.colourGroupLogos', tokens: ['logo'] },
+  {
+    key: 'appearance.colourGroupStatus',
+    tokens: [
+      'status-running',
+      'status-waiting',
+      'status-done',
+      'status-error',
+      'status-idle',
+    ],
+  },
 ]
 
 const tokenLabel = (token: ThemeColourToken) =>

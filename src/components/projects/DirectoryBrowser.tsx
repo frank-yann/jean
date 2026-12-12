@@ -11,6 +11,7 @@ import { toast } from 'sonner'
 import { invokeForOptionalServer } from '@/lib/transport'
 import type { BrowseDirectoryResult, DirEntry } from '@/types/projects'
 import { cn } from '@/lib/utils'
+import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import {
   Dialog,
   DialogContent,
@@ -280,12 +281,20 @@ function DirectoryRow({
       )}
     >
       <span className="text-muted-foreground">
-        {icon ??
-          (entry.is_git_repo ? (
-            <FolderGit2 className="h-4 w-4" />
-          ) : (
-            <Folder className="h-4 w-4" />
-          ))}
+        {icon ?? (
+          <FileTypeIcon
+            name={entry.name}
+            isDirectory
+            className="h-4 w-4"
+            fallback={
+              entry.is_git_repo ? (
+                <FolderGit2 className="h-4 w-4" />
+              ) : (
+                <Folder className="h-4 w-4" />
+              )
+            }
+          />
+        )}
       </span>
       <span className="truncate">{entry.name}</span>
     </button>

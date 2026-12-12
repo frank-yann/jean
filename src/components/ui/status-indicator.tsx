@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react'
 import { cn } from '@/lib/utils'
+import { AlertCircle, Check, Loader } from '@/components/icons/reicon'
+import { useClientPreferences } from '@/hooks/useClientPreferences'
 import {
   Tooltip,
   TooltipContent,
@@ -84,7 +86,17 @@ function shapeClasses(shape: IndicatorShape): string {
   }
 }
 
-/** Small 3-bar activity waveform shown for running sessions/agents. */
+/** Accessibility props shared by labelled and decorative indicators. */
+function a11yProps(label?: string) {
+  return label
+    ? { role: 'img' as const, 'aria-label': label }
+    : { 'aria-hidden': true as const }
+}
+
+/**
+ * Activity indicator shown for running sessions/agents: a 3-bar waveform
+ * ('dots' style) or a spinner ('icons' style).
+ */
 export function WorkingWaveform({
   label,
   className,
@@ -92,14 +104,31 @@ export function WorkingWaveform({
   label?: string
   className?: string
 }) {
+  const { preferences } = useClientPreferences()
+
+  if (preferences.status_icon_style === 'icons') {
+    return (
+      <StatusTooltip label={label}>
+        <span
+          {...a11yProps(label)}
+          data-status-icon="running"
+          className={cn(
+            'inline-flex shrink-0 items-center justify-center text-status-running forced-colors:text-[Highlight]',
+            className
+          )}
+        >
+          <Loader className="size-2.5 animate-spin" />
+        </span>
+      </StatusTooltip>
+    )
+  }
+
   return (
     <StatusTooltip label={label}>
       <span
-        {...(label
-          ? { role: 'img' as const, 'aria-label': label }
-          : { 'aria-hidden': true as const })}
+        {...a11yProps(label)}
         className={cn(
-          'working-waveform shrink-0 text-primary forced-colors:text-[Highlight]',
+          'working-waveform shrink-0 text-status-running forced-colors:text-[Highlight]',
           className
         )}
       >
@@ -111,13 +140,51 @@ export function WorkingWaveform({
   )
 }
 
+function isWaitingStatus(status: IndicatorStatus): boolean {
+  return (
+    status === 'waiting' ||
+    status === 'plan_approval' ||
+    status === 'input_required' ||
+    status === 'permission'
+  )
+}
+
+/** Icon shown in the 'icons' style, or null to keep the dot. */
+function statusIcon(status: IndicatorStatus): ReactElement | null {
+  switch (status) {
+    case 'review':
+    case 'completed':
+      return (
+        <Check
+          data-status-icon="done"
+          className="size-2.5 text-status-done forced-colors:text-[Highlight]"
+        />
+      )
+    case 'crashed':
+      return (
+        <AlertCircle
+          data-status-icon="error"
+          className="size-2.5 text-status-error forced-colors:text-[Mark]"
+        />
+      )
+    default:
+      return null
+  }
+}
+
 export function StatusIndicator({
   status,
   shape,
   label,
   className,
 }: StatusIndicatorProps) {
-  const resolvedShape = resolveShape(status, shape)
+  const { preferences } = useClientPreferences()
+  const iconStyle = preferences.status_icon_style === 'icons'
+  // 'icons' style: waiting states become a plain pulsing dot.
+  const resolvedShape =
+    iconStyle && isWaitingStatus(status)
+      ? 'circle'
+      : resolveShape(status, shape)
   const shapeClass = shapeClasses(resolvedShape)
 
   // Running state: shared 3-bar waveform. It has a fixed size, so the
@@ -127,22 +194,33 @@ export function StatusIndicator({
     return <WorkingWaveform label={label} />
   }
 
+  // 'icons' style: done/error states get a glyph in the same slot. Size
+  // classes from `className` target dots, so they do not apply to icons.
+  const icon = iconStyle ? statusIcon(status) : null
+  if (icon) {
+    return (
+      <StatusTooltip label={label}>
+        <span
+          role="img"
+          aria-label={label}
+          className="inline-flex h-2.5 w-2.5 shrink-0 items-center justify-center"
+        >
+          {icon}
+        </span>
+      </StatusTooltip>
+    )
+  }
+
   // Static states: filled/outline shapes with distinct colors + shapes
-  const colorClass =
-    status === 'waiting' ||
-    status === 'plan_approval' ||
-    status === 'input_required' ||
-    status === 'permission'
-      ? 'text-warning animate-blink motion-reduce:animate-none forced-colors:text-[Highlight]'
-      : status === 'review' || status === 'completed'
-        ? 'text-success forced-colors:text-[Highlight]'
-        : status === 'crashed'
-          ? 'text-destructive forced-colors:text-[Mark]'
-          : status === 'scheduled'
-            ? 'text-info forced-colors:text-[Highlight]'
-            : status === 'cancelled'
-              ? 'text-muted-foreground forced-colors:text-[GrayText]'
-              : 'text-muted-foreground forced-colors:text-[GrayText]'
+  const colorClass = isWaitingStatus(status)
+    ? 'text-status-waiting animate-blink motion-reduce:animate-none forced-colors:text-[Highlight]'
+    : status === 'review' || status === 'completed'
+      ? 'text-status-done forced-colors:text-[Highlight]'
+      : status === 'crashed'
+        ? 'text-status-error forced-colors:text-[Mark]'
+        : status === 'scheduled'
+          ? 'text-info forced-colors:text-[Highlight]'
+          : 'text-status-idle forced-colors:text-[GrayText]'
 
   // Ring shape already uses border + transparent fill; others fill with currentColor
   const fillClass = resolvedShape === 'ring' ? '' : 'bg-current'

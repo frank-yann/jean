@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { cn } from '@/lib/utils'
 import { projectAvatarUrl } from '@/lib/project-avatar'
 import { useAppDataDir } from '@/services/projects'
+import { useProjectColour } from '@/hooks/useProjectColour'
 import type { Project } from '@/types/projects'
 
 interface ProjectAvatarProps {
@@ -22,14 +23,24 @@ export function ProjectAvatar({
   const url = projectAvatarUrl(project, appDataDir)
   // Keyed by URL so a new avatar gets a fresh load attempt
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const colour = useProjectColour(project)
 
   // Image and letter share one tile, so icons with transparent padding keep the same footprint
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center justify-center overflow-hidden bg-muted-foreground/20',
+        'flex shrink-0 items-center justify-center overflow-hidden',
+        !colour && 'bg-muted-foreground/20',
         className
       )}
+      style={
+        colour
+          ? {
+              backgroundColor: `color-mix(in srgb, ${colour} 30%, transparent)`,
+              color: colour,
+            }
+          : undefined
+      }
     >
       {url && failedUrl !== url ? (
         <img

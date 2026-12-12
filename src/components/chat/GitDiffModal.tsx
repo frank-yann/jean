@@ -54,6 +54,8 @@ import {
   ResizableHandle,
 } from '@/components/ui/resizable'
 import { cn } from '@/lib/utils'
+import { FileTypeIcon } from '@/components/ui/file-type-icon'
+import { useClientPreferences } from '@/hooks/useClientPreferences'
 import { generateId } from '@/lib/uuid'
 import { getFilename } from '@/lib/path-utils'
 import { getFileLineStats } from '@/lib/diff-stats'
@@ -260,6 +262,9 @@ export function GitDiffModal({
 }: GitDiffModalProps) {
   const [diff, setDiff] = useState<GitDiff | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // In "vscode" icon style the git status colour moves from icon to file name
+  const statusOnName =
+    useClientPreferences().preferences.file_icon_style === 'vscode'
   const [isLoading, setIsLoading] = useState(false)
   const [cachedBranchStats, setCachedBranchStats] = useState<DiffStats | null>(
     null
@@ -1192,13 +1197,26 @@ export function GitDiffModal({
             {isCheckedForCommit && <Check className="h-2.5 w-2.5" />}
           </button>
         )}
-        <FileText
-          className={cn(
-            'h-[1em] w-[1em] shrink-0',
-            getStatusColor(file.fileDiff.type)
-          )}
+        <FileTypeIcon
+          name={file.fileName}
+          className="h-[1em] w-[1em]"
+          fallback={
+            <FileText
+              className={cn(
+                'h-[1em] w-[1em] shrink-0',
+                getStatusColor(file.fileDiff.type)
+              )}
+            />
+          }
         />
-        <span className="truncate flex-1">{displayName}</span>
+        <span
+          className={cn(
+            'truncate flex-1',
+            statusOnName && getStatusColor(file.fileDiff.type)
+          )}
+        >
+          {displayName}
+        </span>
         {isViewed && (
           <Check
             aria-label="Viewed"
@@ -1295,13 +1313,26 @@ export function GitDiffModal({
             {isCheckedForCommit && <Check className="h-2.5 w-2.5" />}
           </button>
         )}
-        <FileText
-          className={cn(
-            'h-[1em] w-[1em] shrink-0',
-            getStatusColor(file.fileDiff.type)
-          )}
+        <FileTypeIcon
+          name={file.fileName}
+          className="h-[1em] w-[1em]"
+          fallback={
+            <FileText
+              className={cn(
+                'h-[1em] w-[1em] shrink-0',
+                getStatusColor(file.fileDiff.type)
+              )}
+            />
+          }
         />
-        <span className="truncate flex-1 text-sm">{displayName}</span>
+        <span
+          className={cn(
+            'truncate flex-1 text-sm',
+            statusOnName && getStatusColor(file.fileDiff.type)
+          )}
+        >
+          {displayName}
+        </span>
         {isViewed && (
           <Check
             aria-label="Viewed"

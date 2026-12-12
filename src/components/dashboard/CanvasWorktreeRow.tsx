@@ -422,7 +422,7 @@ export const CanvasWorktreeRow = memo(function CanvasWorktreeRow({
           <span
             role="img"
             aria-label={`${waitingCount} waiting`}
-            className="size-2 rounded-full bg-warning"
+            className="size-2 rounded-full bg-status-waiting"
           />
         ) : runningCount > 0 ? (
           <WorkingWaveform label={`${runningCount} running`} />

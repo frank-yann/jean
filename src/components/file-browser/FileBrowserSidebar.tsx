@@ -20,6 +20,7 @@ import {
   X,
 } from '@/components/icons/reicon'
 import { cn } from '@/lib/utils'
+import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { ScrollArea } from '@/components/ui/scroll-area'
@@ -413,15 +414,23 @@ export function FileBrowserSidebar({ className }: FileBrowserSidebarProps) {
                 ) : (
                   <span className="size-3.5 shrink-0" />
                 )}
-                {node.isDir ? (
-                  isExpanded ? (
-                    <FolderOpen className="size-3.5 shrink-0 text-muted-foreground" />
-                  ) : (
-                    <Folder className="size-3.5 shrink-0 text-muted-foreground" />
-                  )
-                ) : (
-                  <FileIcon className="size-3.5 shrink-0 text-muted-foreground/70" />
-                )}
+                <FileTypeIcon
+                  name={node.name}
+                  isDirectory={node.isDir}
+                  isOpen={isExpanded}
+                  className="size-3.5"
+                  fallback={
+                    node.isDir ? (
+                      isExpanded ? (
+                        <FolderOpen className="size-3.5 shrink-0 text-muted-foreground" />
+                      ) : (
+                        <Folder className="size-3.5 shrink-0 text-muted-foreground" />
+                      )
+                    ) : (
+                      <FileIcon className="size-3.5 shrink-0 text-muted-foreground/70" />
+                    )
+                  }
+                />
                 <span className="truncate">{node.name}</span>
               </button>
             )

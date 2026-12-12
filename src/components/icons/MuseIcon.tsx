@@ -1,7 +1,8 @@
 import { forwardRef } from 'react'
+import { withBrandLogo } from './brand-logo'
 import type { LucideProps } from '@/components/icons/reicon'
 
-export const MuseIcon = forwardRef<SVGSVGElement, LucideProps>(
+const MuseMonoIcon = forwardRef<SVGSVGElement, LucideProps>(
   ({ size = 24, ...props }, ref) => (
     <svg
       data-logo=""
@@ -25,4 +26,7 @@ export const MuseIcon = forwardRef<SVGSVGElement, LucideProps>(
   )
 )
 
+MuseMonoIcon.displayName = 'MuseMonoIcon'
+
+export const MuseIcon = withBrandLogo('muse', 'Muse', MuseMonoIcon)
 MuseIcon.displayName = 'MuseIcon'

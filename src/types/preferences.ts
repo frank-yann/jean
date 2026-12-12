@@ -1379,6 +1379,10 @@ export function resolveMagicPromptBackend(
 // Types that match the Rust AppPreferences struct
 // Only contains settings that should be persisted to disk
 // Note: Field names use snake_case to match Rust struct exactly
+export type FileIconStyle = 'mono' | 'vscode'
+export type StatusIconStyle = 'dots' | 'icons'
+export type LogoStyle = 'mono' | 'brand'
+
 export interface AppPreferences {
   theme: string
   selected_model: ClaudeModel // Claude model ID passed to --model flag
@@ -1539,6 +1543,11 @@ export interface AppPreferences {
   terminal_background_custom: string | null // Hex color used when terminal_background === 'custom'
   custom_themes: CustomTheme[] // Imported colour themes (client-local)
   custom_theme: string | null // Id of the active custom theme, null for the built-in colours
+  project_colors: Record<string, string> // Per-project colour (hex) keyed by project id (client-local)
+  project_colors_auto: boolean // Give projects without a colour one derived from their name (client-local)
+  file_icon_style: FileIconStyle // File and folder icons: single colour or coloured by type (client-local)
+  status_icon_style: StatusIconStyle // Session status: coloured dots or icons (client-local)
+  logo_style: LogoStyle // Agent logos: single colour or official colours (client-local)
   auto_update_ai_backends: boolean // Auto-install CLI updates in background when a new version is detected
   jean_mcp_enabled: boolean // Expose Jean MCP server to spawned CLIs through explicit CLI config entries
   jean_mcp_max_depth: number // Max recursive spawn depth via Jean MCP (default 3)
@@ -3008,6 +3017,11 @@ export const defaultPreferences: AppPreferences = {
   terminal_background_custom: null,
   custom_themes: [],
   custom_theme: null,
+  project_colors: {},
+  project_colors_auto: false,
+  file_icon_style: 'mono',
+  status_icon_style: 'dots',
+  logo_style: 'mono',
   auto_update_ai_backends: true, // Default: auto-update AI backends in the background
   jean_mcp_enabled: true, // Default: enabled
   jean_mcp_max_depth: 3,

@@ -26,6 +26,7 @@ import type { WorktreeFile, PendingFile } from '@/types/chat'
 import { useProjects } from '@/services/projects'
 import { isFolder } from '@/types/projects'
 import { cn } from '@/lib/utils'
+import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { generateId } from '@/lib/uuid'
 import { getExtensionColor } from '@/lib/file-colors'
 import { fuzzySearchFiles } from '@/lib/fuzzy-search'
@@ -332,7 +333,12 @@ export function FileMentionPopover({
                           : 'border-transparent bg-muted/40 text-muted-foreground hover:bg-muted/70 hover:text-foreground'
                       )}
                     >
-                      <FolderIcon className="h-4 w-4 shrink-0" />
+                      <FileTypeIcon
+                        name=""
+                        isDirectory
+                        className="h-4 w-4"
+                        fallback={<FolderIcon className="h-4 w-4 shrink-0" />}
+                      />
                       <span className="truncate">{scope.name}</span>
                     </button>
                   )
@@ -372,16 +378,23 @@ export function FileMentionPopover({
                         isSelected && '!bg-accent !text-accent-foreground'
                       )}
                     >
-                      {file.is_dir ? (
-                        <FolderIcon className="h-4 w-4 shrink-0 text-muted-foreground/80" />
-                      ) : (
-                        <FileIcon
-                          className={cn(
-                            'h-4 w-4 shrink-0',
-                            getExtensionColor(file.extension)
-                          )}
-                        />
-                      )}
+                      <FileTypeIcon
+                        name={file.relative_path}
+                        isDirectory={file.is_dir}
+                        className="h-4 w-4"
+                        fallback={
+                          file.is_dir ? (
+                            <FolderIcon className="h-4 w-4 shrink-0 text-muted-foreground/80" />
+                          ) : (
+                            <FileIcon
+                              className={cn(
+                                'h-4 w-4 shrink-0',
+                                getExtensionColor(file.extension)
+                              )}
+                            />
+                          )
+                        }
+                      />
                       <span className="truncate text-sm">
                         {file.is_dir
                           ? `${file.relative_path}/`

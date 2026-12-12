@@ -544,10 +544,10 @@ export function RecentWorktreesList({
     })
     const statusClassName =
       status.tone === 'waiting'
-        ? 'text-warning'
+        ? 'text-status-waiting'
         : status.tone === 'failed'
-          ? 'text-destructive'
-          : 'text-muted-foreground'
+          ? 'text-status-error'
+          : 'text-status-idle'
     const isWorking = status.tone === 'working'
     const isUnread = isUnreadSession(row.session)
     const isPinned = pinned.has(row.session.id)
@@ -600,7 +600,7 @@ export function RecentWorktreesList({
         <span
           className={cn(
             'size-1.5 shrink-0 rounded-full',
-            status.tone === 'waiting' ? 'bg-warning' : 'bg-destructive'
+            status.tone === 'waiting' ? 'bg-status-waiting' : 'bg-status-error'
           )}
         >
           <span className="sr-only">{status.label}</span>

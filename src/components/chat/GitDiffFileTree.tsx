@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ChevronRight, Folder, FolderOpen } from '@/components/icons/reicon'
 import { cn } from '@/lib/utils'
+import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { buildFileTree, type TreeNode } from './git-diff-tree'
 
 const INDENT_PX = 12
@@ -110,11 +111,19 @@ function TreeRow<F extends FileItem>({
             isExpanded && 'rotate-90'
           )}
         />
-        {isExpanded ? (
-          <FolderOpen className="h-[1em] w-[1em] shrink-0" />
-        ) : (
-          <Folder className="h-[1em] w-[1em] shrink-0" />
-        )}
+        <FileTypeIcon
+          name={node.name}
+          isDirectory
+          isOpen={isExpanded}
+          className="h-[1em] w-[1em]"
+          fallback={
+            isExpanded ? (
+              <FolderOpen className="h-[1em] w-[1em] shrink-0" />
+            ) : (
+              <Folder className="h-[1em] w-[1em] shrink-0" />
+            )
+          }
+        />
         <span className="truncate">{node.name}</span>
       </button>
       {isExpanded &&

@@ -3,6 +3,7 @@ import { FileIcon, FolderIcon } from '@/components/icons/reicon'
 import { DismissButton } from '@/components/ui/dismiss-button'
 import type { PendingFile } from '@/types/chat'
 import { cn } from '@/lib/utils'
+import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { getExtensionColor } from '@/lib/file-colors'
 import { getFilename } from '@/lib/path-utils'
 import { usePreferences } from '@/services/preferences'
@@ -56,16 +57,23 @@ export function FilePreview({ files, onRemove, disabled }: FilePreviewProps) {
         <Tooltip key={file.id}>
           <TooltipTrigger asChild>
             <div className="group relative flex items-center gap-1.5 rounded-md bg-muted/50 px-2 py-1 text-sm">
-              {file.isDirectory ? (
-                <FolderIcon className="h-3.5 w-3.5 shrink-0 text-info" />
-              ) : (
-                <FileIcon
-                  className={cn(
-                    'h-3.5 w-3.5 shrink-0',
-                    getExtensionColor(file.extension)
-                  )}
-                />
-              )}
+              <FileTypeIcon
+                name={file.relativePath}
+                isDirectory={file.isDirectory}
+                className="h-3.5 w-3.5"
+                fallback={
+                  file.isDirectory ? (
+                    <FolderIcon className="h-3.5 w-3.5 shrink-0 text-info" />
+                  ) : (
+                    <FileIcon
+                      className={cn(
+                        'h-3.5 w-3.5 shrink-0',
+                        getExtensionColor(file.extension)
+                      )}
+                    />
+                  )
+                }
+              />
               <span
                 className={cn(
                   'truncate',

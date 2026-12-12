@@ -50,6 +50,7 @@ import { useClientPreferences } from '@/hooks/useClientPreferences'
 import { useClientZoom } from '@/lib/client-zoom'
 import { SettingsSection } from '../SettingsSection'
 import { ThemeColourEditor } from './ThemeColourEditor'
+import { IconStylesFields } from './IconStylesFields'
 import { InlineField } from '../InlineField'
 import {
   LOCALES,
@@ -600,6 +601,8 @@ export const AppearancePane: React.FC = () => {
         >
           <ThemeColourEditor />
         </InlineField>
+
+        <IconStylesFields />
 
         <InlineField
           label={t('appearance.syntaxThemeDark')}

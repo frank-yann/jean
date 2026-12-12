@@ -6,6 +6,7 @@ import { useProjectsStore } from '@/store/projects-store'
 import { useRenameFolder } from '@/services/projects'
 import { FolderContextMenu } from './FolderContextMenu'
 import { CollapsedCountBadge } from './CollapsedCountBadge'
+import { useProjectColour } from '@/hooks/useProjectColour'
 
 interface FolderTreeItemProps {
   folder: Project
@@ -22,6 +23,7 @@ export function FolderTreeItem({
   childCount,
   isDropTarget,
 }: FolderTreeItemProps) {
+  const colour = useProjectColour(folder)
   const isExpanded = useProjectsStore(state =>
     state.expandedFolderIds.has(folder.id)
   )
@@ -138,9 +140,15 @@ export function FolderTreeItem({
             onClick={handleChevronClick}
           >
             {isExpanded ? (
-              <FolderOpen className="size-3.5" />
+              <FolderOpen
+                className="size-3.5"
+                style={colour ? { color: colour } : undefined}
+              />
             ) : (
-              <Folder className="size-3.5" />
+              <Folder
+                className="size-3.5"
+                style={colour ? { color: colour } : undefined}
+              />
             )}
           </button>
 

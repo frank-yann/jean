@@ -29,6 +29,20 @@ export function defaultClientPreferences(): ClientPreferences {
   return preferences
 }
 
+const HEX_COLOUR = /^#[0-9a-f]{6}$/i
+
+/** Keeps only `project id -> #rrggbb` entries. */
+function normalizeProjectColors(value: unknown): Record<string, string> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  const colours: Record<string, string> = {}
+  for (const [id, colour] of Object.entries(value)) {
+    if (typeof colour === 'string' && HEX_COLOUR.test(colour)) {
+      colours[id] = colour.toLowerCase()
+    }
+  }
+  return colours
+}
+
 function normalize(
   input: Partial<ClientPreferences> | null | undefined
 ): ClientPreferences {
@@ -61,6 +75,11 @@ function normalize(
   if (!next.custom_themes.some(theme => theme.id === next.custom_theme)) {
     next.custom_theme = null
   }
+  next.project_colors = normalizeProjectColors(next.project_colors)
+  next.project_colors_auto = next.project_colors_auto === true
+  next.file_icon_style = next.file_icon_style === 'vscode' ? 'vscode' : 'mono'
+  next.status_icon_style = next.status_icon_style === 'icons' ? 'icons' : 'dots'
+  next.logo_style = next.logo_style === 'brand' ? 'brand' : 'mono'
   return next
 }
 

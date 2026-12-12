@@ -1,7 +1,8 @@
 import type { LucideProps } from '@/components/icons/reicon'
 import { forwardRef } from 'react'
+import { withBrandLogo } from './brand-logo'
 
-export const DevinIcon = forwardRef<SVGSVGElement, LucideProps>(
+const DevinMonoIcon = forwardRef<SVGSVGElement, LucideProps>(
   ({ size = 24, ...props }, ref) => (
     <svg
       data-logo=""
@@ -22,4 +23,7 @@ export const DevinIcon = forwardRef<SVGSVGElement, LucideProps>(
   )
 )
 
+DevinMonoIcon.displayName = 'DevinMonoIcon'
+
+export const DevinIcon = withBrandLogo('devin', 'Devin', DevinMonoIcon)
 DevinIcon.displayName = 'DevinIcon'

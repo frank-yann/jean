@@ -1,7 +1,8 @@
 import type { LucideProps } from '@/components/icons/reicon'
 import { forwardRef } from 'react'
+import { withBrandLogo } from './brand-logo'
 
-export const ClaudeIcon = forwardRef<SVGSVGElement, LucideProps>(
+const ClaudeMonoIcon = forwardRef<SVGSVGElement, LucideProps>(
   ({ size = 24, ...props }, ref) => (
     <svg
       data-logo=""
@@ -19,4 +20,7 @@ export const ClaudeIcon = forwardRef<SVGSVGElement, LucideProps>(
   )
 )
 
+ClaudeMonoIcon.displayName = 'ClaudeMonoIcon'
+
+export const ClaudeIcon = withBrandLogo('claude', 'Claude', ClaudeMonoIcon)
 ClaudeIcon.displayName = 'ClaudeIcon'

@@ -16,6 +16,7 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Markdown } from '@/components/ui/markdown'
 import { MessageThreadContextMenu } from './message-thread-context-menu'
 import { cn } from '@/lib/utils'
+import { FileTypeIcon } from '@/components/ui/file-type-icon'
 import { copyToClipboard } from '@/lib/clipboard'
 import { toast } from 'sonner'
 import { getExtension, getExtensionColor } from '@/lib/file-colors'
@@ -130,16 +131,23 @@ export function FileMentionBadge({
                 : 'cursor-pointer hover:border-foreground/20'
             )}
           >
-            {isDirectory ? (
-              <FolderIcon className="h-3.5 w-3.5 shrink-0 text-info" />
-            ) : (
-              <FileIcon
-                className={cn(
-                  'h-3.5 w-3.5 shrink-0',
-                  getExtensionColor(extension)
-                )}
-              />
-            )}
+            <FileTypeIcon
+              name={path}
+              isDirectory={isDirectory}
+              className="h-3.5 w-3.5"
+              fallback={
+                isDirectory ? (
+                  <FolderIcon className="h-3.5 w-3.5 shrink-0 text-info" />
+                ) : (
+                  <FileIcon
+                    className={cn(
+                      'h-3.5 w-3.5 shrink-0',
+                      getExtensionColor(extension)
+                    )}
+                  />
+                )
+              }
+            />
             <span
               className={cn(
                 'text-xs font-medium truncate',
@@ -158,13 +166,23 @@ export function FileMentionBadge({
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogContent className={PREVIEW_DIALOG_CONTENT_CLASS}>
           <DialogTitle className={PREVIEW_DIALOG_HEADER_CLASS}>
-            {isDirectory ? (
-              <FolderIcon className="h-4 w-4 shrink-0 text-info" />
-            ) : (
-              <FileIcon
-                className={cn('h-4 w-4 shrink-0', getExtensionColor(extension))}
-              />
-            )}
+            <FileTypeIcon
+              name={path}
+              isDirectory={isDirectory}
+              className="h-4 w-4"
+              fallback={
+                isDirectory ? (
+                  <FolderIcon className="h-4 w-4 shrink-0 text-info" />
+                ) : (
+                  <FileIcon
+                    className={cn(
+                      'h-4 w-4 shrink-0',
+                      getExtensionColor(extension)
+                    )}
+                  />
+                )
+              }
+            />
             <span className="truncate">{path}</span>
           </DialogTitle>
           <DialogDescription className="sr-only">

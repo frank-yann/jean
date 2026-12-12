@@ -428,6 +428,36 @@ export const fr: Record<MessageKey, string> = {
   'appearance.colour.code-background': 'Fond du code',
   'appearance.colour.code-foreground': 'Texte du code',
   'appearance.colour.logo': 'Logos des agents',
+  'appearance.colourGroupStatus': 'Statut des sessions',
+  'appearance.colour.status-running': 'En cours',
+  'appearance.colour.status-waiting': 'En attente de toi',
+  'appearance.colour.status-done': 'Terminé / à relire',
+  'appearance.colour.status-error': 'Erreur',
+  'appearance.colour.status-idle': 'Inactif',
+  'appearance.icons': 'Icônes',
+  'appearance.logoStyle': 'Logos des agents',
+  'appearance.logoStyleDescription':
+    'Une couleur suit le thème ; couleurs officielles reprend la palette de chaque marque',
+  'appearance.logoStyleMono': 'Une couleur',
+  'appearance.logoStyleBrand': 'Couleurs officielles',
+  'appearance.fileIconStyle': 'Icônes de fichiers et dossiers',
+  'appearance.fileIconStyleDescription':
+    'Colorées par type : icônes façon VS Code (Material Icon Theme)',
+  'appearance.fileIconStyleMono': 'Une couleur',
+  'appearance.fileIconStyleVscode': 'Colorées par type',
+  'appearance.statusIconStyle': 'Statut des sessions',
+  'appearance.statusIconStyleDescription':
+    'Points, ou icônes : rond qui tourne, pulsation, coche et marque d’erreur',
+  'appearance.statusIconStyleDots': 'Points',
+  'appearance.statusIconStyleIcons': 'Icônes',
+  'appearance.projectColorsAuto': 'Couleurs automatiques des projets',
+  'appearance.projectColorsAutoDescription':
+    'Les projets et dossiers sans couleur choisie en reçoivent une selon leur nom',
+  'appearance.iconsPreview': 'Aperçu',
+  'projectSettings.colour': 'Couleur',
+  'projectSettings.colourDescription':
+    'Tuile et icône de dossier dans la barre de gauche',
+  'projectSettings.colourNone': 'Aucune',
   'appearance.scaling': 'Mise à l’échelle',
   'appearance.uiFontScaling': 'Taille de la police de l’interface',
   'appearance.increaseOrDecreaseTheSize':

@@ -35,6 +35,11 @@ export const CLIENT_PREFERENCE_KEYS = [
   'terminal_background_custom',
   'custom_themes',
   'custom_theme',
+  'project_colors',
+  'project_colors_auto',
+  'file_icon_style',
+  'status_icon_style',
+  'logo_style',
 ] as const satisfies readonly (keyof AppPreferences)[]
 
 export type ClientPreferenceKey = (typeof CLIENT_PREFERENCE_KEYS)[number]

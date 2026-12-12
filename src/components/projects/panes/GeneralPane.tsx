@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
+import { ProjectColourField } from './ProjectColourField'
 import {
   Command,
   CommandEmpty,
@@ -314,6 +315,8 @@ export function GeneralPane({
               )}
             </div>
           </InlineField>
+
+          <ProjectColourField projectId={projectId} />
 
           <InlineField
             label="Default Branch"

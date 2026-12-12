@@ -29,6 +29,11 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-merged: var(--merged);
   --color-warning: var(--warning);
+  --color-status-running: var(--status-running);
+  --color-status-waiting: var(--status-waiting);
+  --color-status-done: var(--status-done);
+  --color-status-error: var(--status-error);
+  --color-status-idle: var(--status-idle);
   --color-warning-foreground: var(--warning-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
@@ -197,6 +202,11 @@
   --answer-foreground: var(--foreground);
   --code-background: var(--muted);
   --logo: currentColor;
+  --status-running: var(--primary);
+  --status-waiting: var(--warning);
+  --status-done: var(--success);
+  --status-error: var(--destructive);
+  --status-idle: var(--muted-foreground);
 }
 
 [data-theme-zone='left'] {

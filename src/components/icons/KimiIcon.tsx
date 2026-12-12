@@ -1,7 +1,8 @@
 import { forwardRef } from 'react'
+import { withBrandLogo } from './brand-logo'
 import type { LucideProps } from '@/components/icons/reicon'
 
-export const KimiIcon = forwardRef<SVGSVGElement, LucideProps>(
+const KimiMonoIcon = forwardRef<SVGSVGElement, LucideProps>(
   ({ size = 24, ...props }, ref) => (
     <svg
       data-logo=""
@@ -26,4 +27,7 @@ export const KimiIcon = forwardRef<SVGSVGElement, LucideProps>(
   )
 )
 
+KimiMonoIcon.displayName = 'KimiMonoIcon'
+
+export const KimiIcon = withBrandLogo('kimi', 'Kimi Code', KimiMonoIcon)
 KimiIcon.displayName = 'KimiIcon'

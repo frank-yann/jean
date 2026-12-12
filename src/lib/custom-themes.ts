@@ -73,6 +73,11 @@ export const THEME_ZONE_TOKENS = [
   'code-background',
   'code-foreground',
   'logo',
+  'status-running',
+  'status-waiting',
+  'status-done',
+  'status-error',
+  'status-idle',
 ] as const
 
 export type ThemeColourToken =
