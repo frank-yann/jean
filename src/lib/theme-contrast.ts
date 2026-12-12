@@ -123,7 +123,7 @@ export function fixThemeContrast(
  * Resolve any CSS colour the browser supports (oklch, hsl, alpha, …) to an
  * opaque RGB, by painting it over `base` on a 1×1 canvas.
  */
-function createColourReader() {
+export function createColourReader() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 1
   let ctx: CanvasRenderingContext2D | null = null

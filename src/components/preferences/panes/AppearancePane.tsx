@@ -49,6 +49,7 @@ import { readClientPreferences } from '@/lib/client-preferences'
 import { useClientPreferences } from '@/hooks/useClientPreferences'
 import { useClientZoom } from '@/lib/client-zoom'
 import { SettingsSection } from '../SettingsSection'
+import { ThemeColourEditor } from './ThemeColourEditor'
 import { InlineField } from '../InlineField'
 import {
   LOCALES,
@@ -593,6 +594,14 @@ export const AppearancePane: React.FC = () => {
         </InlineField>
 
         <InlineField
+          layout="stacked"
+          label={t('appearance.themeColours')}
+          description={t('appearance.themeColoursDescription')}
+        >
+          <ThemeColourEditor />
+        </InlineField>
+
+        <InlineField
           label={t('appearance.syntaxThemeDark')}
           description={t('appearance.highlightingThemeForCodeIn')}
         >
@@ -802,8 +811,11 @@ export const AppearancePane: React.FC = () => {
             </SelectContent>
           </Select>
         </InlineField>
+        <div className="space-y-1 rounded-lg border border-border p-3">
+          <p className="font-sans text-sm">{t('appearance.fontPreviewUi')}</p>
+          <p className="font-mono">{t('appearance.fontPreviewChat')}</p>
+        </div>
       </SettingsSection>
-
       <SettingsSection
         title={t('appearance.scaling')}
         anchorId="pref-appearance-section-scaling"
